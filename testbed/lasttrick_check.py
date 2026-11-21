@@ -88,13 +88,22 @@ def last_trick_game(browser, bots, attempt=1):
                   f'{tag}: no round-over pop-up before the tap')
             page.locator('.final-trick').click()
             saw_pop = False
-            for _ in range(40):
+            # 2.39 (PROJECT.md 1, 9aq item 2): one phone has no pop-up timer and a tap anywhere closes a pop-up.
+            # Other pop-ups from the last trick (e.g. "Jokers out") come first, so tap them away like a person would.
+            for _ in range(60):
                 page.clock.run_for(200)
-                if page.locator('.popup-overlay').count() and page.get_by_text(re.compile('Round over|wins the round')).count():
+                if page.get_by_text(re.compile('Round over|wins the round')).count():
                     saw_pop = True
                     page.screenshot(path=str(OUT / f'{tag}-round-over.png'))
                     break
-            check(saw_pop, f'{tag}: after the tap the cards move, then the round-over pop-up')
+                if page.locator('.popup-overlay').count():
+                    page.locator('.popup-overlay').click()
+            # 2 players: the round ends on the last-two pop-up, which already showed in the final-two choice
+            # (lastTwo, game.ts), so no round-over pop-up follows; the results screen does (2.39 rules, CODE.md 9ar.6).
+            if not saw_pop and tag.startswith('2p'):
+                check(page.locator('.results-frame').count() == 1, f'{tag}: after the tap the cards move; no round-over pop-up in a 2-player game (the last-two pop-up came earlier), then the results screen')
+            else:
+                check(saw_pop, f'{tag}: after the tap the cards move, then the round-over pop-up')
             for _ in range(60):
                 page.clock.run_for(500)
                 if page.get_by_role('button', name=re.compile("I'm ready|Next round|End the game")).count():
@@ -160,11 +169,12 @@ def four_aces_game(browser, mine=True):
             break
     if mine:
         check(shows == 1, 'four aces: "Ultimate Badboy!!" shows on the person\'s screen')
-        page.locator('.popup-overlay').click()  # 9ap.G (2.38.2): a tap does not close it
-        page.clock.run_for(300)
-        check(page.locator('.popup.badboy').count() == 1, 'a tap does not close it (9ap.G)')
+        # 2.39 (PROJECT.md 1): one phone has no timer; it stays up until tapped, and a tap anywhere closes it.
         page.clock.run_for(5000)
-        check(page.locator('.popup.badboy').count() == 0, 'it closes by itself after 5 s')
+        check(page.locator('.popup.badboy').count() == 1, 'no timer on one phone: it stays up after 5 s')
+        page.locator('.popup-overlay').click()
+        page.clock.run_for(300)
+        check(page.locator('.popup.badboy').count() == 0, 'a tap anywhere closes it (2.39)')
         again = 0
         for _ in range(10):
             page.clock.run_for(300)

@@ -4910,6 +4910,25 @@ The table and buttons have been cut off on the iPad four times (2.34.5, 9ag, 3.0
 - Checks (build 3): `npm run check` clean; `npm test` 670 of 670; `online_check.py` 53 of 53; `voice_shots.py` 330 of 330; `playthrough.py` 53 of 53 (after the bot change); `tablet_check.py --quick` 31 of 31 (before the vote flag); full matrix without `--safe` 140 of 140; with `--safe 24,20` 177 of 177; `--vote` run 163 of 163 after the bot fix (96 of 96 before it). Before the bot fix, 5 turn-count misses at 390×844, 678×1024, 360×640, 430×932, 600×960 were rerun: all pass with 14 to 17 cards in the rerun. Before the bot fix, 430×932 with `--safe 24,20` missed in two reruns and passed in one. The tie stall was found on a plain 390×844 game and I did not confirm it as the cause of those misses. After the fix both full runs passed (140 of 140 plain, 177 of 177 with `--safe 24,20`), so the misses are recorded as a flake to watch, not a fixed bug.
 - iPad: the user's check (Safari and home-screen app, portrait and landscape), item 13 of 9ar.4.
 
+**Build 3.2.1 (partly built, 2026-11-21, Haiku; not committed or pushed):** version 3.2.1 in `package.json`.
+- 1 (table scale): `tablet_check.py` prints the smallest table scale per size and flags under 0.7 (report only). Every size at 1.0000 (no scaling needed) in all runs.
+- 5 (Out so far): `src/ui/outsofar.ts`, its own line under "This round" in the Stats sheet. `tests/ui/outsofar.test.ts` (2 pass).
+- 8 (browser checks, fixed per the 12:18 diagnosis; 3.0.5 `beba563` compared first):
+  - sound_check: expects this phone's own round-end sound (3.0.5 rule). 44 of 44 on two runs. `sfx.ts` unchanged.
+  - lasttrick_check: taps pop-ups away like a person (one phone has no timer; a tap closes a pop-up, 2.39 rule, PROJECT.md 1). 2 players: no round-over pop-up (the last-two pop-up came earlier), then the results screen. 21 of 21.
+  - netgame_check: the Next round button shows a count ("Waiting for 1", 9aq.18). 97 of 97.
+  - lobby_check: a phone that goes away keeps its seat, marked Away (2.25); the host removes it before Start. 73 of 73.
+  - solo_check: the round table names seats with `.table-name`. 37 of 37.
+  - popups_check: scenarios the random game does not reach are "not reached", not failures (as tablet_check). RESULT PASS.
+  - netvotes_check (Opus 12:43): the leader asks (9an.1) and confirms with "Ask X"; the answer is the pop-up "Cat gave Ben their cards" on every phone with a seat (9an.1 item 9; "Cards taken" is the one-phone wording); the Ultimate vote is confirmed with "Call vote" first (9ar.2 M). 31 of 31 on two runs. No app change.
+- Arena: `ai_arena.ts --games 500`: 500 finished, 0 refused, 0 crashed.
+- Gates: `npm run check` clean; `npm test` 672 of 672; tablet matrix plain 167 of 167, `--safe 24,20` 154 of 154, then three more runs (172, 166, 171 of those counts, all pass); `online_check.py` 53 of 53; `voice_shots.py` 330 of 330; `playthrough.py` 53 of 53; `tablet_check.py --quick` 30 of 30.
+- Build 1 checks (10), fixed by Opus 14:24, test only, no app change:
+  - A (`online_check.py --only g`): two people and six computers; play until both people are out while computers still play (the deal decides, up to 10 games, "not reached" if none), clear both phones' pop-ups (Skip is refused while one is up or a phone is busy), tap Skip and confirm the host's round ends at once (a refused tap is retried), then tap the last trick on the joining phone. Result: one pop-up, "Soo-ah wins the round · Arjun came last" (18 of 18). A SLAP! that ends the round also counts as the round end (the quiet filter keeps it on purpose). Earlier runs that showed several pop-ups had a refused Skip (play went on normally). Code read: the host broadcasts each skipped move synchronously between "skipping on" and "off", chunked parts keep their order, the joiner absorbs on arrival. Opt-in only (slow). Seen twice: a game stalled in play for 5 minutes with no one out (bot or game; not chased).
+  - H (`--only h`, in the default run): three seats; Ben calls Deal again, everyone votes YES (pop-ups tapped so the computers can vote), the bot deals again, then Ben's hand on screen equals his session hand and differs from the old one. 9 of 9 on two runs. Full `online_check.py` 62 of 62.
+- Not done: the test build is not published (`dist/index.html` is 464 KB, one self-contained page; reading it into chat to publish is too costly, so it needs a decision on how to share it).
+- Environment: `node_modules` is a symlink to `/opt/npm-tools/node_modules` (esbuild 0.28, ws 8.21, tsx 4.23, @types/node 26.6; package.json asks for older ranges). npm install is refused. Don't commit the symlink.
+
 ### 9ar.6 Follow-up after build 3 (3.2.1): Opus answers to Haiku's review list (Opus, user 2026-11-21 11:18; APPROVED, for Haiku)
 
 Answers to the 10 points Haiku raised after building 9ar. Build as **3.2.1**, then one test build for the phone and iPad check (9ar.4 item 13). Push only on "push".

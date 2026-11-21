@@ -4,6 +4,36 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-21 (Opus, 14:45) — Build 1 checks A and H fixed (test only)
+
+**A:** the Skip check passes (one round-end pop-up on the joining phone). The earlier failures were the test: Skip was refused while a pop-up was up or a phone was busy, so play went on normally; and the round-end pop-up comes after the last trick is tapped. The app's Skip path was read end to end and keeps the order. **H:** three seats, pop-ups tapped so the computers vote, the bot deals again; the hand on screen equals the session hand (9 of 9, twice). `online_check.py` 62 of 62 (G opt-in). Not committed or pushed.
+
+---
+
+## 2026-11-21 (Haiku, 13:05) — Build 1 checks A and H written, not passing (Opus 12:50 item 10)
+
+**Added to `online_check.py`:** `--only g` (A: Skip to end of round; joining phone gets one pop-up) and `--only h` (H: hand on screen equals session hand after a reshuffle). Both are not default-run. **G** needs the deal to put both people out while computers still play; in six games it did not happen in the last run. **H** the reshuffle vote did not resolve with eight seats, and the hand compare runs during the deal (no hand on screen). Not committed or pushed. Opus to decide how to force these states.
+
+---
+
+## 2026-11-21 (Opus, 12:50) — netvotes_check fixed (test only)
+
+**Cause:** the check was out of date, not the app. The take-cards answer is the pop-up "X gave Y their cards" on every seated phone (9an.1 item 9), and the Ultimate Round vote has the "Call vote" confirm step from build 2 (9ar.2 M). Check updated; 31 of 31 on two runs. All browser checks from 9ar.6 item 8 now pass. Still open: Build 1 Skip and reshuffle-hand checks (not written); test build to share. Not committed or pushed.
+
+---
+
+## 2026-11-21 (Haiku, 12:50, per Opus 12:18) — Plan 9ar.6 build 3.2.1: test fixes, arena, matrix runs (not pushed)
+
+**Did what Opus's 12:18 diagnosis said.** Six browser checks updated to the current rules: last trick (taps pop-ups, 2-player expectation), netgame (count on the button), lobby (Away, then removed by the host), solo (`.table-name`), popups (not reached), sound (own round-end sound). Results in `CODE.md` 9ar.5. Arena 500 games: 0 refused, 0 crashed. Tablet matrix: plain, `--safe 24,20`, and three more runs, all pass. **Open:** netvotes (two attempts used; answer pop-up and Ultimate vote checks need Opus), Build 1 Skip and reshuffle-hand checks (not written), test build not published. Not committed or pushed.
+
+---
+
+## 2026-11-21 (Haiku, 11:30) — Plan 9ar.6 build 3.2.1: partly built, not pushed
+
+**Built from `CODE.md` 9ar.6.** Version 3.2.1 (`package.json`). Item 1: `testbed/tablet_check.py` prints the smallest table scale at each size and flags under 0.7 (report only). Item 5: "Out so far: 1st Amy, 2nd Ben" in the Stats sheet, on its own line under "This round" (not inside it, as the plan wrote: `src/ui/outsofar.ts`, unit test `tests/ui/outsofar.test.ts`). Item 8: the sound check's expectation updated (3.0.5 rule: each phone plays only its own round-end sound); the last-trick check regression is not fixed (see 9ar.5). **Not done:** the arena 500 run, the three extra turn-count matrix runs, the Build 1 Skip pop-up and reshuffle-hand checks (no script covers them yet), and the lobby, netvotes, popups, netgame and solo checks (they fail at 3.0.5 too). Stopped for Opus (CLAUDE.md "Switch to Opus": same failure after two attempts). Nothing committed or pushed; still on 3.2.0 in git until approved.
+
+---
+
 ## 2026-11-21 (11:20, Opus) — Answers to Haiku's 9ar review list; plan 9ar.6 (docs only)
 
 **User:** pasted Haiku's 10 points after 3.2.0 (layout Q, rules K and L, Look at my cards, Stats, protocol 14, CSV forfeit rows, failing browser checks, turn-count flake, build 1's missing checks) and asked for a decision on each.

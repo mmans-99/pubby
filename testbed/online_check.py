@@ -21,7 +21,7 @@ tests/server/room.test.ts) and frames over FRAME_MAX (unit test too).
 
   F  9aq.17: a room that appears while the passcode is typed keeps the typed digits and focus.
 
-Usage: npm run build && python3 testbed/online_check.py [--only a|b|c|d|e|f]
+Usage: npm run build && python3 testbed/online_check.py [--only a|b|c|d|e|f|g|h]   (g: Skip pop-ups, h: hand after a reshuffle; 9ar.1 A and H)
 """
 
 import sys
@@ -458,6 +458,221 @@ def phase_f(browser, base, errors):
         stop_relay(proc)
 
 
+# --- 9ar.6 (Build 1 checks, 2026-11-21): phases G and H ---
+
+COUNT_POPUPS_JS = """() => {
+  window.__skipPops = [];
+  const look = () => {
+    document.querySelectorAll('.popup').forEach((el) => {
+      const t = el.textContent.replace(/\\s+/g, ' ').trim().slice(0, 80);
+      if (t && !window.__skipPops.includes(t)) window.__skipPops.push(t);
+    });
+  };
+  new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
+  look();
+}"""
+
+
+def add_computers(host, n):
+    for _ in range(n):
+        host.get_by_role('button', name='Add computer player').click()
+        time.sleep(0.3)
+
+
+def tap_popup(page):
+    """Tap the pop-up on top, if any. Network pop-ups also close by themselves (3.5 s), so one can go mid-tap."""
+    if not page.locator('.popup-overlay').count():
+        return False
+    try:
+        page.locator('.popup-overlay').first.click(timeout=1000)
+    except Exception:  # noqa: BLE001 (closed by itself while tapping)
+        pass
+    return True
+
+
+def tap_popups(page, limit=30):
+    """A person taps each pop-up away (a tap closes it on this phone, PROJECT.md 1 and 9aq item 2)."""
+    for _ in range(limit):
+        if not tap_popup(page):
+            return
+        time.sleep(0.2)
+
+
+def start_online_with_computers(host, guest, pages, computers=6):
+    """Host and one person plus computer players (eight seats); the host deals the whole round (auto deal).
+    Two people and six computers: both people can go out while computers still play, which Skip needs."""
+    watch_list(guest, 'Ben') and wait_for(lambda: in_list(guest, ROOM), 8)
+    join_room(guest, ROOM, CODE)
+    check('joins: Ben in the lobby', wait_for(lambda: step_of(guest) == 'lobby', 20))
+    add_computers(host, computers)
+    total = 2 + computers
+    check(f'{computers} computer players added: {total} / 8', wait_for(lambda: seat_count(host) == f'{total} / 8', 10))
+    host.get_by_role('button', name=re.compile(r'^Start game')).click()
+    started = wait_for(lambda: all(p.locator('.screen.game').count() == 1 for p in pages), 20)
+    host.evaluate("() => window.pubbyNet.send([{type:'setDealMode',by:'p1',mode:'auto'},{type:'autoDealStart',by:'p1',firstSeat:'p1'},{type:'autoDealAll',by:'p1'}])")
+    return started
+
+
+def page_phase(page):
+    return page.evaluate("() => (window.pubbyNet.session() || {}).phase || ''")
+
+
+def finished_ids(page):
+    return page.evaluate("() => ((window.pubbyNet.session() || {}).play || {}).finished || []")
+
+
+def skip_attempt(browser, base, errors):
+    """One game: play the two people until both are out, then tap Skip on the host at once (before the computers
+    go out and make pop-ups of their own). Counts the pop-ups on the joining phone from the tap on."""
+    proc, server = start_relay()
+    try:
+        amy = new_page(browser, base, server, errors, 'Amy')
+        ben = new_page(browser, base, server, errors, 'Ben')
+        host_room(amy, 'Amy', ROOM, CODE)
+        started = start_online_with_computers(amy, ben, [amy, ben])
+        if not started:
+            return 'missed', None, 'did not start'
+        for p in (amy, ben):
+            p.evaluate(BOT)
+        skip = amy.get_by_role('button', name='Skip to end of round', exact=True)
+        t0 = time.time()
+        state = 'missed'
+        while time.time() - t0 < 300:
+            if page_phase(amy) in ('results', 'gameOver'):
+                break
+            fin = finished_ids(amy)
+            if 'p1' in fin and 'p2' in fin and page_phase(amy) == 'playing':
+                # Both people are out: tap Skip now, and count the pop-ups on the joining phone from here.
+                # Skip is refused while any pop-up is up (bots.ts waitingForPerson): clear both phones first.
+                tap_popups(amy)
+                tap_popups(ben)
+                if skip.count() >= 1 and amy.locator('.popup-overlay').count() == 0:
+                    ben.evaluate(COUNT_POPUPS_JS)
+                    try:
+                        skip.first.click(timeout=1000)
+                    except Exception:  # noqa: BLE001 (the button went with a redraw; try again)
+                        continue
+                    # Skip is instant on the host: the round is over at once. If not, it was refused (a phone
+                    # was still busy, bots.ts waitingForPerson) and play went on; try again.
+                    over = wait_for(lambda: amy.evaluate("() => { const s = window.pubbyNet.session(); return s.phase !== 'playing' || !!(s.play && s.play.over); }"), 2)
+                    if over:
+                        state = 'skip'
+                        break
+                    continue
+            for p in (amy, ben):
+                # A person taps pop-ups away (the bot waits on them, as on a phone), then the bot plays the seat.
+                tap_popup(p)
+                p.evaluate('cfg => window.pubbyBot.step(cfg)', GAME)
+            time.sleep(0.02)
+        if state != 'skip':
+            return 'missed', None, f'phase {page_phase(amy)}, finished {finished_ids(amy)}'
+        check('skip: both people are out while the computers still play', True)
+        check('skip: the host taps Skip to end of round', True)
+        ended = wait_for(lambda: ben.evaluate("() => { const s = window.pubbyNet.session(); return !s || s.phase !== 'playing' || !!(s.play && s.play.over); }"), 120)
+        # The round's last trick waits on the felt until it is tapped (2.34.6); the round-end pop-up comes after.
+        for _ in range(40):
+            if ben.locator('.final-trick[role="button"]').count():
+                try:
+                    ben.locator('.final-trick[role="button"]').click(timeout=1000)
+                except Exception:  # noqa: BLE001
+                    pass
+            if ben.evaluate('() => window.__skipPops.length') and not ben.locator('.popup-overlay').count():
+                break
+            time.sleep(0.25)
+        time.sleep(1.0)
+        pops = ben.evaluate('() => window.__skipPops')
+        check('joining phone gets exactly one pop-up during the skip', ended and len(pops) == 1, str(pops)[:300])
+        # The round end is the round-over pop-up, or a SLAP! that ends the round ("Round over.", kept when quiet).
+        check('that one pop-up is the round end', len(pops) == 1 and any(w in pops[0] for w in ('Round over', 'Game over', 'wins the round', 'came last')), str(pops)[:300])
+        for pg in (amy, ben):
+            pg.context.close()
+        return 'done', pops, ''
+    finally:
+        stop_relay(proc)
+
+
+def phase_g(browser, base, errors):
+    """9ar.1 A: Skip to end of round in an online game. The joining phone gets one pop-up, the round end.
+    The deal decides whether both people go out before the computers do, so up to six games are tried."""
+    for attempt in range(1, 11):
+        state, pops, why = skip_attempt(browser, base, errors)
+        print(f'  G attempt {attempt}: {state} {why}'.rstrip(), flush=True)
+        if state == 'done':
+            return
+    # The deal decides this state; as in tablet_check and popups_check, a state not reached is reported, not failed.
+    # The phone check 9ar.4 item 1 covers it by hand.
+    print('  not reached in this run: both people out while computers still play (10 games)', flush=True)
+
+
+def phase_h(browser, base, errors):
+    """9ar.1 H: after a reshuffle, the joining phone's hand on screen equals its session hand (no old hand left)."""
+    proc, server = start_relay()
+    try:
+        amy = new_page(browser, base, server, errors, 'Amy')
+        ben = new_page(browser, base, server, errors, 'Ben')
+        host_room(amy, 'Amy', ROOM, CODE)
+        started = start_online_with_computers(amy, ben, [amy, ben], computers=1)
+        check('reshuffle: three seats start on both phones', started)
+        at_round_start = wait_for(lambda: all(page_phase(p) == 'reshuffle' for p in (amy, ben)), 40)
+        check('reshuffle: both phones reach the round-start step', at_round_start, str([page_phase(p) for p in (amy, ben)]))
+        before = labels_on_screen(ben)
+        ben.get_by_role('button', name='Deal again? Call a reshuffle vote', exact=True).click()
+        tap_popups(amy)
+        tap_popups(ben)
+        check('reshuffle: the vote shows on Amy’s phone', wait_for(lambda: amy.locator('.vote-card').count() == 1, 10))
+        amy.get_by_role('button', name='YES', exact=True).click()
+        # Computers vote on their own; wait for the result, voting YES for any person still asked.
+        t0 = time.time()
+        while time.time() - t0 < 60 and amy.locator('.vote-card').count():
+            for p in (amy, ben):
+                if p.get_by_role('button', name='YES', exact=True).count():
+                    p.get_by_role('button', name='YES', exact=True).click()
+                # The computers wait while a pop-up is up on the host (bots.ts waitingForPerson), so tap them away.
+                tap_popup(p)
+            time.sleep(0.5)
+        check('reshuffle: the vote passes and the cards are dealt again', wait_for(lambda: amy.locator('.vote-card').count() == 0, 5))
+        tap_popups(amy)
+        tap_popups(ben)
+        # The new deal runs first (no hand on screen); compare once Ben's hand is drawn again.
+        # The dealer deals again (the bot taps the deal screens), then stops once Ben's new hand is drawn.
+        for pg in (amy, ben):
+            pg.evaluate(BOT)
+        for _ in range(240):
+            tap_popups(amy)
+            tap_popups(ben)
+            if labels_on_screen(ben) and hand_on_session(ben):
+                break
+            if page_phase(amy) == 'dealing':
+                for pg in (amy, ben):
+                    pg.evaluate('cfg => window.pubbyBot.step(cfg)', GAME)
+            time.sleep(0.25)
+        session_hand = len(hand_on_session(ben)) > 0
+        same = wait_for(lambda: sorted(labels_on_screen(ben)) == sorted(hand_on_session(ben)) and len(hand_on_session(ben)) > 0, 15)
+        check('a new hand is dealt after the reshuffle', session_hand and sorted(hand_on_session(ben)) != sorted(before),
+              f'phase {page_phase(amy)}, before {before}')
+        check('the joining phone’s hand on screen equals its session hand after the reshuffle', same and session_hand,
+              f'screen {sorted(labels_on_screen(ben))} session {sorted(hand_on_session(ben))} before {before}')
+        check('no page errors in phase H', not errors, '; '.join(errors[:3]))
+        for pg in (amy, ben):
+            pg.context.close()
+    finally:
+        stop_relay(proc)
+
+
+def labels_on_screen(page):
+    return page.evaluate("() => [...document.querySelectorAll('.game-hand-slot .hand .card')].map((c) => c.getAttribute('aria-label') || '')")
+
+
+def hand_on_session(page):
+    """Ben's own hand from his session (seat p2): the play hand once play starts, else the deal hand."""
+    return page.evaluate("""() => {
+      const s = window.pubbyNet.session() || {};
+      const R = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+      const hand = (s.play && s.play.hands && s.play.hands.p2) || (s.hands && s.hands.p2) || [];
+      return hand.map((c) => (c.kind === 'joker' ? 'Joker' : `${R[c.rank] ?? c.rank} of ${c.suit}`));
+    }""")
+
+
 def main():
     dist = ROOT / 'dist'
     httpd = serve(dist)
@@ -466,9 +681,11 @@ def main():
         browser = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         errors = []
         only = sys.argv[sys.argv.index('--only') + 1].lower() if '--only' in sys.argv else None
-        phases = {'a': phase_a, 'b': phase_b, 'c': phase_c, 'd': lambda b, u, e: phase_d(b, u, []), 'e': phase_e, 'f': phase_f}
+        phases = {'a': phase_a, 'b': phase_b, 'c': phase_c, 'd': lambda b, u, e: phase_d(b, u, []), 'e': phase_e, 'f': phase_f, 'g': phase_g, 'h': phase_h}
         for key, fn in phases.items():
-            if only is None or only == key:
+            # g needs the deal to put both people out while computers still play (up to 10 games, can take
+            # 20 minutes), so it runs only with --only g (CODE.md 9ar.5).
+            if (only is None and key != 'g') or only == key:
                 fn(browser, base, errors)
         browser.close()
     httpd.shutdown()

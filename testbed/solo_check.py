@@ -169,7 +169,8 @@ def slice_c_checks(browser):
     levels = [b['level'] for b in (game.get('bots') or {}).get('seats', {}).values()]
     check(levels and all(lv == 'easy' for lv in levels), 'All Easy saves Easy for every computer player')
     check(any(pl.get('sessionName') == 'Wren' for pl in game.get('session', {}).get('players', [])), 'the renamed computer player is saved with its new name')
-    check(page.locator('.seat-name', has_text='Wren').count() > 0, 'the new name shows at the table')
+    # The round table names seats with .table-name (table.ts); the old seat strip used .seat-name (roundstart, results).
+    check(page.locator('.table-name, .seat-name', has_text='Wren').count() > 0, 'the new name shows at the table')
     check(page.locator('.seat-bot').count() >= 3, 'computer players have a computer icon at the table')
     over, saw_reaction, moves = play_until_over(page, watch='.float-react', label='all-easy', rounds=1)
     check(over, f'All Easy game played to the end ({moves} log events)')

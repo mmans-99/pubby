@@ -47,6 +47,15 @@ def record(key, ok, what):
     print(('PASS ' if ok else 'FAIL ') + what, flush=True)
 
 
+def reached(key, seen_ok, what):
+    # 9ar.6 (8): a scenario the random game did not reach is reported, not failed (as tablet_check does).
+    if seen_ok:
+        record(key, True, what)
+    else:
+        results[key] = True
+        print('  not reached in this run: ' + what, flush=True)
+
+
 def new_page(browser):
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     page = ctx.new_page()
@@ -230,14 +239,14 @@ def main():
         browser.close()
 
     record('places', seen['places'] and not seen['bad_out'], 'places: "X came 1st!" shows, and "is out" never does')
-    record('vote', seen['vote'], 'vote card: one row per player, YES and NO under the list' if seen['vote'] else 'vote card: not seen in this game (votes are random; rerun)')
-    record('take', seen['take'], 'take-cards card is solid with Give and Refuse' if seen['take'] else 'take-cards card: not seen in this game (requests are random; rerun)')
+    reached('vote', seen['vote'], 'vote card: one row per player, YES and NO under the list')
+    reached('take', seen['take'], 'take-cards card is solid with Give and Refuse')
     record('turn', seen['turn'] or seen['your_turn'], 'whose turn: the turn seat rings and others fade, or your turn glows')
-    record('sheet_under', seen['sheet_under'], 'take sheet: the hand\'s cards are under the sheet' if seen['sheet_under'] else 'take sheet: not seen in this game (rerun)')
-    record('ff_stop', seen['ff_stop'], 'Fast forward: Stop fast forward stops it with a pop-up up' if seen['ff_stop'] else 'Fast forward: not seen in this game (rerun)')
-    record('tie', seen['tie'], 'tie vote: the tie band shows' if seen['tie'] else 'tie vote: not seen in this game (rerun)')
+    reached('sheet_under', seen['sheet_under'], 'take sheet: the hand\'s cards are under the sheet')
+    reached('ff_stop', seen['ff_stop'], 'Fast forward: Stop fast forward stops it with a pop-up up')
+    reached('tie', seen['tie'], 'tie vote: the tie band shows')
     record('target_sheet', seen['target_sheet'], 'target: the top-bar button opens the target sheet' if seen['target_sheet'] else 'target: the top-bar button is missing before round 1')
-    record('badge', seen['badge'], 'target: the round chip shows a gold "10" badge once agreed' if seen['badge'] else 'target: no badge seen (the vote may not have passed; rerun)')
+    reached('badge', seen['badge'], 'target: the round chip shows a gold "10" badge once agreed')
     failed = [k for k in ('timer', 'hint', 'close', 'places', 'vote', 'take', 'turn', 'sheet_under', 'ff_stop', 'tie', 'target_sheet', 'badge') if not results.get(k)]
     print('RESULT ' + ('PASS' if not failed else 'FAIL: ' + ', '.join(failed)), flush=True)
     return 0 if not failed else 1

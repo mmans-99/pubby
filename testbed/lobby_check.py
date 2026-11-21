@@ -271,10 +271,15 @@ def main():
         add(host, ali)
         check('Ali joins again with her saved profile', wait_for(lambda: names(host) == ['Boss', 'Bea', 'Ali'], 5))
 
-        # --- A phone that goes silent is dropped ---
+        # --- A phone that goes away keeps its seat, marked Away (2.25, PROJECT.md 9u: kept for 10 minutes) ---
         bea.context.close()
         t0 = time.time()
-        check('a phone that goes away is dropped from the lobby', wait_for(lambda: names(host) == ['Boss', 'Ali'], 35), f'{time.time() - t0:.0f} s')
+        check('a phone that goes away keeps its seat, marked Away', wait_for(lambda: 'Away' in host.inner_text('.seats'), 35), f'{time.time() - t0:.0f} s')
+        check('and every phone sees it as Away', wait_for(lambda: 'Away' in ali.inner_text('.seats'), 5))
+        # The host removes it (remove asks first), so the rest of the test can carry on.
+        host.get_by_role('button', name='Remove Bea').click()
+        host.get_by_role('button', name='Remove Bea').click()
+        check('the host removes the away phone', wait_for(lambda: names(host) == ['Boss', 'Ali'], 5))
         check('and every phone is told', wait_for(lambda: names(ali) == ['Boss', 'Ali'], 5))
 
         # --- Host back gesture asks; Close tells every phone ---
@@ -339,7 +344,11 @@ def main():
         host.evaluate(f'window.pubbyLobby.scan({read_qr(cam)!r})')
         check('and joins', wait_for(lambda: step(cam) == 'lobby', 20) and wait_for(lambda: len(names(host)) == 3, 5))
         cam_browser.close()
-        check('host drops the phone whose browser closed', wait_for(lambda: names(host) == ['Hosty', 'Ali'], 35))
+        # 2.25: a phone whose browser closed keeps its seat, marked Away (not dropped at once). Remove it, then leave.
+        check('the phone whose browser closed is kept, marked Away', wait_for(lambda: 'Away' in host.inner_text('.seats'), 35))
+        host.get_by_role('button', name='Remove Cam').click()
+        host.get_by_role('button', name='Remove Cam').click()
+        check('the host removes it', wait_for(lambda: names(host) == ['Hosty', 'Ali'], 5))
         host.get_by_role('button', name='‹ Back').click()
         host.get_by_role('button', name='Close', exact=True).click()
         wait_for(lambda: step(ali) == 'closed', 5)

@@ -129,9 +129,24 @@ def start_solo(page):
     page.wait_for_selector('.round-table')
 
 
+# 9ar.6 (1): the round table's scale (fit.ts sets scale(k) on the table; no transform means 1). The smallest
+# scale seen at each size is reported at the end. Under 0.7 is flagged for a look, not failed.
+SCALE_JS = r"""() => {
+  const t = document.querySelector('.game-table-slot > .round-table');
+  if (!t) return null;
+  const m = /scale\(([\d.]+)\)/.exec(t.style.transform || '');
+  return m ? parseFloat(m[1]) : 1;
+}"""
+SCALES = {}
+SCALE_FLAG = 0.7
+
+
 def look(page, tag, what):
     page.wait_for_timeout(60)
     g = page.evaluate(GEOM, {'lift': LIFT, 'tablet': min(page.viewport_size['width'], page.viewport_size['height']) >= 700})
+    k = page.evaluate(SCALE_JS)
+    if k is not None:
+        SCALES[tag] = min(SCALES.get(tag, 1.0), k)
     page.screenshot(path=str(OUT / f'{tag}-{what}.png'))
     check(not g['problems'], f'{tag} {what} ({g["cards"]} cards): ' + ('ok' if not g['problems'] else '; '.join(g['problems'][:3])))
     return g
@@ -227,6 +242,10 @@ def main():
             run_size(browser, w, h)
         browser.close()
     bad = [w for ok, w in checks if not ok]
+    print('\nTable scale per size (smallest seen; 1.0000 = no scaling):')
+    for tag, k in SCALES.items():
+        flag = '  FLAG: under 0.7, needs its own layout (report only)' if k < SCALE_FLAG else ''
+        print(f'  {tag}: {k:.4f}{flag}')
     print(f'\n{len(checks) - len(bad)} of {len(checks)} checks pass. Screenshots in {OUT}/')
     sys.exit(1 if bad else 0)
 

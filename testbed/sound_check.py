@@ -184,7 +184,10 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     lg = page.evaluate('window.pubbySound.seen()')
     check(track(page) == 'results', 'results music on the results screen')
-    check('lastPlace' in lg and 'roundWinner' in lg, 'round winner fanfare and sad trombone at the round end')
+    # 9aq.19 B (3.0.5): each phone plays only its own round-end sound (the trombone on the loser's phone,
+    # the fanfare or bells on the winner's, or the "gotAway" sound for anyone else out). So this phone should
+    # play one of them, not both.
+    check(('lastPlace' in lg) or ('roundWinner' in lg) or ('gotAway' in lg), 'its own round-end sound at the round end (trombone, fanfare or bells)')
     check('trickDone' in lg or 'pickUp' in lg, 'trick-done swish or pick-up when the trick cards move')
     open_sheet(page, 'results')
     close_sheet(page)

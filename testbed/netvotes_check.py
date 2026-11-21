@@ -147,15 +147,21 @@ def play_scenario(browser, base):
     for p in pages:
         close_popups(p)
     turn = (sess(pages[0]) or {}).get('play', {}).get('turn')
-    requester, target = (BEN, CAT) if turn != BEN else (CAT, BEN)
+    # 9an.1 (2.38): only the player about to lead can ask (their hand screen's top-bar button), so the leader asks.
+    requester = turn or BEN
+    target = BEN if requester != BEN else CAT
     rp = pages[int(requester[1]) - 1]
     tp = pages[int(target[1]) - 1]
     names = {'p1': 'Amy', 'p2': 'Ben', 'p3': 'Cat'}
     rp.get_by_role('button', name='Ask to take someone’s cards').click()
     # 9ai.5 (2.36): the sheet row's label carries the card count ("Ask Cat for 5 cards").
     rp.get_by_role('button', name=re.compile(rf'^Ask {names[target]} for \d+ cards$')).click()
+    # 9an.1 item 8 (2.38): the row opens a confirm view ("Take all of X's cards?"); only its "Ask X" sends the request.
+    rp.get_by_role('button', name=f'Ask {names[target]}', exact=True).click()
+    # A phone that is neither the asker nor the asked player shows the request (take-status, between.ts).
+    bystander = next(p for p in pages if p not in (rp, tp))
     ng.check('take-cards: every other phone sees who asked whom',
-             ng.wait_for(lambda: pages[0].locator('.take-status-text', has_text=f'{names[requester]} asked {names[target]}').count() == 1, 8))
+             ng.wait_for(lambda: bystander.locator('.take-status-text', has_text=f'{names[requester]} asked {names[target]}').count() == 1, 8))
     turn_page = pages[int(turn[1]) - 1] if turn else pages[0]
     if turn != target:
         ng.check('take-cards: the player whose turn it is sees the play held back',
@@ -166,9 +172,18 @@ def play_scenario(browser, base):
     tp.locator('.take-card .take-give').click()
     # Agreed: the cards move at the gap between tricks, shown to every phone as "Cards taken!"
     # (or, if they move later, the asker's private note says they agreed).
-    ng.check('take-cards: the answer shows on every phone (Cards taken! or the asker\'s note)',
-             ng.wait_for(lambda: all('Cards taken' in body(p) for p in pages)
-                         or pages[int(requester[1]) - 1].locator('.private-note', has_text='agreed').count() == 1, 8))
+    # 9an.1 item 9 (2.38): every phone with a seat gets the answer as a pop-up, "Cat gave Ben their cards"
+    # ("Cards taken" is the one-phone wording). Network pop-ups close after 3.5 s, so note each phone once it shows.
+    answer = f'{names[target]} gave {names[requester]} their cards'
+    seen_answer = set()
+    t_ans = time.time() + 10
+    while time.time() < t_ans and len(seen_answer) < len(pages):
+        for i, p in enumerate(pages):
+            if answer in body(p):
+                seen_answer.add(i)
+        time.sleep(0.1)
+    ng.check('take-cards: the answer shows on every phone ("X gave Y their cards")', len(seen_answer) == len(pages),
+             f'seen on phones {sorted(seen_answer)}')
     ng.check('take-cards: the status line goes away once answered',
              ng.wait_for(lambda: pages[0].locator('.take-status-text', has_text='asked').count() == 0, 5))
     ng.check('take-cards: the play is back on every phone',
@@ -240,6 +255,8 @@ def play_scenario(browser, base):
 
     # Ultimate Round vote called by Cat: live ballots on every phone; Amy and Ben turn it down.
     pages[2].get_by_role('button', name='Ultimate Round vote', exact=True).click()
+    # 9ar.2 (M, 3.1.0): the vote is confirmed first ("Call an Ultimate Round vote? You vote YES.").
+    pages[2].get_by_role('button', name='Call vote', exact=True).click()
     for p in pages:
         close_popups(p)
     ng.check('ultimate vote: every phone shows three ballots',

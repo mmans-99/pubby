@@ -11,6 +11,7 @@ import { h, type Child } from './dom.ts';
 import { nameOf } from './game.ts';
 import { icon } from './icons.ts';
 import { miniDisc } from './roundstart.ts';
+import { outSoFarLine } from './outsofar.ts';
 import { getState, update } from './store.ts';
 
 type StatsTab = 'places' | 'points' | 'awards';
@@ -105,5 +106,6 @@ export function statsSheet(s: Session, v: PlayerView): HTMLElement | null {
         }, label))),
       h('div', { class: 'stats-body' }, body),
       h('p', { class: 'small center stats-round' }, thisRoundLine(s)),
+      outSoFarLine(s) ? h('p', { class: 'small center stats-round' }, outSoFarLine(s)) : null,
       h('div', { class: 'row round-buttons' }, h('button', { class: 'secondary', onclick: close }, 'Cancel'))));
 }

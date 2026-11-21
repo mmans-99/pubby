@@ -293,7 +293,8 @@ def play(cfg, browser, base):
         if ready_hold_on and hold_ready_at is not None:
             if len(diag) < 12:
                 diag.append((round(time.time() - hold_ready_at, 1), snaps[0]['phase'], pages[0].locator('main').inner_text()[-120:].replace(chr(10), ' | '), pages[1].evaluate('window.pubbyBotHoldReady'), [b.inner_text() for b in pages[1].locator('button').all()][:6]))
-            gate = pages[0].locator('button', has_text=f'Waiting for {NAMES[1]}')
+            # 9aq.18 A (2.40+): the Next round button shows the count only ("Waiting for 1"); the names are in the label.
+            gate = pages[0].locator('button', has_text=re.compile(r'Waiting for \d+'))
             if gate.count():
                 gate_text_ok = True
                 gate_disabled = gate_disabled or gate.first.is_disabled()
@@ -319,7 +320,7 @@ def play(cfg, browser, base):
         check(f'{n} players: a phone that has not pressed Done on its new hand holds up play', saw_card_check and not held_playing and saw_waiting,
               f'cardCheck seen {saw_card_check}, playing while held {held_playing}, host says waiting {saw_waiting}')
     if cfg['rounds'] > 1:
-        check(f'{n} players: Next round is off and says "Waiting for <name>" until every phone is ready', gate_text_ok and gate_disabled,
+        check(f'{n} players: Next round is off and says "Waiting for <count>" until every phone is ready', gate_text_ok and gate_disabled,
               f'text {gate_text_ok}, disabled {gate_disabled}; diag {json.dumps(diag, ensure_ascii=False)[:1500]}')
     check(f'{n} players: game played to the end on every phone', done,
           '' if done else f'stuck: {[p.evaluate(SNAP_JS) for p in pages]} {[p.locator("main").inner_text()[:160] for p in pages]}')
