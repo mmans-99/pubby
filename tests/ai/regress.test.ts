@@ -18,11 +18,12 @@ import { seededRng } from '../../src/rules/rng.ts';
 import { playBotGame } from './botgame.ts';
 import { recordDecisions, type Recorded } from './regress-fixture.ts';
 
-const golden: Recorded[] = JSON.parse(readFileSync(new URL('./fixtures/moves-3.2.2.json', import.meta.url), 'utf8'));
+// 9at.1 item 3: the golden file covers Easy only (every seat Easy), made from 3.2.2 before any 3.3.0 change.
+const golden: Recorded[] = JSON.parse(readFileSync(new URL('./fixtures/moves-3.2.2-easy.json', import.meta.url), 'utf8'));
 
-test('learning off: 500 recorded decisions match 3.2.2 exactly', () => {
+test('learning off: 500 recorded Easy decisions match 3.2.2 exactly', () => {
   assert.equal(golden.length, 500);
-  const now = recordDecisions(500);
+  const now = recordDecisions(500, 'easy');
   assert.equal(now.length, golden.length);
   for (let i = 0; i < golden.length; i++) {
     assert.deepEqual(now[i], golden[i], `decision ${i} (seed ${golden[i]?.seed}, n ${golden[i]?.n}) changed`);

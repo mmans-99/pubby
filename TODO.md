@@ -644,7 +644,8 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] User approves 9as + 9at (09:19: full plans, Haiku builds all four in one new chat)
 - [x] Build guide written (`CODE.md` 9at.2 to 9at.6)
 - [x] 3.2.3: record games with people for AI tuning (`CODE.md` 9au), built before 3.3.0 (local commit; not pushed). Left for later: pass-and-play lobby chip, two-person browser recording and share check, replay check (needs the actions), 100 KB size target (measured 334 KB)
-- [ ] 3.3.0: play history, hints, weighted deals, Hard uses them, hidden readout (9at.2)
+- [x] 9at.1 prerequisites: 3.2.2 AI frozen in `testbed/ai_old/`; Easy golden `moves-3.2.2-easy.json` (DEVLOG 14:15)
+- [ ] 3.3.0: play history, hints, weighted deals, Hard uses them, hidden readout (9at.2). STOPPED for Opus: `slapRiskAfter` can't be computed in `remember()` (needs `seen`), see DEVLOG 14:15
 - [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
 - [ ] 3.5.0: grudges and human timing (9at.4)
 - [ ] One test build for all five, combined checklist 9at.6 + 9au.6, push on "push"

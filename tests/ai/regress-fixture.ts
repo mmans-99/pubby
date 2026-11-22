@@ -4,6 +4,7 @@
 // checks that every decision is still the same when learning is off (habits null) and on Easy.
 //
 // Regenerate only if the bot's moves are meant to change (then say so in the DEVLOG):
+//   npx tsx tests/ai/regress-fixture.ts --level easy > tests/ai/fixtures/moves-3.2.2-easy.json  (3.3.0 golden, Easy seats only; the mixed file moves-3.2.2.json is kept as a record)
 //   npx tsx tests/ai/regress-fixture.ts > tests/ai/fixtures/moves-3.2.2.json  (3.2.2, 9as.3: Normal and Hard ask only for a player whose cards help; was 2.38.0: Part A's take and ask rules changed the bots' moves; was 2.34.5, 9ag: 2.34.3, 9af: 2.34.2)
 
 import { fileURLToPath } from 'node:url';
@@ -21,13 +22,18 @@ export interface Recorded {
 /** The seat levels used by the fixture: Normal, Hard and Easy, so every level is covered. */
 export const FIXTURE_LEVELS: readonly SeatLevel[] = ['normal', 'hard', 'easy', 'normal'];
 
-export function recordDecisions(total = 500): Recorded[] {
+/**
+ * 9at.1 item 3 (3.3.0): `only: 'easy'` makes every seat Easy, so the golden file covers Easy only
+ * (Easy must not change in 3.3.0 to 3.5.0). Without it, the mixed Normal, Hard and Easy seats.
+ */
+export function recordDecisions(total = 500, only?: SeatLevel): Recorded[] {
   const out: Recorded[] = [];
+  const levels: readonly SeatLevel[] = only ? [only, only, only, only] : FIXTURE_LEVELS;
   for (let seed = 1; out.length < total; seed++) {
     let n = 0;
     playBotGame({
       players: 4,
-      levels: FIXTURE_LEVELS,
+      levels,
       rounds: 1,
       seed,
       onDecision: ({ seen, persona, decision }) => {
@@ -42,5 +48,7 @@ export function recordDecisions(total = 500): Recorded[] {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.stdout.write(JSON.stringify(recordDecisions(), null, 1) + '\n');
+  const i = process.argv.indexOf('--level');
+  const only = i > 0 ? (process.argv[i + 1] as SeatLevel) : undefined;
+  process.stdout.write(JSON.stringify(recordDecisions(500, only), null, 1) + '\n');
 }

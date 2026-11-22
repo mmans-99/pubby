@@ -8,14 +8,15 @@
  */
 
 import { isJoker, isStandard, type Card, type StandardCard, type Suit, SUITS } from '../../src/rules/cards.ts';
-import { betweenTricks, takeAllowed } from '../../src/rules/play.ts';
+import { betweenTricks, takeAllowed, type PlayState } from '../../src/rules/play.ts';
 import type { Rng } from '../../src/rules/rng.ts';
 import type { PlayerId, SessionAction } from '../../src/session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
 import { learnedWeights, type Habits } from './learn.ts';
-import { handBadness, knownSlap, leadRisk, pSlapAfterMe, rankValue, yetToPlay } from './eval.ts';
+import { handBadness, handDanger, knownSlap, leadRisk, pSlapAfterMe, rankValue, yetToPlay } from './eval.ts';
 import { unknownPool, type Memory } from './memory.ts';
-import { searchScores } from './search.ts';
+import { HARD_SAMPLES, imagine, scoreRound, searchScores, wastePileFrom } from './search.ts';
+import { sampleDeals } from './sample.ts';
 import type { AiSeen } from './seen.ts';
 
 function pickRandom<T>(items: readonly T[], rng: Rng): T | undefined {
@@ -313,6 +314,23 @@ export const ASK_BAR: Record<Level, number> = { easy: 4.0, normal: 3.0, hard: 2.
 export const ASK_CHANCE: Record<Level, number> = { easy: 0.15, normal: 0.4, hard: 0.6 };
 
 /**
+ * 9as.3 (3.2.2): tuning for the take-cards ask of Normal and Hard (askForHelp). One place to change.
+ * Normal's gain is in handDanger units; Hard's is in search score units (scoreRound), so they are not the same scale.
+ */
+export const TAKE_TUNING = {
+  /** Normal: imagined deals per decision. */
+  normalSamples: 20,
+  /** Normal: cost per card taken (a bigger hand counts against asking). */
+  sizeCost: 0.15,
+  /** Normal: the best gain must be above this to ask at all. */
+  normalMinGain: 0.3,
+  /** Hard: imagined deals per decision (the same count as the search). */
+  hardSamples: HARD_SAMPLES,
+  /** Hard: the best gain must be above this to ask at all. */
+  hardMinGain: 0.05,
+};
+
+/**
  * Answer a take-cards request waiting for me (9an.2 item 7). Computer players agree, except now and then
  * they refuse a person who keeps slapping them, to annoy them: never for a computer asker.
  */
@@ -339,6 +357,65 @@ export function choosePeekAnswer(seen: AiSeen, persona: Persona, rng: Rng): Sess
   if (!peek) return null;
   const agree = persona.personality === 'windup' ? 0.5 : 0.75;
   return { type: 'answerPeek', by: seen.me, viewer: peek.viewer, accept: rng() < agree };
+}
+
+/**
+ * 9as.3 (3.2.2), Normal: how much taking this player's cards would help my hand, averaged over imagined deals
+ * (fair: only unseen cards, as the seat knows them). Positive when my hand's danger falls, less the size cost.
+ */
+function normalTakeGain(mine: readonly Card[], before: number, deals: readonly Record<PlayerId, Card[]>[], t: { id: PlayerId; cardCount: number }): number {
+  let total = 0;
+  for (const deal of deals) total += before - handDanger([...mine, ...(deal[t.id] ?? [])]);
+  return total / Math.max(1, deals.length) - TAKE_TUNING.sizeCost * t.cardCount;
+}
+
+/**
+ * 9as.3 (3.2.2), Hard: per imagined deal, two rollouts with the search's own scoring (scoreRound): (a) I lead from my
+ * hand; (b) their cards join my hand and they are out. The gain is the average of (b) - (a). Null if no deal could be scored.
+ */
+function hardTakeGain(seen: AiSeen, m: Memory, play: PlayState, deals: readonly Record<PlayerId, Card[]>[], target: PlayerId): number | null {
+  const pile = wastePileFrom(m);
+  let total = 0;
+  let n = 0;
+  for (const deal of deals) {
+    const start = imagine(play, deal, pile, seen.me);
+    const alone = scoreRound(start, seen.me, []);
+    const joined: PlayState = {
+      ...start,
+      hands: { ...start.hands, [seen.me]: [...(start.hands[seen.me] ?? []), ...(deal[target] ?? [])], [target]: [] },
+      finished: [...start.finished, target],
+    };
+    const withThem = scoreRound(joined, seen.me, []);
+    if (alone === null || withThem === null) continue;
+    total += withThem - alone;
+    n++;
+  }
+  return n > 0 ? total / n : null;
+}
+
+/**
+ * 9as.3 (3.2.2): Normal and Hard ask only the player whose cards would help me, judged on imagined hands, not on who
+ * slapped me. The best player asks only above the level's minimum gain; equal gains go to the player who keeps
+ * slapping me (the old tie-break). Easy keeps the old score (chooseTakeAsk).
+ */
+function askForHelp(seen: AiSeen, m: Memory, play: PlayState, others: readonly { id: PlayerId; cardCount: number }[], rng: Rng): SessionAction | null {
+  const candidates = others.filter((t) => takeAllowed(play, seen.me, t.id) === null);
+  if (candidates.length === 0) return null;
+  const hard = m.level === 'hard';
+  const deals = sampleDeals(m, seen, hard ? TAKE_TUNING.hardSamples : TAKE_TUNING.normalSamples, rng);
+  const mine = seen.view.myHand;
+  const before = handDanger(mine);
+  let best: { id: PlayerId; gain: number; slaps: number } | null = null;
+  for (const t of candidates) {
+    const gain = hard ? hardTakeGain(seen, m, play, deals, t.id) : normalTakeGain(mine, before, deals, t);
+    if (gain === null) continue;
+    const slaps = m.slappedMe[t.id] ?? 0;
+    const tie = best !== null && Math.abs(gain - best.gain) <= 1e-9;
+    if (!best || gain > best.gain + 1e-9 || (tie && slaps > best.slaps)) best = { id: t.id, gain, slaps };
+  }
+  const minGain = hard ? TAKE_TUNING.hardMinGain : TAKE_TUNING.normalMinGain;
+  if (!best || best.gain <= minGain) return null;
+  return { type: 'requestTake', by: seen.me, target: best.id };
 }
 
 /**
@@ -374,7 +451,10 @@ export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng): SessionAction 
   // Not every chance: when everything above passes, the computer asks with its chance for its level.
   if (rng() >= ASK_CHANCE[m.level]) return null;
 
-  // Score each player I may ask: the one who keeps slapping me, the one with suits missing, the small hand.
+  // 9as.3 (3.2.2): Normal and Hard ask only when the player's cards would help me (askForHelp).
+  if (m.level !== 'easy') return askForHelp(seen, m, play, others, rng);
+
+  // Easy, as before: score each player I may ask: the one who keeps slapping me, the one with suits missing, the small hand.
   let best: PlayerId[] = [];
   let bestScore = -Infinity;
   for (const t of others) {

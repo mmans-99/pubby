@@ -34,7 +34,7 @@ const TRICKS_AHEAD = 3;
 const MAX_STEPS = 200;
 
 /** The waste pile as far as I know it: the cards in it, from memory. */
-function wastePileFrom(m: Memory): Card[] {
+export function wastePileFrom(m: Memory): Card[] {
   const out: Card[] = [];
   for (const id of m.waste) {
     const c = m.played.get(id);
@@ -44,7 +44,7 @@ function wastePileFrom(m: Memory): Card[] {
 }
 
 /** The public state with the real hands swapped for one imagined deal. */
-function imagine(state: PlayState, deal: Record<PlayerId, Card[]>, pile: Card[], me: PlayerId): PlayState {
+export function imagine(state: PlayState, deal: Record<PlayerId, Card[]>, pile: Card[], me: PlayerId): PlayState {
   const hands: Record<PlayerId, readonly Card[]> = { ...state.hands };
   for (const p of state.order) if (p !== me) hands[p] = deal[p] ?? [];
   return { ...state, hands, wastePile: pile };
@@ -112,7 +112,7 @@ export function _rolloutCard(state: PlayState, p: PlayerId): Card | undefined {
 }
 
 /** Score for me after the imagined round is played on (or cut off). Null if the rules refused a play. */
-function scoreRound(start: PlayState, me: PlayerId, first: readonly PlayEvent[]): number | null {
+export function scoreRound(start: PlayState, me: PlayerId, first: readonly PlayEvent[]): number | null {
   let state = start;
   let picked = 0;
   let tricks = 0;

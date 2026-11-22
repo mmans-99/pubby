@@ -4,6 +4,16 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Haiku, 14:15) — 9at.1 prerequisites done; 9at.2 (3.3.0) stopped for Opus
+
+**Done (no version change, local commit):** the 3.2.2 AI is frozen in `testbed/ai_old/` (git `ed53d94`, replacing the 3.2.1 copy). `tests/ai/regress-fixture.ts --level easy` made `tests/ai/fixtures/moves-3.2.2-easy.json` (500 Easy decisions, all from 3.2.2 code); `tests/ai/regress.test.ts` now checks Easy against it. The mixed-level `moves-3.2.2.json` is kept as a record and not used by any test. `npm test` 684 of 684; `npm run check` clean.
+
+**Stopped before 9at.2 code, for Opus.** Plan gap found while reading the code: 9at.2 step 1 says each `PlayNote` gets `slapRiskAfter`, "computed from memory as it was just before the card", using `pSlapAfterMe`. But `pSlapAfterMe(m, seen, suit)` needs the player's `seen` view (`yetToPlay` and `pVoid` read it), and `remember(m, events, rng)` never gets `seen`. So the formula can't be computed where the note is written. The hint thresholds (0.15 lead risk, 0.25 and 0.5 slap risk) depend on it. Opus should choose: compute the risk when the hints are read (at decision time, with `seen`), or add the view to `remember`. Either changes the plan, so it is Opus's call.
+
+**Not started:** play history, hints (`read.ts`), weighted deals, Hard's use of them, the readout, arena bars for 3.3.0, 9at.3 and 9at.4. Nothing in 9at.2 is half-built in the tree.
+
+---
+
 ## 2026-11-22 (Haiku, 12:45 to 14:10) — 3.2.3: 9au built (local commit, not pushed)
 
 **Built from `CODE.md` 9au.** Pure recording module `src/session/recording.ts` (ids and names to P1..Pn everywhere, message text dropped, hands snapshots at deal, swap, reshuffle, trick start, take, pick-up; full view only; games with fewer than two people not recorded; shared files split at 10 MB). Phone side: `src/ui/recorder.ts` keeps one game in memory and saves it when the game ends or is left (hooks: the end of `absorb`, and each leave path). `src/ui/recordstore.ts` is IndexedDB `pubby-recordings` (newest 200 games or 20 MB; `navigator.storage.persist()` asked when the switch goes on). `src/ui/recordings.ts` has the Settings switch (in Sound, off by default, with the note and the protection line), the Past games "AI recordings" row (share as `pubby-recordings-<date>.json`, two-tap delete, "Last shared", the "delete the shared recordings?" question). Lobby: `LOBBY_PROTOCOL` 15, `Lobby.recording`, chip "Recorded (anonymous)". No AI code changed; the computer players never read recordings.
