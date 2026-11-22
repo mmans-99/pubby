@@ -4,6 +4,14 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Opus, 16:25 to 17:05) — decisions: recording size and ffstop_check; plan for the rest of 3.3.0 (docs only)
+
+- **Recording size:** 100 KB target dropped; 190 KB per long game accepted, the 209,700-byte ceiling is the target. No format change (`CODE.md` 9aw.1).
+- **ffstop_check:** not a 3.2.4 regression. It needed the person out within 200 s of real time with random deals (one round takes 60 to 70 s), and the ☰ step raced the round end. Decision: **make it deterministic** (fake clock, rig the saved game so the person's last card is a low follow, then Carry on). Prototype passed 20 of 20, about 4 s each. Also a fake-clock wait in `start_solo` after adding the profile (2 of 12 runs timed out there). Build in 3.3.0 (`CODE.md` 9aw.2).
+- **Plan for the rest of 3.3.0** written as `CODE.md` 9aw.3. No code changed in this session.
+
+---
+
 ## 2026-11-22 (Haiku, 16:22) — WIP 3.3.0 pushed to wip-3.3 (not finished; version still 3.2.4)
 
 Pushed so work can continue in a new chat. Not a release. Working on the 3.3.0 slap-risk and reading code: `src/ai/eval.ts` (pVoidWith, slapRiskAfterPlay), `memory.ts` (PlayNote history, dropHints, noteFor, remember with the seen view), `moves.ts` and `search.ts` (weightedDeals for Hard), `src/ai/read.ts` (hints, weights), `src/ui/bots.ts`, `tests/ai/botgame.ts`, `tests/ai/read.test.ts` (13 pass), and `src/ai/readout.ts` (belief lines, not yet shown in the app). `npm run check` clean. Still to do: the readout sheet behind `?learnlog=1`, the fair-play extension, the arena bars, the 3.3.0 version bump, the MD files, DEVLOG, and the full test run. Open for Opus: the 100 KB recording target and the `ffstop_check` failure (see the entry below).
