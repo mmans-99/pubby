@@ -4,6 +4,12 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Opus, 14:33 to 14:40) — review of 3.2.2 / 3.2.3 / 9at.1 prep; plan 9av approved
+
+Checked the three local commits: they hold what the DEVLOG says; nothing pushed. Found and planned (user "yes to all", 14:34), written as `CODE.md` 9av: A, where `slapRiskAfter` comes from (the seat's view goes into `remember`; counts added back for cards later in the same batch; q and me left out); B, recordings under 100 KB (cards as ids, no per-trick hand snapshots) and a real replay in the checker; C, the 3.2.3 pieces still missing (pass-and-play chip, a two-person record and share browser check, the online host/guest check). 9av.B and C build as 3.2.4 before 3.3.0. Also noted, no change: the 3.2.2 bar compared average place, not last-place rate (fine, the numbers are level); Normal now asks very rarely (0.003 per round, was 0.258).
+
+---
+
 ## 2026-11-22 (Haiku, 14:15) — 9at.1 prerequisites done; 9at.2 (3.3.0) stopped for Opus
 
 **Done (no version change, local commit):** the 3.2.2 AI is frozen in `testbed/ai_old/` (git `ed53d94`, replacing the 3.2.1 copy). `tests/ai/regress-fixture.ts --level easy` made `tests/ai/fixtures/moves-3.2.2-easy.json` (500 Easy decisions, all from 3.2.2 code); `tests/ai/regress.test.ts` now checks Easy against it. The mixed-level `moves-3.2.2.json` is kept as a record and not used by any test. `npm test` 684 of 684; `npm run check` clean.
