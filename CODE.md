@@ -5139,7 +5139,9 @@ One JSON object per game:
 ### 9au.3 Where it hooks in
 1. `src/ui/recorder.ts` (new): `startRecording(session, info)`, `recordStep(session, newEntries)`, `finishRecording(session, ended)`. Called from the same place the phone applies session actions: the host's apply path in network games, the pass-and-play apply path, and (partial view) the guest's update path when the redacted session arrives. Only when the switch is on and the game has two or more people.
 2. Storage: **IndexedDB** (the app's other storage is `localStorage`, which is too small): database `pubby-recordings`, one store, key = game id. Keep the newest **200** games or **20 MB**, whichever comes first; drop the oldest. If IndexedDB fails, show nothing and carry on (the game never breaks because of recording).
-3. **Past games → "AI recordings"** row: "12 games recorded (1.3 MB)", buttons **Share recordings** and **Delete recordings** (two-tap confirm). Share makes one file `pubby-recordings-YYYY-MM-DD.json.gz` (gzip with `CompressionStream` when the browser has it, else `.json`), using the existing `shareCsv` path (`history.ts`) with the right MIME type; the file holds `{ format: 1, games: [ ... ] }`.
+   - **Keep across updates (user 09:29):** recordings live in IndexedDB, which app updates (new service worker, new files) never touch, the same as profiles. When the switch is turned on, call `navigator.storage.persist()` once so the browser does not clear the site's storage when the phone is low on space; show "Protected from automatic clean-up" or "Not protected: share often" under the switch from the answer. Each recording carries the app version (`app`) and `format`, so recordings from older versions stay readable; a later format change must still read format 1.
+   - Clearing the browser's site data for Pubby, or uninstalling the home-screen app, deletes them: the note under the switch says so.
+3. **Past games → "AI recordings"** row: "12 games recorded (1.3 MB)", buttons **Share recordings** and **Delete recordings** (two-tap confirm). Share makes a plain `pubby-recordings-YYYY-MM-DD.json` file (not gzip: plain JSON uploads to a Claude chat without trouble), using the existing `shareCsv` path (`history.ts`) with MIME `application/json`; the file holds `{ format: 1, games: [ ... ] }`. If it would be over 10 MB, split it into parts (`…-part1.json`, `…-part2.json`), each under 10 MB, shared together. Also show **Last shared: 3 Dec (12 games)** under the buttons.
 4. After a successful share, ask "Delete the shared recordings from this phone?" (Keep / Delete).
 
 ### 9au.4 A checker for Opus (`testbed/recordings_check.ts`, `npm run recordings -- <file>`)
@@ -5154,7 +5156,9 @@ Reads a shared file and, for each full-view game: replays the log through the se
 ### 9au.6 Phone checklist (added to 9at.6)
 1. Settings: the switch is there and off. Turn it on.
 2. Host an Online or Nearby game with a friend (computers allowed): the lobby shows "Recorded (anonymous)" on both phones.
-3. Finish the game. Past games → AI recordings shows 1 game. Share recordings: a `.json.gz` (or `.json`) file is offered to share; send it to yourself and upload it in a chat with Opus.
+3. Finish the game. Past games → AI recordings shows 1 game. Share recordings: a `.json` file is offered to share; save it to Files or Drive and upload it in a chat with Opus.
+7. Under the switch: "Protected from automatic clean-up" (or "Not protected: share often").
+8. Update the app (or reload after a new version): the recording count is unchanged.
 4. Single player against computers only: not recorded (the count stays the same).
 5. Leave a game half way: it is saved as unfinished (count goes up).
 6. Turn the switch off: the next game is not recorded and there is no chip.

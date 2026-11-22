@@ -8,6 +8,8 @@ Newest entries at the top. One entry per session, added before each commit.
 
 **User 09:20 to 09:27:** record games in the background, with every player's cards, to study how people play; any game with two or more people, computers mixed in allowed. **Plan:** `CODE.md` 9au (3.2.3, built after 3.2.2 and before 9at): off-by-default switch, full hands on the phone running the game, seat view when joined, names anonymised, saved only at game end, IndexedDB (200 games / 20 MB), share as `.json.gz` from Past games, lobby chip (protocol 15), a replay checker for Opus. Approved. Still 3.2.1.
 
+**09:29:** recordings build up over days and survive updates (IndexedDB, `navigator.storage.persist()`); share as plain `.json` (split over 10 MB) so it uploads to a Claude chat; "Last shared" line. Not pushed yet.
+
 ---
 
 ## 2026-11-22 (Opus, 09:25) — Plans 9as and 9at written in full and approved (docs only)
