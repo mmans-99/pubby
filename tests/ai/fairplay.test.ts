@@ -13,6 +13,7 @@ import { decide } from '../../src/ai/decide.ts';
 import { rebuildHabits } from '../../src/ai/learn.ts';
 import { seenBy } from '../../src/ai/seen.ts';
 import { playBotGame } from './botgame.ts';
+import { beliefLines } from '../../src/ai/readout.ts';
 
 /**
  * The same session with every unseen card moved around (for the bot `me`).
@@ -132,4 +133,43 @@ test('scrambling keeps every pile the same size and the bot\'s own hand', () => 
       }
     },
   });
+});
+
+// CODE.md 9at.1 item 1 and 9aw.3 step 2 (3.3.0): with reading on, the move AND the hidden readout text
+// (what a computer player believes about the others) are the same whatever the hidden cards are. The
+// readout is built from the same memory and public view as the move, so it must not change either.
+test('with reading on, the move and the readout text are the same whatever the hidden cards are (at least 500 positions)', () => {
+  let positions = 0;
+  let changed = 0;
+  let readoutChanged = 0;
+  let readoutLines = 0;
+  const nameOf = (p: PlayerId): string => p;
+  for (const n of [3, 5, 8]) {
+    for (let g = 0; g < 4; g++) {
+      playBotGame({
+        players: n,
+        levels: ['normal', 'easy', 'hard'],
+        rounds: 2,
+        seed: 9100 + n * 10 + g,
+        onDecision: ({ seen, memory, persona, session }) => {
+          const seenAfter = scrambled(session, seen.me, 5151 + positions);
+          const seenFake = seenBy(seenAfter, seen.me, session.log.length - seen.events.length);
+          const real = decide(seen, memory, persona, seededRng(99));
+          const fake = decide(seenFake, memory, persona, seededRng(99));
+          if (JSON.stringify(real) !== JSON.stringify(fake)) changed++;
+          if (persona.level !== 'easy') {
+            const a = beliefLines(memory, seen, seededRng(1), nameOf);
+            const b = beliefLines(memory, seenFake, seededRng(1), nameOf);
+            readoutLines += a.length;
+            if (JSON.stringify(a) !== JSON.stringify(b)) readoutChanged++;
+          }
+          positions++;
+        },
+      });
+    }
+  }
+  assert.ok(positions >= 500, `only ${positions} positions checked`);
+  assert.equal(changed, 0, `${changed} of ${positions} decisions changed when hidden cards moved`);
+  assert.equal(readoutChanged, 0, `${readoutChanged} readouts changed when hidden cards moved`);
+  assert.ok(readoutLines > 0, 'the readout never showed a belief, so the check proves nothing');
 });

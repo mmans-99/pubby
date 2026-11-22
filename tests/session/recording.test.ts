@@ -140,7 +140,7 @@ test('the replay catches a hand that does not match the log (9av.B)', () => {
   target.hands[label] = (target.hands[label] ?? []).slice(1);
   const report = replayRecording(broken);
   assert.equal(report.ok, false);
-  assert.ok(report.problem?.includes('snapshot says'), report.problem);
+  assert.ok(report.problem?.includes('snapshot says'), report.problem ?? '');
 });
 
 test('a real 8-player, 10-round game: size and replay (target 100 KB, ceiling measured + 10%)', () => {
@@ -148,7 +148,7 @@ test('a real 8-player, 10-round game: size and replay (target 100 KB, ceiling me
   assert.equal(session.rounds.length >= 10, true);
   const json = JSON.stringify(recording);
   const report = replayRecording(recording);
-  assert.equal(report.ok, true, report.problem);
+  assert.equal(report.ok, true, report.problem ?? '');
   // 9av.B measured here: see DEVLOG for the number. The ceiling only catches a big regression.
   assert.ok(json.length < SIZE_CEILING, `size ${json.length} bytes, ${session.log.length} log entries, ${recording.hands.length} hand snapshots`);
 });

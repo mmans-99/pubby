@@ -49,6 +49,7 @@ import { scheduleTableFit } from './fit.ts';
 import { mergeRoundEnd } from './roundend.ts';
 import { watchAskCard, watchEyeButton, watchingBlock, watchPill, watchSheet } from './watch.ts';
 import { netGameBody, netMenu } from './netscreens.ts';
+import { thinkLayer, thinkMenuItems } from './thinklog.ts';
 import { seatCardLayer, tableMicButton, tableVoiceButton, voiceSheetOverlay } from './voicetable.ts';
 import { voicePlayer } from './voiceglue.ts';
 import {
@@ -850,6 +851,8 @@ export function gameScreen(g: SavedGame): HTMLElement {
     ),
     // 9al.1 (2.37.1): the round note floats over the table; it never pushes the table down.
     st.armed === 'roundinfo' ? noteLayer(s) : null,
+    // 3.3.0 (9aw.3 step 1): the hidden "What they think" sheet, only with ?learnlog=1.
+    st.armed === 'thinking' ? thinkLayer(g) : null,
     // 9ak.1 (2.37): the menu floats as a card over the table; a tap outside it closes it.
     st.menuOpen ? menuLayer(withShelf(g.net ? netMenu(g) : gameMenu(g), shelf)) : null,
     lastOpen && g.lastTrick ? lastSheet(s, g.lastTrick, lastSeen) : null,
@@ -1037,6 +1040,7 @@ function gameMenu(g: SavedGame): HTMLElement {
   const armed = getState().armed === 'endgame';
   return h('div', { class: 'panel menu' },
     ...fastForwardMenuItems(g),
+    ...thinkMenuItems(),
     h('button', { class: 'secondary', onclick: () => update({ screen: 'home', menuOpen: false }) }, 'Home (game is kept)'),
     h('button', {
       class: armed ? 'danger' : 'secondary',

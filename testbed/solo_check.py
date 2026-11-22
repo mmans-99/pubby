@@ -94,6 +94,12 @@ def start_solo(page):
     if page.get_by_label('New profile name').count() and page.get_by_role('button', name='Sam').count() == 0:
         page.get_by_label('New profile name').fill('Sam')
         page.get_by_role('button', name='Add', exact=True).click()
+    # 9aw.2 item 5: on the fake clock the new Sam button can need a tick before it is drawn.
+    if FAST:
+        for _ in range(300):
+            if page.get_by_role('button', name='Sam', exact=True).count():
+                break
+            page.clock.run_for(100)
     page.get_by_role('button', name='Sam', exact=True).click()
     page.get_by_role('button', name='Fast', exact=True).click()
     page.get_by_role('button', name=re.compile(r'Start game · you and 3 computer players')).click()

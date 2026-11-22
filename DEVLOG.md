@@ -2,6 +2,24 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-22 (Haiku, 16:30 to 20:35) — 3.3.0 built locally on wip-3.3 (not pushed): readout, fair play, arena, ffstop_check
+
+**Built (`CODE.md` 9aw.3 steps 1 to 6; version 3.3.0 in `package.json`):**
+- **Step 1, readout:** `src/ui/thinklog.ts` (new). Only with `?learnlog=1`: a "What they think" row in the ☰ menu (one phone, and the host's menu in network games) opens a sheet with, for each Normal and Hard computer player, its two strongest beliefs about each other player still holding cards. Built only from that computer's memory and public view. `src/ui/bots.ts` gets a read-only `thinkingMemories`. No flag: no row, no sheet.
+- **Step 2, fair play:** `tests/ai/fairplay.test.ts` has a new test: move and readout text are the same whatever the hidden cards are (4 of 4 in the file; over 500 positions; Easy, Normal and Hard).
+- **Step 3, Easy golden:** unchanged. `npm test`: 701 of 701 pass.
+- **Step 4, arena (2000 games each, 4 players, 3 rounds):** vs old Hard, new Hard 2.487 against 2.513 on seed 1 and on seed 2, an improvement of 0.026. **Bar (≥ 0.03) FAILED on both seeds.** People seats (careful, reckless, mixed; seeds 1 and 2): new minus old between -0.018 and +0.006, within the "not worse than +0.01" bar. Speed: Hard p95 11.95 ms (budget 40), Normal p95 0.1 ms (budget 10). 0 refused, 0 crashed in every run. Not tuned: the plan allows two `READ_TUNING` attempts; there was no time before 9pm.
+- **Step 5, ffstop_check:** rewritten on the fake clock. The person is rigged to one low card of the led suit, found by playing with `bot.js` first, so the check no longer depends on how soon a random deal ends. `solo_check.start_solo` waits up to 300 fake ticks for the Sam button. `touch()` moves the clock until the control is on screen. Result: 13 of 13, five runs in a row after the fixes. The old `new_game` stays for `outofround_check.py`.
+- **Readout browser checks** (in `ffstop_check.py`): flag on: row, sheet, tap closes; flag off: no row.
+- **Step 6:** version 3.3.0. `npm run check` clean. `npm test` 701 of 701. `npm run build` OK.
+- **Type fix:** `tests/session/recording.test.ts` passed `string | undefined` to `assert`; now `?? ''`.
+
+**Not done:** the full `testbed/run_checks.py --since origin/main` batch (no time). The phone test (9at.6 items 6 to 10). No playable test link for wip-3.3 yet. **The local commit was refused by the auto-mode permission check**, so the work is uncommitted in the working tree on `wip-3.3`. Nothing is pushed.
+
+**MD files:** TODO (3.3.0 line marked built, with the failed bar), CODE (9aw.3 built notes), DEVLOG (this entry). PROJECT and CLAUDE: no rule or design change.
+
+**Open for Opus:** the vs-old-Hard bar (0.026 against 0.03 on both seeds). Options: tune `READ_TUNING` and rerun the vs-old bars, or accept the small gain and change the bar. Switch to Opus before deciding.
+
 ---
 
 ## 2026-11-22 (Opus, 16:25 to 17:05) — decisions: recording size and ffstop_check; plan for the rest of 3.3.0 (docs only)

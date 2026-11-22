@@ -19,6 +19,7 @@ import { joinNames } from '../session/names.ts';
 import { isAwayPlayer } from '../net/away.ts';
 import { getState, update } from './store.ts';
 import { chooseDealerStage, chooseLeaderStage, dealingStage, fastForwardMenuItems, gameFrame, handBlock, isHostSeat, nameOf, noticeStage, ownSeat, playHandStage, publicView, reactionsToggle, send, stageLayout } from './game.ts';
+import { thinkMenuItems } from './thinklog.ts';
 import { miniDisc, netRoundStart } from './roundstart.ts';
 import { awardCards, gameOverStage, scoreSheet, slappedByTable } from './between.ts';
 import { ordinal } from './cards.ts';
@@ -350,6 +351,8 @@ export function netMenu(g: SavedGame): HTMLElement {
   return h('div', { class: 'panel menu' },
     // 9v.5: only the host's phone runs the computer players, so only the host sees these items.
     ...(host ? fastForwardMenuItems(g) : []),
+    // 3.3.0 (9aw.3 step 1): the computer players run on the host's phone, so only the host sees the readout row.
+    ...(host ? thinkMenuItems() : []),
     voiceMenuItem(), // 9aq.11 item 5 (3.0.0): Voice is always in the game menu
     h('button', {
       class: armed ? 'danger' : 'secondary',

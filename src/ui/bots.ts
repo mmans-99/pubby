@@ -102,6 +102,15 @@ function waitingForPerson(s: Session): boolean {
 }
 
 /**
+ * 3.3.0 (9at.2 step 5): the computer players' memories for this game, for the hidden readout only
+ * (?learnlog=1). Null when the driver is not running this game. Read-only: the readout never writes.
+ */
+export function thinkingMemories(g: SavedGame): ReadonlyMap<PlayerId, Memory> | null {
+  if (!driver || !g.bots || driver.key !== g.bots) return null;
+  return driver.memory;
+}
+
+/**
  * CODE.md 9v.2: the game is waiting only on computer players and the person is
  * out of the round. The menu's Fast forward and Skip items are offered only then.
  */

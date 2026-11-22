@@ -646,7 +646,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] 3.2.3: record games with people for AI tuning (`CODE.md` 9au), built before 3.3.0 (local commit; not pushed). Left for later: pass-and-play lobby chip, two-person browser recording and share check, replay check (needs the actions), 100 KB size target (measured 334 KB)
 - [x] 9at.1 prerequisites: 3.2.2 AI frozen in `testbed/ai_old/`; Easy golden `moves-3.2.2-easy.json` (DEVLOG 14:15)
 - [x] 3.2.4: smaller recordings with a replay check, pass-and-play chip, recording browser checks (`CODE.md` 9av.B, 9av.C). Size target 100 KB missed (186 KB measured; Opus decides a format change); the replay is in; DEVLOG 3.2.4
-- [ ] 3.3.0: play history, hints, weighted deals, Hard uses them, hidden readout (9at.2, with the `slapRiskAfter` fix in `CODE.md` 9av.A). Partly built (WIP f63eaf1); remaining steps in `CODE.md` 9aw.3, including the deterministic `ffstop_check` (9aw.2)
+- [x] 3.3.0 built locally on `wip-3.3` (not pushed): play history, hints, weighted deals, Hard uses them, hidden readout behind `?learnlog=1` (9at.2, 9av.A, 9aw.3 steps 1 to 6). **Arena bar vs old Hard FAILED** (see DEVLOG); waiting for the user's test and "push"
 - [x] Recording size decided: 100 KB target dropped, ~190 KB accepted, ceiling 209,700 bytes (`CODE.md` 9aw.1)
 - [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
 - [ ] 3.5.0: grudges and human timing (9at.4)
