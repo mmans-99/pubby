@@ -632,9 +632,11 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 ## Plan 9as (3.2.2), approved 2026-11-22 09:19
 
-- [ ] A: Watch, Stats, their sheets and Fast forward / Skip stay during the trick animation
-- [ ] B: icon-only Watch and Stats buttons
-- [ ] C: computer players ask for cards only when fair imagined hands say it helps (Normal and Hard)
+- [x] A: Watch, Stats, their sheets and Fast forward / Skip stay during the trick animation (built 3.2.2, local commit, not pushed)
+- [x] B: icon-only Watch and Stats buttons (built 3.2.2, local commit, not pushed)
+- [x] C: computer players ask for cards only when fair imagined hands say it helps (Normal and Hard; built 3.2.2, local commit, not pushed)
+- [x] Found and fixed: the random-level seat in the arena driver refused every dealer choice (`chooseDealer`), so bars failed (0 refused now; see DEVLOG 3.2.2)
+- [ ] Phone test 3.2.2 (`CODE.md` 9as.5 and 9at.6 items 1 to 5)
 
 ## Plan 9at (3.3.0 to 3.5.0), computers read the table, adapt, hold grudges, think like people
 

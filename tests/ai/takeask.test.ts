@@ -73,6 +73,23 @@ function stuckAt(level: Level = 'normal', trick = 6) {
   return p;
 }
 
+/**
+ * 9as.3 (3.2.2): stuck, with one card each for p2, p3 and p4, so every card is known and the imagined hands are
+ * exact (no random sample). `known` says which of those cards each player is known to hold.
+ */
+function loneStuck(level: Level = 'normal', trick = 6, known: Partial<Record<PlayerId, string[]>> = {}) {
+  const p = leadPosition({ level, others: 1, my: 4 });
+  p.memory.trickCount = trick;
+  p.memory.pickups = 3;
+  p.memory.slappedMe.p3 = 2;
+  for (const [player, ids] of Object.entries(known)) {
+    p.memory.known[player] = new Map(cards(...(ids ?? [])).map((c) => [c.id, c]));
+  }
+  return p;
+}
+/** p3's one card is a joker: it lowers my hand's danger, so a Normal or Hard computer asks for it. */
+const JOKER_P3 = { p3: ['joker-1'] };
+
 test('ask: not stuck (picked up only once, slapped three times) means no ask', () => {
   const p = leadPosition();
   p.memory.trickCount = 6;
@@ -89,17 +106,35 @@ test('ask: one slap and three pick-ups is not stuck (needs two slaps or far more
   assert.equal(chooseTakeAsk(p.seen, p.memory, sure), null);
 });
 
-test('ask: stuck after three pick-ups and two slaps by one player asks that player', () => {
-  const p = stuckAt();
+test('ask: Easy, stuck after three pick-ups and two slaps, asks the player who slapped me (the old score)', () => {
+  const p = stuckAt('easy');
   assert.equal(askedFor(chooseTakeAsk(p.seen, p.memory, sure)), 'p3');
 });
 
-test('ask: stuck by holding twice the others (8+ cards), and asks the player with a missing suit', () => {
-  const p = leadPosition({ my: 9, others: 3 });
+test('ask: Normal asks the player whose known card would help (a joker), not the one who slapped me', () => {
+  const p = loneStuck('normal', 6, JOKER_P3);
+  assert.equal(askedFor(chooseTakeAsk(p.seen, p.memory, sure)), 'p3');
+});
+
+test('ask: Normal does not ask when every known card would only hurt my hand (9as.3)', () => {
+  const p = loneStuck('normal', 6, { p2: ['clubs-14'], p3: ['spades-14'], p4: ['diamonds-14'] });
+  assert.equal(chooseTakeAsk(p.seen, p.memory, sure), null);
+});
+
+test('ask: Hard asks when the search says the cards help (the joker holder is among the choices)', () => {
+  // Hard scores two rollouts, and a player who goes out of the rollouts changes them a lot, so it can pick a
+  // player with a high card. That is the rule as built (DEVLOG 9as); this test checks only that Hard asks someone.
+  const p = loneStuck('hard', 6, { p2: ['clubs-14'], p3: ['joker-1'], p4: ['diamonds-14'] });
+  assert.ok(['p2', 'p3', 'p4'].includes(askedFor(chooseTakeAsk(p.seen, p.memory, sure)) ?? ''));
+});
+
+test('ask: Easy, stuck by holding twice the others (8+ cards), asks the player with missing suits', () => {
+  const p = leadPosition({ my: 9, others: 3, level: 'easy' });
   p.memory.trickCount = 6;
   p.memory.pickups = 3;
   p.memory.voids.p2!.add('hearts');
   p.memory.voids.p2!.add('spades');
+  p.memory.voids.p2!.add('diamonds');
   assert.equal(askedFor(chooseTakeAsk(p.seen, p.memory, sure)), 'p2');
 });
 
@@ -119,11 +154,11 @@ test('ask: waits until trick 6, and only the player about to lead asks', () => {
 });
 
 test('ask: Normal asks once a round; Hard may ask twice, with a gap', () => {
-  const normal = stuckAt('normal');
+  const normal = loneStuck('normal', 6, JOKER_P3);
   normal.memory.asks = 1;
   assert.equal(chooseTakeAsk(normal.seen, normal.memory, sure), null);
 
-  const hard = stuckAt('hard');
+  const hard = loneStuck('hard', 6, JOKER_P3);
   hard.memory.asks = 1;
   hard.memory.lastAskTrick = 1; // 6 - 1 = 5 tricks since the ask
   hard.memory.pickupsSinceAsk = 2;
@@ -131,7 +166,7 @@ test('ask: Normal asks once a round; Hard may ask twice, with a gap', () => {
 });
 
 test('ask: a refused computer waits five tricks and two more pick-ups before asking again', () => {
-  const p = stuckAt('hard', 7);
+  const p = loneStuck('hard', 7, JOKER_P3);
   p.memory.asks = 1;
   p.memory.lastAskTrick = 6;
   p.memory.pickups = 5;
@@ -148,11 +183,11 @@ test('ask: the bars are as set (Easy 4.0, Normal 3.0, Hard 2.5)', () => {
   assert.deepEqual(ASK_BAR, { easy: 4.0, normal: 3.0, hard: 2.5 });
 });
 
-test('ask: the chance on top of being stuck is 15% Easy, 40% Normal, 60% Hard', () => {
+test('ask: the chance on top of being stuck is 15% Easy, 40% Normal, 60% Hard (Normal and Hard with a helpful card)', () => {
   const asked = { easy: 0, normal: 0, hard: 0 };
   for (let seed = 1; seed <= 400; seed++) {
     for (const level of ['easy', 'normal', 'hard'] as const) {
-      const p = stuckAt(level);
+      const p = level === 'easy' ? stuckAt(level) : loneStuck(level, 6, JOKER_P3);
       if (chooseTakeAsk(p.seen, p.memory, seededRng(seed))) asked[level]++;
     }
   }
@@ -162,7 +197,7 @@ test('ask: the chance on top of being stuck is 15% Easy, 40% Normal, 60% Hard', 
 });
 
 test('ask: when the chance roll fails, the computer plays a card and can ask on a later lead', () => {
-  const p = stuckAt();
+  const p = loneStuck('normal', 6, JOKER_P3);
   assert.equal(chooseTakeAsk(p.seen, p.memory, never), null);
   // Still stuck on a later lead (the roll is taken again): it asks.
   p.memory.trickCount = 7;

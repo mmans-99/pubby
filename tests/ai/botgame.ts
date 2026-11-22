@@ -18,7 +18,15 @@ import { seenBy, type AiSeen } from '../../src/ai/seen.ts';
 import { learnedFactors, newHabits, noteHabits, type Habits } from '../../src/ai/learn.ts';
 
 /** A seat's level in the arena: a real level, or 'random' (random legal moves, the baseline). */
-export type SeatLevel = Level | 'random';
+/** 9as.3 (3.2.2): 'old-normal' and 'old-hard' are the frozen AI (testbed/ai_old) for the arena's before/after bars. */
+export type SeatLevel = Level | 'random' | 'old-normal' | 'old-hard';
+
+/** The level a seat plays as (persona, memory): the old seats are Normal and Hard. */
+export function baseLevel(l: SeatLevel): Level | 'random' {
+  if (l === 'old-normal') return 'normal';
+  if (l === 'old-hard') return 'hard';
+  return l;
+}
 
 /**
  * How the arena's "people" seats play (CODE.md 9z.6 step 2). They are the first `count` seats:
@@ -47,6 +55,8 @@ export interface BotGameOptions {
    * (CODE.md 9z, step 3). People seats never learn, so they are always played with null.
    */
   readonly learn?: boolean;
+  /** The frozen AI's decide (testbed/ai_old), for 'old-normal' and 'old-hard' seats. The arena passes it in. */
+  readonly oldDecide?: typeof decide;
   /** Called for every decision that is about to be sent (before it is applied). */
   readonly onDecision?: (info: { seen: AiSeen; memory: Memory; persona: Persona; decision: Decision; session: Session }) => void;
   /** Called when the session refuses a move (should never happen). */
@@ -137,6 +147,11 @@ function randomDecision(seen: AiSeen, rng: Rng): Decision | null {
     return { actions: [{ type: 'reactionTap', by: me, ms: 100 + Math.floor(rng() * 600), falseStart: false }], think: 'forced' };
   }
   if (v.chooser === me) {
+    // 9ar.2 (L), fixed 3.2.2: in chooseDealer the winner picks who deals (another player); chooseLeader picks who leads.
+    if (v.phase === 'chooseDealer') {
+      const others = seen.session.order.filter((p) => p !== me);
+      return { actions: [{ type: 'chooseDealer', by: me, dealer: pick(others) ?? me }], think: 'hard' };
+    }
     const holders = v.players.filter((p) => p.cardCount > 0).map((p) => p.id);
     return { actions: [{ type: 'chooseLeader', by: me, leader: pick(holders) ?? me }], think: 'hard' };
   }
@@ -187,7 +202,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
   const personas = new Map<PlayerId, Persona>();
   ids.forEach((id, i) => {
     const level = seatLevels[i] ?? 'normal';
-    const drawn = randomPersona(level === 'random' ? 'normal' : level, rng);
+    const drawn = randomPersona(baseLevel(level) === 'random' ? 'normal' : baseLevel(level) as Level, rng);
     const isPerson = i < people && opts.people !== undefined;
     personas.set(
       id,
@@ -215,7 +230,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
   const skipUntil = new Map<PlayerId, number>();
   for (const id of ids) {
     const level = seatLevels[ids.indexOf(id)] ?? 'normal';
-    memories.set(id, newMemory(id, level === 'random' ? 'normal' : level, ids));
+    memories.set(id, newMemory(id, baseLevel(level) === 'random' ? 'normal' : baseLevel(level) as Level, ids));
     logIndex.set(id, 0);
   }
 
@@ -269,7 +284,8 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
             learned.decisions++;
             if (f.risk !== 1 || f.jokerSave !== 1) learned.moved++;
           }
-          decision = decide(seen, memory, persona, rng, mine);
+          const decideFn = level === 'old-normal' || level === 'old-hard' ? (opts.oldDecide ?? decide) : decide;
+          decision = decideFn(seen, memory, persona, rng, mine);
         }
       } catch {
         crashed++;

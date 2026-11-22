@@ -4,7 +4,7 @@
 // checks that every decision is still the same when learning is off (habits null) and on Easy.
 //
 // Regenerate only if the bot's moves are meant to change (then say so in the DEVLOG):
-//   npx tsx tests/ai/regress-fixture.ts > tests/ai/fixtures/moves-2.38.0.json  (2.38.0: Part A's take and ask rules changed the bots' moves; was 2.34.5, 9ag: 2.34.3, 9af: 2.34.2)
+//   npx tsx tests/ai/regress-fixture.ts > tests/ai/fixtures/moves-3.2.2.json  (3.2.2, 9as.3: Normal and Hard ask only for a player whose cards help; was 2.38.0: Part A's take and ask rules changed the bots' moves; was 2.34.5, 9ag: 2.34.3, 9af: 2.34.2)
 
 import { fileURLToPath } from 'node:url';
 import type { SessionAction } from '../../src/session/types.ts';

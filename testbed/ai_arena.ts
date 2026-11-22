@@ -11,6 +11,7 @@
 //   --learn                    keep a habit table per game from the people seats; computer Normal and Hard
 //                              bots play with it (CODE.md 9z.6 step 3); report the people's pooled rates,
 //                              the learned factors and the places of computer seats only
+//   --levels normal,old-normal   old-normal / old-hard seats play the frozen AI in testbed/ai_old (before/after bars, 9as)
 //   e.g. --games 2000 --people 4 --learn   measures what the Normal bot does (the neutral rates)
 //
 // Output is JSON: games finished, refused moves (must be 0), crashed moves
@@ -23,6 +24,7 @@ import { execFile } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { playBotGame, type BotGameResult, type PeopleSetup, type SeatLevel } from '../tests/ai/botgame.ts';
+import { decide as oldDecide } from './ai_old/decide.ts';
 import type { HabitName } from '../src/ai/learn.ts';
 
 interface Args {
@@ -236,6 +238,8 @@ function runGames(job: Job): BotGameResult[] {
         seed: job.seedBase + g,
         ...(job.setup?.people ? { people: job.setup.people } : {}),
         ...(job.setup?.learn ? { learn: true } : {}),
+        // 9as.3 (3.2.2): the frozen AI for old-normal / old-hard seats (testbed/ai_old, see its README).
+        oldDecide: oldDecide,
       }),
     );
   }

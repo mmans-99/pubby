@@ -4,6 +4,26 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Haiku, 09:37 to 12:40) — 3.2.2: 9as built (local commit, not pushed)
+
+**Built from `CODE.md` 9as.** A: `outOfRoundParts` (`game.ts`) keeps Fast forward / Skip, Watch, Stats and their sheets on screen during trick animations (both the hand stage and the trick stage use it); the animation block is left out when my hand is empty. B: word labels removed from Watch and Stats; both share a 42 px gold-ring style. C: `askForHelp` (`moves.ts`): Normal and Hard ask only when a fairly imagined hand says the cards help (`TAKE_TUNING`); Easy keeps the old score. `search.ts` now exports `imagine`, `scoreRound`, `wastePileFrom`.
+
+**Arena** (2000 games, 4 seats, frozen 3.2.1 AI in `testbed/ai_old/`): Normal 2.495 vs old 2.505 (asks 0.003 vs 0.258 per computer round). Hard 2.499 vs old 2.501 (asks 0.197 vs 0.294). Decision p95: Normal 0.07 ms, Hard 6.5 ms (bar 150 ms). Average place only; the plan's "comes last less often" was not measured separately. Full `--bars`: all pass, 0 refused, 6400 of 6400 finished.
+
+**Found and fixed on the way (not part of the plan):** the arena's random-level seat (`randomDecision`, `tests/ai/botgame.ts`) sent `chooseLeader` in the `chooseDealer` phase (added in 3.1.0, 9ar.2 L), so the session refused it and some games stalled. That made the bars fail on `main` too (confirmed on the untouched HEAD worktree: 55 refusals per 300 games). Fixed in the driver; the AI was not changed for this.
+
+**Tests changed:** `takeask.test.ts` (Normal and Hard expectations rewritten for the new rule; Easy unchanged; new positions with known cards). Regression fixture: `moves-3.2.2.json` replaces `moves-2.38.2.json` (Normal and Hard asks changed on purpose). Unit tests 675 of 675.
+
+**Checks:** `npm run check` clean; `npm test` 675 of 675; `npm run build` ok (v3.2.2). `testbed/outofround_check.py` (new): 8 of 8 on the last run. `run_checks.py --since origin/main`: 14 of 17 pass on the first run; `lasttrick`, `react` and `ffstop` fail the same way on the untouched HEAD (pre-existing); `lasttwo` failed once and passed on rerun (timing).
+
+**Open for Opus:** (1) Normal now almost never asks (`sizeCost` 0.15 per card with the 0.3 bar). (2) Hard's second rollout counts a player leaving the rollouts as a gain, so Hard can ask a high card from a player with one or two cards left. Both follow the plan; the arena shows no harm. (3) The browser harness is slow in real time; `new_game` gives up after 200 s, which is too short for some games.
+
+**Not done yet:** phone test (9as.5 and 9at.6 items 1 to 5); `outofround_check.py` is not in `run_checks.py`'s table.
+
+Version 3.2.2. Not pushed.
+
+---
+
 ## 2026-11-22 (Opus, 09:30) — Plan 9au: record games with people for AI tuning (docs only)
 
 **User 09:20 to 09:27:** record games in the background, with every player's cards, to study how people play; any game with two or more people, computers mixed in allowed. **Plan:** `CODE.md` 9au (3.2.3, built after 3.2.2 and before 9at): off-by-default switch, full hands on the phone running the game, seat view when joined, names anonymised, saved only at game end, IndexedDB (200 games / 20 MB), share as `.json.gz` from Past games, lobby chip (protocol 15), a replay checker for Opus. Approved. Still 3.2.1.

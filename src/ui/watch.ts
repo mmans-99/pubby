@@ -35,8 +35,8 @@ export function watchEyeButton(s: Session, v: PlayerView): HTMLElement | null {
     'aria-label': 'Watch a hand',
     'aria-expanded': open ? 'true' : 'false',
     onclick: () => update({ armed: open ? null : 'watch', watchPick: null, menuOpen: false }),
-  // 3.0.6 (9ar.1 F): a cream eye with a gold ring and the word "Watch" under it (aria-label unchanged).
-  }, icon('eye'), h('span', { class: 'watch-word', 'aria-hidden': 'true' }, 'Watch'));
+  // 9as.2 (3.2.2): icon only, a cream eye in a gold ring (aria-label unchanged).
+  }, icon('eye'));
 }
 
 /** The sheet: one row per player with cards, then a confirm view for the one picked. */

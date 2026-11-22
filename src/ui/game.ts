@@ -943,6 +943,35 @@ function handFastItems(g: SavedGame): Child[] {
   ];
 }
 
+/** 9as.1 (3.2.2): the out-of-round controls, from one set of parts for the hand stage and the trick animation. */
+interface OutOfRound {
+  /** The hand area: Fast forward / Skip, or the hand I am watching. Null when neither applies. */
+  hand: Child | null;
+  /** Watch a hand and Stats (action row). */
+  eye: HTMLElement | null;
+  stats: HTMLElement | null;
+  /** The Watch sheet, Stats sheet, the ask card and the "is watching" pill. */
+  extra: Child[];
+}
+
+/**
+ * 9as.1 (3.2.2): out of the round (my hand empty), these controls stay on screen while a trick's cards fly to the
+ * waste pile. Each sheet is drawn on every redraw, so its `seen` state never resets. Only the parts that apply.
+ */
+function outOfRoundParts(g: SavedGame, s: Session, v: PlayerView, lay: GameLayout): OutOfRound {
+  const fastItems = v.myHand.length === 0 ? handFastItems(g) : [];
+  const hand: Child | null = fastItems.length
+    ? h('div', { class: 'hand-actions' }, ...fastItems)
+    // 9an.3 (2.38, item 10): out and watching someone: their cards show where my hand was.
+    : watchingBlock(s, v, { fit: lay.handH, width: lay.handW });
+  return {
+    hand,
+    eye: watchEyeButton(s, v),
+    stats: statsButton(s, v),
+    extra: [watchSheet(s, v), statsSheet(s, v), watchAskCard(s, v), watchPill(s, v)],
+  };
+}
+
 /**
  * 2.31 (CODE.md 9aa Part C item 3): the jokers chip and the hidden-deck chip, in the top bar while dealing.
  * Both are short (a number beside the icon) so they fit on a 320 px phone.
@@ -1075,6 +1104,7 @@ function trickFinishStage(g: SavedGame, a: TrickAnim): Child {
   shownTrickCount = -1;
   const lay = stageLayout(true, 52);
   const who = ownSeat(g) ?? g.holder;
+  const pv = playerView(s, who);
   const table = roundTable(s, v, {
     bottom: bottomSeat(g, g.holder),
     highlight: a.slapped,
@@ -1086,6 +1116,9 @@ function trickFinishStage(g: SavedGame, a: TrickAnim): Child {
   });
   // 2.34.6 (CODE.md 9ah.1): the round's last trick stays until tapped; the whole table is the button.
   const tapToGo = a.step === 'hold' && waitsForTap(a) && a.timer === null;
+  // 9as.1 (3.2.2): out of the round, Watch, Stats, Fast forward / Skip and their sheets stay up during the animation.
+  const out = outOfRoundParts(g, s, pv, lay);
+  const action: Child = out.eye || out.stats ? h('div', { class: 'action-row' }, out.eye, out.stats) : null;
   return gameFrame(lay, {
     table: tapToGo
       ? h('div', {
@@ -1094,14 +1127,17 @@ function trickFinishStage(g: SavedGame, a: TrickAnim): Child {
         onkeydown: (e: Event) => { const k = (e as KeyboardEvent).key; if (k === 'Enter' || k === ' ') tapFinalTrick(a); },
       }, table, h('p', { class: 'hint center final-hint' }, 'Tap to see the results'))
       : table,
-    hand: handBlock(s, playerView(s, who), null, { head: false, fit: lay.handH, width: lay.handW }),
+    hand: out.hand ?? handBlock(s, pv, null, { head: false, fit: lay.handH, width: lay.handW }),
+    action,
     // 9am.1 (2.37.2): while only computer players can move there is nothing to protect, so no block:
     // a finger reaches Stop fast forward, Fast forward / Skip and ☰ during the animations.
     // 3.0.6 (9ar.1 D): the take-cards sheet stays open while the last trick flies to the pile
     // (the animation stage used to leave it out, so it vanished until the trick ended).
+    // 9as.1 (3.2.2): with my hand empty nothing of mine can be played, so there is nothing to protect: no block.
     extra: [
       getState().armed === 'take' ? takeControls(s, who) : null,
-      tapToGo || (g.bots && botsOnlyFor(g)) ? null : h('div', { class: 'anim-block', 'aria-hidden': 'true' }),
+      ...out.extra,
+      tapToGo || pv.myHand.length === 0 || (g.bots && botsOnlyFor(g)) ? null : h('div', { class: 'anim-block', 'aria-hidden': 'true' }),
     ],
   });
 }
@@ -1615,7 +1651,8 @@ export function playHandStage(g: SavedGame): Child {
   const playBlocked = !!takeWaiting;
   const lay = stageLayout(true, 52);
   // 2.31 (CODE.md 9aa Part B): with no cards left, Fast forward and Skip take the hand area.
-  const fastItems = v.myHand.length === 0 ? handFastItems(g) : [];
+  // 9as.1 (3.2.2): the out-of-round parts are shared with the trick animation (outOfRoundParts).
+  const out = outOfRoundParts(g, s, v, lay);
   // 9ai.3 (2.36): a pop-up open on any phone holds the game: Play shows only the hourglass until it is closed.
   const busyWait = anyoneBusy();
   const playButton = myTurn && !playBlocked
@@ -1652,10 +1689,7 @@ export function playHandStage(g: SavedGame): Child {
         (s.play?.hands[jokerGivesWin(s, v.me)!]?.length ?? 0) === 0 ? 'goes out with their last card unopposed and wins' : 'can play their last card unopposed and win'} the round.`)
       : null,
     takeControls(s, v.me),
-    watchSheet(s, v),
-    statsSheet(s, v),
-    watchAskCard(s, v),
-    watchPill(s, v),
+    ...out.extra,
     !ownSeat(g) && !myTurn && !choosing && !s.takeRequests.some((r) => r.target === v.me && !r.agreed)
       ? passOnButton(g)
       : null,
@@ -1666,21 +1700,17 @@ export function playHandStage(g: SavedGame): Child {
   const waitHint = !myTurn && actor && !choosing ? h('span', { class: 'action-hint' }, `Wait for ${nameOf(s, actor)}`) : null;
   const barForfeit = choosing ? null : forfeitBtn;
   // 9an.3 (2.38, item 8): out of the round, the eye (Watch a hand) sits beside Forfeit.
-  const eye = watchEyeButton(s, v);
   // 9ar.2 (O): out of the round, Stats sits beside Watch.
-  const stats = statsButton(s, v);
+  const { eye, stats } = out;
   const action: Child = barForfeit || eye || stats || playButton || waitHint
     ? h('div', { class: 'action-row' }, barForfeit, eye, stats, playButton ?? waitHint)
     : null;
   return gameFrame(lay, {
     table: trickArea(s, g, v, v.me, actor ?? v.me, lay, myTurn ? turnLabel(s, v) : undefined),
-    hand: fastItems.length
-      ? h('div', { class: 'hand-actions' }, ...fastItems)
-      // 9an.3 (2.38, item 10): out and watching someone: their cards show where my hand was.
-      : watchingBlock(s, v, { fit: lay.handH, width: lay.handW }) ?? handBlock(s, v, playBlocked ? null : onTap, {
-        head: false, fit: lay.handH, width: lay.handW,
-        yourTurn: myTurn,
-      }),
+    hand: out.hand ?? handBlock(s, v, playBlocked ? null : onTap, {
+      head: false, fit: lay.handH, width: lay.handW,
+      yourTurn: myTurn,
+    }),
     action,
     extra,
   });

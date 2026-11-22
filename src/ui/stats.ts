@@ -34,7 +34,7 @@ export function statsButton(s: Session, v: PlayerView): HTMLElement | null {
     'aria-label': 'Stats',
     'aria-expanded': open ? 'true' : 'false',
     onclick: () => update({ armed: open ? null : key(s), menuOpen: false }),
-  }, icon('chart'), h('span', { class: 'watch-word', 'aria-hidden': 'true' }, 'Stats'));
+  }, icon('chart')); // 9as.2 (3.2.2): icon only, same ring and size as Watch (aria-label unchanged)
 }
 
 /** "This round": slaps so far, pick-ups, and the fastest Reaction Tap (its player and time). */
