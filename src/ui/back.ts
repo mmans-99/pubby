@@ -28,6 +28,7 @@
  * `popstate` events), so the next back gesture leaves. "Stay" (a tap) puts the
  * guards back. iPhones have no back gesture in an installed web app.
  */
+import { noteLeft } from './recorder.ts';
 import { getState, update } from './store.ts';
 import { netLobbyBack } from './netlobby.ts';
 
@@ -73,6 +74,7 @@ export function keepPubbyOpen(): void {
  * leaves.
  */
 export function leavePubby(): void {
+  noteLeft();
   update({ exitAsk: false });
   dropGuards();
   try { window.close(); } catch { /* ignore */ }

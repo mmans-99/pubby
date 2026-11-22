@@ -13,6 +13,8 @@
  * on the host's phone (src/net/lobby.ts); joining phones show what it sends.
  */
 
+import { recordingSwitchOn } from './recordstore.ts';
+import { setRecordMode } from './recorder.ts';
 import { h } from './dom.ts';
 import { icon } from './icons.ts';
 import { VERSION } from './version.ts';
@@ -201,6 +203,7 @@ export function stopNetLobby(): void {
 export function joinLobbyFromLink(text: string): void {
   reset();
   mode = 'nearby';
+  setRecordMode('nearby');
   role = 'join';
   pendingCode = text;
   go('name');
@@ -211,6 +214,7 @@ export function joinRoomFromLink(id: string): void {
   reset();
   if (!ROOM_ID_RE.test(id)) return;
   mode = 'online';
+  setRecordMode('online');
   role = 'join';
   pendingRoom = id;
   go('name');
@@ -476,6 +480,7 @@ function chooseMode(m: 'nearby' | 'online'): void {
   }
   modeNote = '';
   mode = m;
+  if (m) setRecordMode(m);
   go('pick');
 }
 
@@ -625,13 +630,14 @@ function settingsSummary(l: Lobby): HTMLElement {
   const bots = l.seats.some((s) => s.bot)
     ? ` · Computer speed: ${BOT_SPEEDS.find((o) => o.value === (l.botSpeed ?? 'normal'))?.label ?? 'Normal'} · Computer reactions ${l.botReactions === false ? 'off' : 'on'}`
     : '';
-  return h('p', { class: 'muted small' }, `${jokerLine(l)} · Pause limit: ${pause}${bots}`);
+  const rec = l.recording ? h('span', { class: 'record-chip' }, 'Recorded (anonymous)') : null;
+  return h('p', { class: 'muted small' }, `${jokerLine(l)} · Pause limit: ${pause}${bots}`, rec ? ' · ' : null, rec);
 }
 
 // ----- Host -----
 
 function hostLobbyView(): View {
-  const l = lobby!;
+  const l: Lobby = { ...lobby!, recording: recordingSwitchOn() };
   if (l.started) return startedView(l, 'host');
   const problems = lobbyProblems(l);
   const waiting = [...links.values()].filter((x) => !x.seated).length;
@@ -974,7 +980,7 @@ export function micState(): { on: boolean; blocked: boolean; running: boolean } 
 function broadcast(): void {
   if (!lobby) return;
   // 2.4: the other phones see when the host is adding a player.
-  const out: Lobby = { ...lobby, adding: adding !== null };
+  const out: Lobby = { ...lobby, adding: adding !== null, recording: recordingSwitchOn() };
   for (const [id, l] of links) {
     if (l.seated) l.peer.send({ t: 'lobby', you: id, lobby: out } satisfies ToJoiner);
   }
@@ -1251,6 +1257,7 @@ function openJoinSocket(id: string, token: string, name: string): void {
 export function resumeJoin(saved: JoinSaved): void {
   reset();
   mode = 'online';
+  setRecordMode('online');
   role = 'join';
   myProfile = saved.profileName;
   openJoinSocket(saved.roomId, saved.joinToken, saved.roomName);
@@ -1267,6 +1274,7 @@ export function resumeJoin(saved: JoinSaved): void {
 export function resumeHost(saved: HostSaved): void {
   reset();
   mode = 'online';
+  setRecordMode('online');
   role = 'host';
   myProfile = saved.profileName;
   roomId = saved.roomId;
@@ -1301,7 +1309,7 @@ function roomLostView(): View {
       h('p', { class: 'net-big bad' }, 'Room closed'),
       h('p', null, 'This phone lost the connection to the room. Make a new room to play again.'),
     ),
-    h('button', { class: 'big', onclick: () => { const name = myProfile; reset(); mode = 'online'; role = 'host'; chooseProfile(name); } }, 'Make a new room'),
+    h('button', { class: 'big', onclick: () => { const name = myProfile; reset(); mode = 'online'; setRecordMode('online'); role = 'host'; chooseProfile(name); } }, 'Make a new room'),
     h('button', { class: 'big secondary', onclick: () => onBack() }, 'Main menu'),
   ];
 }

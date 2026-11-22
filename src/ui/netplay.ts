@@ -13,6 +13,7 @@
  * The links themselves (WebRTC, pings, lost phones) stay in netlobby.ts.
  */
 
+import { noteLeft } from './recorder.ts';
 import type { PlayerId, Session, SessionAction, SessionEvent } from '../session/types.ts';
 import { removeAllowed } from '../session/session.ts';
 import { eventFor, logFor, phoneActions, redactSession, stampHostTime, type GameUpdate, type NetInfo } from '../net/netgame.ts';
@@ -401,7 +402,7 @@ export function joinEnded(): void {
   const g = getState().game;
   if (!g?.net) return;
   if (g.session.ended) return;
-  update({ game: null, screen: 'netlobby', popups: [], menuOpen: false, rulesOpen: false, soundOpen: false });
+  noteLeft(); update({ game: null, screen: 'netlobby', popups: [], menuOpen: false, rulesOpen: false, soundOpen: false });
 }
 
 /** Lobby seats changed during the game (a phone lost its link): redraw the banner. */

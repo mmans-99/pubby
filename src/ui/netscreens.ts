@@ -10,6 +10,7 @@
  * can't rejoin yet (slice 4).
  */
 
+import { noteLeft } from './recorder.ts';
 import { h, type Child } from './dom.ts';
 import { icon } from './icons.ts';
 import type { SavedGame } from './storage.ts';
@@ -355,7 +356,7 @@ export function netMenu(g: SavedGame): HTMLElement {
       onclick: () => {
         if (!armed) { update({ armed: 'leavenet' }); return; }
         // Leaving the game screen closes the links (app.ts render → stopNetLobby).
-        update({ game: null, screen: 'home', menuOpen: false, armed: null, popups: [] });
+        noteLeft(); update({ game: null, screen: 'home', menuOpen: false, armed: null, popups: [] });
       },
     }, armed
       ? (host ? 'Tap again: close the game on every phone' : 'Tap again to leave the game')

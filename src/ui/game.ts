@@ -56,6 +56,7 @@ import {
   pauseTick, resultsStage, sheetSeen, takeButton, takeControls, takeHolder, takePrompts, takeStatus, targetButton, targetSheet,
 } from './between.ts';
 import { viewSize } from './viewsize.ts';
+import { noteLeft, noteStep } from './recorder.ts';
 
 const rng = defaultRng();
 const AUTO_DEAL_MS = 150;
@@ -570,6 +571,8 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   // 9aq.3 (2.39): the notices made by this batch, and the round note's "What happened" lines (9aq.4).
   const notices = made.length ? noticesWith(getState().notices, made) : getState().notices;
   logWhatHappened(session, fresh, made, events);
+  // 3.2.3 (9au): record for AI tuning, if the switch is on. Nothing here changes play.
+  noteStep(session, { seat: g.net?.role === 'join', me: seat ?? undefined, net: !!g.net });
   update({
     game: {
       session, stage, holder, trickLog, lastTrick, notes, recordId,
@@ -1039,7 +1042,7 @@ function gameMenu(g: SavedGame): HTMLElement {
       class: armed ? 'danger' : 'secondary',
       onclick: () => {
         if (!armed) { update({ armed: 'endgame' }); return; }
-        update({ game: null, screen: 'home', menuOpen: false, armed: null, popups: [] });
+        noteLeft(); update({ game: null, screen: 'home', menuOpen: false, armed: null, popups: [] });
       },
     }, armed ? 'Tap again to end the game' : 'End this game'),
   );

@@ -1,14 +1,15 @@
 {
   "name": "pubby",
   "private": true,
-  "version": "3.2.2",
+  "version": "3.2.3",
   "description": "Pubby: a Bhabhi-based card game for 2 to 8 players on phones, offline.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "check": "tsc --noEmit -p tsconfig.rules.json && tsc --noEmit -p tsconfig.json",
     "test": "tsx --test \"tests/**/*.test.ts\"",
-    "testbed": "node testbed/build.mjs"
+    "testbed": "node testbed/build.mjs",
+    "recordings": "tsx testbed/recordings_check.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

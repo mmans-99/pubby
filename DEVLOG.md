@@ -4,6 +4,26 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Haiku, 12:45 to 14:10) — 3.2.3: 9au built (local commit, not pushed)
+
+**Built from `CODE.md` 9au.** Pure recording module `src/session/recording.ts` (ids and names to P1..Pn everywhere, message text dropped, hands snapshots at deal, swap, reshuffle, trick start, take, pick-up; full view only; games with fewer than two people not recorded; shared files split at 10 MB). Phone side: `src/ui/recorder.ts` keeps one game in memory and saves it when the game ends or is left (hooks: the end of `absorb`, and each leave path). `src/ui/recordstore.ts` is IndexedDB `pubby-recordings` (newest 200 games or 20 MB; `navigator.storage.persist()` asked when the switch goes on). `src/ui/recordings.ts` has the Settings switch (in Sound, off by default, with the note and the protection line), the Past games "AI recordings" row (share as `pubby-recordings-<date>.json`, two-tap delete, "Last shared", the "delete the shared recordings?" question). Lobby: `LOBBY_PROTOCOL` 15, `Lobby.recording`, chip "Recorded (anonymous)". No AI code changed; the computer players never read recordings.
+
+**Checks:** `npm run check` clean; `npm test` 684 of 684 (new `tests/session/recording.test.ts` 9 of 9; three lobby/voice tests moved to protocol 15; the guest lobby parse adds `recording` only when it is set). `npm run build` ok (v3.2.3). `testbed/record_check.py` (new): 6 of 6. `npm run recordings -- <file>` (new checker): on a sample of 3 real bot games, all OK. `run_checks.py --since origin/main`: 16 of 17 pass; `react_check` fails on the same `.react-inline` timeout as on the untouched HEAD (pre-existing). `lasttrick`, `lasttwo` and `ffstop` all pass this time (they were flaky before).
+
+**Size (9au.2 target 100 KB): missed.** A real 8-player, 10-round game with 2 people and 6 computers is 334 KB (1921 log entries, 325 hands snapshots). Most of it is `cardPlayed` entries (about 155 KB, each card as an object) and the snapshots. The test asserts a 400 KB ceiling and says so. A smaller encoding would change format 1; that is Opus's call.
+
+**Not done (left for later):**
+- The pass-and-play lobby chip (only the network lobby shows it).
+- Full replay in the checker: the recording keeps the log (events), not the actions the phones sent, so the engine cannot run again from it. The checker does structure and card accounting only. Adding the actions is a format change for Opus to decide.
+- A two-person browser recording, its share and its delete (`record_check.py` covers the switch, the empty row and the single-player rule only). `online_check.py` was not extended.
+- The 9au.6 items 2 to 3 and 5 to 6 are for the phone test.
+
+**Deviation to note:** `joinProblem` already needs the same app version, so the protocol bump changes nothing for older phones (they are refused for the version anyway).
+
+Version 3.2.3. Not pushed.
+
+---
+
 ## 2026-11-22 (Haiku, 09:37 to 12:40) — 3.2.2: 9as built (local commit, not pushed)
 
 **Built from `CODE.md` 9as.** A: `outOfRoundParts` (`game.ts`) keeps Fast forward / Skip, Watch, Stats and their sheets on screen during trick animations (both the hand stage and the trick stage use it); the animation block is left out when my hand is empty. B: word labels removed from Watch and Stats; both share a 42 px gold-ring style. C: `askForHelp` (`moves.ts`): Normal and Hard ask only when a fairly imagined hand says the cards help (`TAKE_TUNING`); Easy keeps the old score. `search.ts` now exports `imagine`, `scoreRound`, `wastePileFrom`.

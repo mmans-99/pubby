@@ -643,7 +643,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] User answers 9at.5 (09:11): replace the 4k counters, always on for Normal and Hard, readout hidden test tool only
 - [x] User approves 9as + 9at (09:19: full plans, Haiku builds all four in one new chat)
 - [x] Build guide written (`CODE.md` 9at.2 to 9at.6)
-- [ ] 3.2.3: record games with people for AI tuning (`CODE.md` 9au), built before 3.3.0
+- [x] 3.2.3: record games with people for AI tuning (`CODE.md` 9au), built before 3.3.0 (local commit; not pushed). Left for later: pass-and-play lobby chip, two-person browser recording and share check, replay check (needs the actions), 100 KB size target (measured 334 KB)
 - [ ] 3.3.0: play history, hints, weighted deals, Hard uses them, hidden readout (9at.2)
 - [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
 - [ ] 3.5.0: grudges and human timing (9at.4)

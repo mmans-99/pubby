@@ -12,6 +12,7 @@
  * slice 2.
  */
 
+import { noteLeft } from './recorder.ts';
 import quickRulesMd from '../content/quick-rules.md';
 import { VERSION_FULL } from './version.ts';
 import { comeBack, isApplePhone, keepPubbyOpen, leavePubby, setupBack } from './back.ts';
@@ -73,6 +74,7 @@ export function startApp(target: HTMLElement): void {
     openProfile: null,
     openRecord: null,
     csvSheet: null,
+    recordAsk: null,
     exitAsk: false,
   };
   // Opened from a host's QR code (iPhone Camera app): go straight to joining.
@@ -434,7 +436,7 @@ function startSetup(to: 'setup' | 'solo'): void {
       say('A game is in progress. Tap New game again to end it and start a new one.');
       return;
     }
-    update({ game: null }, false);
+    noteLeft(); update({ game: null }, false);
   }
   update({ screen: to, setup: freshSetup(), solo: soloSetupFresh(), armed: null });
 }

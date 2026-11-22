@@ -5,6 +5,7 @@
  * with which screen, and the tap sound for buttons.
  */
 
+import { recordingSwitch } from './recordings.ts';
 import { setupVisibility, unlockAudio } from '../audio/engine.ts';
 import { currentTrack, setTrack, type Track } from '../audio/music.ts';
 import { allMuted, setSound, soundSettings } from '../audio/settings.ts';
@@ -94,6 +95,7 @@ export function soundOverlay(): HTMLElement {
       ),
       row('Music', s.musicOn, s.musicVol, 'musicOn', 'musicVol'),
       row('Sound effects', s.sfxOn, s.sfxVol, 'sfxOn', 'sfxVol'),
+      recordingSwitch(),
       h('p', { class: 'small sound-note' }, 'Only this phone changes. The game carries on while this is open.'),
       h('p', { class: 'small sound-note' }, 'iPhone: turn the silent switch off to hear Pubby.'),
     ),

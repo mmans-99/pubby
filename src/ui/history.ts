@@ -12,6 +12,7 @@
  *   can't share files, a sheet shows the CSV with Copy and Download buttons.
  */
 
+import { recordingsRow } from './recordings.ts';
 import { icon } from './icons.ts';
 import {
   addGameToProfiles, buildGameRecord, isVsComputer, profileCsv, profileRivals, sessionCsv,
@@ -205,6 +206,7 @@ export function pastGamesScreen(back: () => void): HTMLElement {
     records.length === 0
       ? h('p', { class: 'empty' }, 'No finished games yet. A game is saved here when it ends.')
       : h('ul', { class: 'list' }, records.map((rec) => recordRow(rec, open === rec.id))),
+    recordingsRow(),
   );
 }
 
