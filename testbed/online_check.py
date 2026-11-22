@@ -21,7 +21,7 @@ tests/server/room.test.ts) and frames over FRAME_MAX (unit test too).
 
   F  9aq.17: a room that appears while the passcode is typed keeps the typed digits and focus.
 
-Usage: npm run build && python3 testbed/online_check.py [--only a|b|c|d|e|f|g|h]   (g: Skip pop-ups, h: hand after a reshuffle; 9ar.1 A and H)
+Usage: npm run build && python3 testbed/online_check.py [--only a|b|c|d|e|f|g|h|i]   (g: Skip pop-ups, h: hand after a reshuffle; 9ar.1 A and H; i: AI recordings, 9av.C.3)
 """
 
 import sys
@@ -673,6 +673,69 @@ def hand_on_session(page):
     }""")
 
 
+def set_recording(page, on):
+    """Settings → Sound on the home screen: the AI-tuning switch (CODE.md 9au.1)."""
+    page.get_by_role('button', name='Sound', exact=False).first.click()
+    switch = page.get_by_label('Record games for AI tuning')
+    switch.wait_for()
+    if switch.is_checked() != on:
+        page.locator('label.toggle', has_text='Record games for AI tuning').click()
+        page.wait_for_timeout(300)
+    page.keyboard.press('Escape')
+    page.get_by_role('button', name='Close').first.click()
+
+
+def stored_recordings(page):
+    """Every game in this phone's pubby-recordings IndexedDB (the recording itself, as stored)."""
+    return page.evaluate("""() => new Promise((resolve) => {
+      const req = indexedDB.open('pubby-recordings');
+      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('games')) { db.close(); resolve([]); return; }
+        const all = db.transaction('games', 'readonly').objectStore('games').getAll();
+        all.onsuccess = () => { db.close(); resolve(all.result.map((r) => r.rec)); };
+        all.onerror = () => { db.close(); resolve(null); };
+      };
+    })""")
+
+
+def phase_i(browser, base, errors):
+    """9av.C.3 (3.2.4): AI recordings online. The host and the joining phone both have the switch on:
+    the lobby shows "Recorded (anonymous)" on both phones; after a whole game the host's stored game is
+    the full view and the guest's is the seat view (no hands), and neither file has a player's name."""
+    proc, server = start_relay()
+    try:
+        amy = new_page(browser, base, server, errors, 'Amy')
+        ben = new_page(browser, base, server, errors, 'Ben')
+        set_recording(amy, True)
+        set_recording(ben, True)
+        host_room(amy, 'Amy', 'Recording table', '1357')
+        watch_list(ben, 'Ben')
+        wait_for(lambda: in_list(ben, 'Recording table'), 8)
+        join_room(ben, 'Recording table', '1357')
+        check('Ben joins the recording table', wait_for(lambda: step_of(ben) == 'lobby', 20))
+        check('the lobby shows Recorded (anonymous) on the host', wait_for(lambda: amy.get_by_text('Recorded (anonymous)').count() == 1, 10))
+        check('the lobby shows Recorded (anonymous) on the joining phone', wait_for(lambda: ben.get_by_text('Recorded (anonymous)').count() == 1, 10))
+        amy.get_by_role('button', name='Start game').click()
+        check('the game starts on both phones', wait_for(lambda: amy.locator('.screen.game').count() == 1 and ben.locator('.screen.game').count() == 1, 20))
+        check('a whole game is played to the end with the bot', play_bot_game([amy, ben]))
+        time.sleep(1)
+        host_games = stored_recordings(amy) or []
+        guest_games = stored_recordings(ben) or []
+        check('the host stores 1 game, the full view, ended', len(host_games) == 1 and host_games[0]['view'] == 'full' and host_games[0]['ended'] is True,
+              f'{len(host_games)} games')
+        check('the guest stores 1 game, the seat view, with no hands', len(guest_games) == 1 and guest_games[0]['view'] == 'seat' and guest_games[0]['hands'] == [],
+              f'{len(guest_games)} games')
+        names_in_files = [n for g in host_games + guest_games for n in ('Amy', 'Ben') if n in str(g)]
+        check('neither stored game holds a player name', not names_in_files, str(names_in_files))
+        check('no page errors in phase I', not errors, '; '.join(errors[:3]))
+        for p in (amy, ben):
+            p.context.close()
+    finally:
+        stop_relay(proc)
+
+
 def main():
     dist = ROOT / 'dist'
     httpd = serve(dist)
@@ -681,7 +744,7 @@ def main():
         browser = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         errors = []
         only = sys.argv[sys.argv.index('--only') + 1].lower() if '--only' in sys.argv else None
-        phases = {'a': phase_a, 'b': phase_b, 'c': phase_c, 'd': lambda b, u, e: phase_d(b, u, []), 'e': phase_e, 'f': phase_f, 'g': phase_g, 'h': phase_h}
+        phases = {'a': phase_a, 'b': phase_b, 'c': phase_c, 'd': lambda b, u, e: phase_d(b, u, []), 'e': phase_e, 'f': phase_f, 'g': phase_g, 'h': phase_h, 'i': phase_i}
         for key, fn in phases.items():
             # g needs the deal to put both people out while computers still play (up to 10 games, can take
             # 20 minutes), so it runs only with --only g (CODE.md 9ar.5).

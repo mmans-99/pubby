@@ -61,6 +61,8 @@ export interface BotGameOptions {
   readonly onDecision?: (info: { seen: AiSeen; memory: Memory; persona: Persona; decision: Decision; session: Session }) => void;
   /** Called when the session refuses a move (should never happen). */
   readonly onRefused?: (info: { action: SessionAction | null; error: string; session: Session }) => void;
+  /** 9av.B: called after every action is applied (one batch of log entries, as a phone sees it). */
+  readonly onStep?: (session: Session) => void;
 }
 
 export interface SeatResult {
@@ -299,6 +301,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       try {
         for (const action of decision.actions) {
           s = applyAction(s, action, rng).session;
+          opts.onStep?.(s);
           if (action.type === 'requestTake') asks[level] = (asks[level] ?? 0) + 1;
         }
       } catch (err) {
@@ -317,6 +320,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
     if (!a) break; // stalled: nothing anyone can do
     try {
       s = applyAction(s, a, rng).session;
+      opts.onStep?.(s);
     } catch (err) {
       refused++;
       opts.onRefused?.({ action: a, error: String(err), session: s });

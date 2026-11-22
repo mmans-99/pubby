@@ -6,6 +6,14 @@ import { playBotGame } from '../ai/botgame.ts';
 import {
   finishRecording, peopleCount, recordStep, scrub, shareParts, startRecording, type Recording,
 } from '../../src/session/recording.ts';
+import { replayRecording } from '../../src/session/recording_replay.ts';
+import type { Session } from '../../src/session/types.ts';
+
+/**
+ * The 8-player size ceiling (bytes): 190,636 measured in 3.2.4 (seed 22, 10 rounds), plus 10%.
+ * Target was 100 KB and is missed: see DEVLOG 3.2.4 and CODE.md 9av.B (Opus decides any format change).
+ */
+const SIZE_CEILING = 209_700;
 import { seededRng } from '../../src/rules/rng.ts';
 
 const NOW = Date.UTC(2026, 10, 22, 10, 0, 0);
@@ -73,7 +81,8 @@ test('a full recording snapshots the hands when the deal changes', () => {
   const done = finishRecording(recordStep(rec, session, NOW + 1), true);
   assert.ok(done.log.length > 0);
   for (const snap of done.hands) {
-    assert.ok(['dealt', 'swapped', 'reshuffled', 'trickStart', 'taken', 'pickedUp'].includes(snap.reason));
+    assert.ok(['dealt', 'swapped', 'reshuffled', 'taken', 'pickedUp', 'roundEnd'].includes(snap.reason));
+    assert.equal(typeof snap.logAt, 'number');
     assert.ok(Object.keys(snap.hands).every((k) => /^P\d+$/.test(k)));
   }
 });
@@ -89,18 +98,59 @@ test('a log that grows is taken once, with each entry kept in order', () => {
   assert.equal(first.seen, session.log.length);
 });
 
-test('a real 8-player, 10-round game: size measured (target 100 KB, ceiling 400 KB)', () => {
-  const result = playBotGame({ players: 8, levels: ['normal'], rounds: 10, seed: 22, people: { count: 2, style: 'mixed' } });
-  assert.equal(result.finished, true);
-  const full = result.session;
-  const rec = startRecording({ ...full, log: [] }, { view: 'full', mode: 'online', app: '3.2.3', nowMs: NOW });
+test('cards are written as their id, and a false ultimate flag is left out (9av.B)', () => {
+  const { session } = setup(2, 1);
+  const rec = startRecording(session, { view: 'full', mode: 'local', app: '3.2.4', nowMs: NOW });
   assert.ok(rec);
-  // One step per log entry, as the phone does it, so snapshots come at the right times. The hands
-  // are the final ones, which holds fewer cards than mid-game: a rough (low) size estimate.
-  for (let i = 1; i <= full.log.length; i += 1) recordStep(rec, { ...full, log: full.log.slice(0, i) }, NOW + i);
-  const json = JSON.stringify(finishRecording(rec, true));
-  // 3.2.3 measured 334 KB here (target 100 KB, missed; see DEVLOG). The ceiling only catches a big regression.
-  assert.ok(json.length < 400 * 1024, `size ${json.length} bytes, ${full.log.length} log entries, ${rec.hands.length} hand snapshots`);
+  const done = finishRecording(recordStep(rec, session, NOW + 1), true);
+  const text = JSON.stringify(done);
+  assert.equal(text.includes('"kind":"standard"'), false, 'a card is still an object');
+  assert.equal(text.includes('"ultimate":false'), false, 'ultimate false is written');
+  assert.equal(scrub({ kind: 'joker', id: 'joker-0' }, new Map()), 'joker-0');
+  assert.deepEqual(scrub({ kind: 'standard', id: 'clubs-10', suit: 'clubs', rank: 10 }, new Map()), 'clubs-10');
+});
+
+/** One recording of a bot game, stepped the way a phone steps it (one batch per action). */
+function recordBotGame(players: number, rounds: number, seed: number, people: number) {
+  const steps: Session[] = [];
+  const result = playBotGame({ players, levels: ['normal'], rounds, seed, people: { count: people, style: 'mixed' }, onStep: (s) => steps.push(s) });
+  assert.equal(result.finished, true);
+  const rec = startRecording({ ...result.session, log: [] }, { view: 'full', mode: 'online', app: '3.2.4', nowMs: NOW });
+  assert.ok(rec);
+  steps.forEach((st, i) => recordStep(rec, st, NOW + i + 1));
+  return { recording: finishRecording(rec, true), session: result.session };
+}
+
+test('the replay of a real bot game matches every snapshot (9av.B)', () => {
+  const { recording } = recordBotGame(4, 3, 5, 2);
+  const report = replayRecording(recording);
+  assert.equal(report.problem, undefined);
+  assert.equal(report.ok, true);
+  assert.ok(report.replayed > 0, 'nothing was replayed');
+  assert.ok(report.tricks > 0, 'no trick was replayed');
+});
+
+test('the replay catches a hand that does not match the log (9av.B)', () => {
+  const { recording } = recordBotGame(4, 3, 5, 2);
+  const broken: Recording = JSON.parse(JSON.stringify(recording));
+  const target = broken.hands.find((h) => h.reason === 'roundEnd' || h.reason === 'taken' || h.reason === 'pickedUp');
+  assert.ok(target, 'no snapshot to break');
+  const label = Object.keys(target.hands).find((k) => (target.hands[k] ?? []).length > 0);
+  assert.ok(label);
+  target.hands[label] = (target.hands[label] ?? []).slice(1);
+  const report = replayRecording(broken);
+  assert.equal(report.ok, false);
+  assert.ok(report.problem?.includes('snapshot says'), report.problem);
+});
+
+test('a real 8-player, 10-round game: size and replay (target 100 KB, ceiling measured + 10%)', () => {
+  const { recording, session } = recordBotGame(8, 10, 22, 2);
+  assert.equal(session.rounds.length >= 10, true);
+  const json = JSON.stringify(recording);
+  const report = replayRecording(recording);
+  assert.equal(report.ok, true, report.problem);
+  // 9av.B measured here: see DEVLOG for the number. The ceiling only catches a big regression.
+  assert.ok(json.length < SIZE_CEILING, `size ${json.length} bytes, ${session.log.length} log entries, ${recording.hands.length} hand snapshots`);
 });
 
 test('shared files are split under the part limit and no game is lost', () => {

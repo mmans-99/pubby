@@ -15,7 +15,8 @@ export const SHARE_PART_LIMIT = 10 * 1024 * 1024;
 export const MIN_PEOPLE = 2;
 
 export type RecordingMode = 'online' | 'nearby' | 'local';
-export type HandsReason = 'dealt' | 'swapped' | 'reshuffled' | 'trickStart' | 'taken' | 'pickedUp';
+/** 9av.B: a snapshot only where the cards change in a way the log cannot show, plus the end of a round that still holds cards. */
+export type HandsReason = 'dealt' | 'swapped' | 'reshuffled' | 'taken' | 'pickedUp' | 'roundEnd';
 
 export interface RecordedSeat {
   seat: string;
@@ -26,6 +27,8 @@ export interface RecordedSeat {
 
 export interface RecordedHands {
   at: number;
+  /** 9av.B: how many log entries the recording holds when this snapshot is taken (its place in the log). */
+  logAt: number;
   round: number;
   reason: HandsReason;
   hands: Record<string, string[]>;
@@ -139,6 +142,9 @@ export function scrub(value: unknown, labels: ReadonlyMap<string, string>): unkn
   if (typeof value === 'string') return labels.get(value) ?? value;
   if (Array.isArray(value)) return value.map((v) => scrub(v, labels));
   if (value && typeof value === 'object') {
+    // 9av.B: a card (kind + id) is written as its id string only ("clubs-10", "joker-0").
+    const card = value as { kind?: unknown; id?: unknown };
+    if ((card.kind === 'standard' || card.kind === 'joker') && typeof card.id === 'string') return card.id;
     const out: Record<string, unknown> = {};
     const isMessage = typeof (value as { type?: unknown }).type === 'string'
       && /message|chat/i.test((value as { type: string }).type);
@@ -147,6 +153,8 @@ export function scrub(value: unknown, labels: ReadonlyMap<string, string>): unkn
         if (isMessage && k === 'text') out[k] = '[message]';
         continue;
       }
+      // 9av.B: a round's ultimate flag is written only when it is true (round events carry it too).
+      if (k === 'ultimate' && v === false) continue;
       out[labels.get(k) ?? k] = scrub(v, labels);
     }
     return out;
@@ -166,8 +174,8 @@ function labelHands(
   return out;
 }
 
-/** The reasons a batch of new log entries calls for a hands snapshot. */
-function reasonsIn(entries: readonly LogEntry[], tricksDone: number): HandsReason[] {
+/** The reasons a batch of new log entries calls for a hands snapshot (9av.B: no per-trick snapshots). */
+function reasonsIn(entries: readonly LogEntry[]): HandsReason[] {
   const out = new Set<HandsReason>();
   for (const { event } of entries) {
     const t = (event as SessionEvent).type;
@@ -176,8 +184,8 @@ function reasonsIn(entries: readonly LogEntry[], tricksDone: number): HandsReaso
     if (t === 'reshuffled') out.add('reshuffled');
     if (t === 'takeAnswered' || t === 'cardsTaken') out.add('taken');
     if (t === 'wastePilePickedUp') out.add('pickedUp');
+    if (t === 'roundEnded') out.add('roundEnd');
   }
-  if (tricksDone > 0 && entries.some((e) => e.event.type === 'trickResolved')) out.add('trickStart');
   return [...out];
 }
 
@@ -189,16 +197,20 @@ export function recordStep(rec: RecordingState, session: Session, nowMs: number)
   const fresh = session.log.slice(rec.seen);
   if (fresh.length === 0) return rec;
   const at = nowMs - rec.startMs;
-  const reasons = rec.view === 'full' ? reasonsIn(fresh, rec.tricksDone + fresh.filter((e) => e.event.type === 'trickResolved').length) : [];
+  const reasons = rec.view === 'full' ? reasonsIn(fresh) : [];
   for (const entry of fresh) {
     rec.log.push({ at, entry: scrub(entry, rec.labels) });
     if (entry.event.type === 'trickResolved') rec.tricksDone += 1;
   }
   rec.seen = session.log.length;
   if (rec.view === 'full') {
+    const held = Object.values(session.hands).reduce((n, cards) => n + cards.length, 0);
     for (const reason of reasons) {
+      // A round end is kept only when cards are still held (the loser's), as 9av.B says.
+      if (reason === 'roundEnd' && held === 0) continue;
       const snap: RecordedHands = {
         at,
+        logAt: rec.log.length,
         round: session.round,
         reason,
         hands: labelHands(session.hands, rec.labels),

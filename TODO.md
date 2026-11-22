@@ -645,7 +645,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] Build guide written (`CODE.md` 9at.2 to 9at.6)
 - [x] 3.2.3: record games with people for AI tuning (`CODE.md` 9au), built before 3.3.0 (local commit; not pushed). Left for later: pass-and-play lobby chip, two-person browser recording and share check, replay check (needs the actions), 100 KB size target (measured 334 KB)
 - [x] 9at.1 prerequisites: 3.2.2 AI frozen in `testbed/ai_old/`; Easy golden `moves-3.2.2-easy.json` (DEVLOG 14:15)
-- [ ] 3.2.4: smaller recordings with a replay check, pass-and-play chip, recording browser checks (`CODE.md` 9av.B, 9av.C)
+- [x] 3.2.4: smaller recordings with a replay check, pass-and-play chip, recording browser checks (`CODE.md` 9av.B, 9av.C). Size target 100 KB missed (186 KB measured; Opus decides a format change); the replay is in; DEVLOG 3.2.4
 - [ ] 3.3.0: play history, hints, weighted deals, Hard uses them, hidden readout (9at.2, with the `slapRiskAfter` fix in `CODE.md` 9av.A)
 - [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
 - [ ] 3.5.0: grudges and human timing (9at.4)

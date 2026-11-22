@@ -654,6 +654,8 @@ function hostLobbyView(): View {
       h('ol', { class: 'seats' }, l.seats.map((seat, i) => (seat.bot ? botSeatRow(seat, i, l.seats.length) : hostSeatRow(seat, i, l.seats.length)))),
       waiting ? h('p', { class: 'muted small' }, 'A phone is connecting…') : null,
       missing ? h('p', { class: 'warn' }, missing) : null,
+      // 3.2.4 (9av.C.3): the host sees the recording chip too (the joining phones already did).
+      l.recording ? h('p', { class: 'muted small' }, h('span', { class: 'record-chip' }, 'Recorded (anonymous)')) : null,
       online && !full ? h('p', { class: 'muted small' }, `Waiting for players… ${l.seats.length} of ${MAX_PLAYERS}`) : null,
       l.seats.length > 1 ? h('p', { class: 'muted small' }, 'Seats go clockwise. Use the arrows to match where people sit.') : null,
     ),

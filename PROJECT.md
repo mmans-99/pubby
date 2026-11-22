@@ -1065,7 +1065,7 @@ Answer these in any order. Each one unblocks part of the build.
 - The phone that runs the game (host, or the pass-and-play phone) records every hand and every move; a phone that joined records only what it saw.
 - Names are replaced by P1, P2 …; typed messages are dropped; no voice.
 - Written to the phone only when the game ends or is left, so nobody can look at other hands mid-game. Computer players never use recordings during play.
-- The lobby shows "Recorded (anonymous)" to everyone when the host records.
+- The lobby shows "Recorded (anonymous)" to everyone when the host records, and on the host's own lobby and the pass-and-play setup screen too (3.2.4).
 - Past games → AI recordings: share one plain `.json` file (to give to Opus for tuning) or delete them. Keeps the newest 200 games.
 - Kept across app updates and across days (user 2026-11-22 09:29); the app asks the browser to protect its storage. Clearing the site data or uninstalling the app deletes them, so share every 10 games or so as a backup.
 
