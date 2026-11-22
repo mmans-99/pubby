@@ -15,8 +15,9 @@ import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from 
 import { learnedWeights, type Habits } from './learn.ts';
 import { handBadness, handDanger, knownSlap, leadRisk, pSlapAfterMe, rankValue, yetToPlay } from './eval.ts';
 import { unknownPool, type Memory } from './memory.ts';
-import { HARD_SAMPLES, imagine, scoreRound, searchScores, wastePileFrom } from './search.ts';
+import { HARD_POOL, HARD_SAMPLES, imagine, scoreRound, searchScores, wastePileFrom } from './search.ts';
 import { sampleDeals } from './sample.ts';
+import { weightedDeals } from './read.ts';
 import type { AiSeen } from './seen.ts';
 
 function pickRandom<T>(items: readonly T[], rng: Rng): T | undefined {
@@ -402,7 +403,10 @@ function askForHelp(seen: AiSeen, m: Memory, play: PlayState, others: readonly {
   const candidates = others.filter((t) => takeAllowed(play, seen.me, t.id) === null);
   if (candidates.length === 0) return null;
   const hard = m.level === 'hard';
-  const deals = sampleDeals(m, seen, hard ? TAKE_TUNING.hardSamples : TAKE_TUNING.normalSamples, rng);
+  // 3.3.0 (9at.2): Hard judges the asks on the same weighted deals as its cards; Normal keeps plain deals until 3.4.0.
+  const deals = hard
+    ? weightedDeals(m, seen, HARD_POOL, TAKE_TUNING.hardSamples, rng)
+    : sampleDeals(m, seen, TAKE_TUNING.normalSamples, rng);
   const mine = seen.view.myHand;
   const before = handDanger(mine);
   let best: { id: PlayerId; gain: number; slaps: number } | null = null;

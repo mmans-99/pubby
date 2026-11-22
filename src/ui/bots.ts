@@ -147,7 +147,8 @@ function driverFor(g: SavedGame): Driver {
   const memory = new Map<PlayerId, Memory>();
   for (const id of s.order) {
     const seat = info.seats[id];
-    if (seat && isBot(s, id)) memory.set(id, rebuild(id, seat.level, s, rng));
+    // 3.3.0 (9av.A): the rebuilt memory gets the same view a live bot has, so its play history matches.
+    if (seat && isBot(s, id)) memory.set(id, rebuild(id, seat.level, s, rng, seenBy(s, id, s.log.length)));
   }
   driver = {
     key: info,
@@ -198,7 +199,7 @@ function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; 
   const seens = new Map<PlayerId, AiSeen>();
   for (const id of bots) {
     const seen = seenBy(s, id, d.seenUpTo);
-    remember(d.memory.get(id)!, seen.events, rng);
+    remember(d.memory.get(id)!, seen.events, rng, seen);
     seens.set(id, seen);
   }
   const fresh = bots.length ? seens.get(bots[0]!)!.events : [];

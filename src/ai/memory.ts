@@ -10,16 +10,42 @@
  *   - `asks`: take-cards requests this bot has made this round.
  */
 
-import { isJoker, isStandard, standardCards, type Card, type StandardCard, type Suit } from '../rules/cards.ts';
+import { isJoker, isStandard, SUITS, standardCards, type Card, type StandardCard, type Suit } from '../rules/cards.ts';
 import type { Rng } from '../rules/rng.ts';
 import type { PlayerId, Session, SessionEvent } from '../session/types.ts';
 import type { AiSeen } from './seen.ts';
 import type { Level } from './persona.ts';
+import { slapRiskAfterPlay } from './eval.ts';
 
 export interface TrickEntry {
   readonly player: PlayerId;
   readonly cardId: string;
   readonly card: StandardCard;
+}
+
+/**
+ * 9at.2 step 1 (3.3.0): one standard card another player played this round, with the table as it was
+ * just before it. Written only for Normal and Hard (and only when the bot has its view `seen`).
+ */
+export interface PlayNote {
+  readonly player: PlayerId;
+  readonly card: StandardCard;
+  /** Trick number this round (0-based, the count of tricks resolved so far). */
+  readonly trick: number;
+  /** True when this card was the first standard card of the trick (a lead). */
+  readonly lead: boolean;
+  /** Plays before it in the trick. */
+  readonly position: number;
+  /** Highest rank of the led suit before it, 0 if none. */
+  readonly topBefore: number;
+  /** Chance that someone still to play after it cannot follow its suit (eval.ts slapRiskAfterPlay). */
+  readonly slapRiskAfter: number;
+  /** Nobody is left to act after it in this trick. */
+  readonly lastToPlay: boolean;
+  /** It followed the led suit (a lead always does). A slap off the suit says nothing about ranks. */
+  readonly sameSuit: boolean;
+  /** Order of the note in this round (see `resetSuit`). */
+  readonly seq: number;
 }
 
 export interface Memory {
@@ -57,6 +83,15 @@ export interface Memory {
   lastAskTrick: number;
   /** 9ap.C (2.38.2): pick-ups since my last ask (reset by the ask; only counts when I have asked before). */
   pickupsSinceAsk: number;
+  /** 9at.2 (3.3.0): this round's play notes, Normal and Hard only (cleared at round start). */
+  history: PlayNote[];
+  /** 9at.2: counts every note and every reset, so their order is known. */
+  seq: number;
+  /**
+   * 9at.2: for each player and suit, the seq of their last pick-up of that suit (or swap, or take). A note
+   * before it no longer says anything about the hand they hold now (a hint ends, see read.ts).
+   */
+  resetSuit: Record<PlayerId, Partial<Record<Suit, number>>>;
 }
 
 function emptyRound(m: Memory): void {
@@ -73,9 +108,12 @@ function emptyRound(m: Memory): void {
   m.pickupsSinceAsk = 0;
   m.slappedMe = {};
   m.iSlapped = {};
+  m.history = [];
+  m.resetSuit = {};
   for (const p of m.order) {
     m.slappedMe[p] = 0;
     m.iSlapped[p] = 0;
+    m.resetSuit[p] = {};
   }
   clearKnowledge(m);
 }
@@ -108,14 +146,63 @@ export function newMemory(me: PlayerId, level: Level, order: readonly PlayerId[]
     pickupsSinceAsk: 0,
     slappedMe: {},
     iSlapped: {},
+    history: [],
+    seq: 0,
+    resetSuit: {},
   };
+  for (const p of order) m.resetSuit[p] = {};
   clearKnowledge(m);
   return m;
 }
 
-/** Take the public events in order. `rng` is only used by Easy's forgetting. */
-export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng): void {
-  for (const e of events) {
+/** 9at.2: this player's hints about these suits (all suits when `suits` is 'all') no longer hold. */
+function dropHints(m: Memory, p: PlayerId, suits: readonly Suit[] | 'all'): void {
+  const mark = ++m.seq;
+  const table = m.resetSuit[p] ?? (m.resetSuit[p] = {});
+  for (const suit of suits === 'all' ? SUITS : suits) table[suit] = mark;
+}
+
+/** Plays by each player later in the same batch (added back when a note takes a player's count). */
+function laterPlays(events: readonly SessionEvent[], i: number): Map<PlayerId, number> {
+  const out = new Map<PlayerId, number>();
+  for (let j = i + 1; j < events.length; j++) {
+    const e = events[j];
+    if (e && (e.type === 'cardPlayed' || e.type === 'jokerPlayed')) out.set(e.player, (out.get(e.player) ?? 0) + 1);
+  }
+  return out;
+}
+
+/**
+ * 9av.A: the note for a standard card another player is playing now, written before the card changes
+ * memory. A player's count at that moment is the count now plus the plays by them later in the same batch
+ * (slaps and pick-ups inside one batch are ignored: rare, and a note that is only slightly off).
+ */
+function noteFor(m: Memory, seen: AiSeen, e: { player: PlayerId; card: StandardCard }, events: readonly SessionEvent[], i: number): PlayNote {
+  const later = laterPlays(events, i);
+  const countOf = (p: PlayerId): number => (seen.view.players.find((x) => x.id === p)?.cardCount ?? 0) + (later.get(p) ?? 0);
+  const suit = m.ledSuit ?? e.card.suit;
+  const { risk, last } = slapRiskAfterPlay(m, seen, e.player, suit, countOf);
+  return {
+    player: e.player,
+    card: e.card,
+    trick: m.trickCount,
+    lead: m.ledSuit === null,
+    position: m.trick.length,
+    topBefore: Math.max(0, ...m.trick.filter((t) => t.card.suit === m.ledSuit).map((t) => t.card.rank)),
+    slapRiskAfter: risk,
+    lastToPlay: last,
+    sameSuit: e.card.suit === suit,
+    seq: ++m.seq,
+  };
+}
+
+/**
+ * Take the public events in order. `rng` is only used by Easy's forgetting. `seen` (the bot's view) is
+ * needed for the play history of Normal and Hard (9at.2); without it, or for Easy, no notes are written.
+ */
+export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, seen?: AiSeen): void {
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i] as SessionEvent;
     switch (e.type) {
       case 'roundStarted':
         emptyRound(m);
@@ -129,6 +216,7 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng): 
         break;
       case 'swapped':
         m.known[e.player]?.clear();
+        dropHints(m, e.player, 'all');
         break;
       case 'playerRemoved':
         // 9an.8 (H-g): a removed player leaves the turn order. What we knew about their hand is forgotten;
@@ -138,6 +226,8 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng): 
         m.voids[e.player] = new Set();
         break;
       case 'cardPlayed': {
+        // 9av.A: the note is written first, so it describes the table just before this card.
+        if (seen && m.level !== 'easy' && e.player !== m.me) m.history.push(noteFor(m, seen, { player: e.player, card: e.card }, events, i));
         const before = m.ledSuit;
         if (m.leader === null) m.leader = e.player;
         m.trick.push({ player: e.player, cardId: e.card.id, card: e.card });
@@ -170,6 +260,7 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng): 
           m.voids[e.slapped]?.delete(t.card.suit);
           m.played.delete(t.cardId);
         }
+        dropHints(m, e.slapped, [...new Set(m.trick.map((t) => t.card.suit))]);
         m.trick = [];
         break;
       }
@@ -196,6 +287,7 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng): 
         }
         m.waste.clear();
         for (const suit of suits) m.voids[e.player]?.delete(suit);
+        dropHints(m, e.player, [...suits]);
         break;
       }
       case 'cardsTaken': {
@@ -206,6 +298,7 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng): 
           for (const [id, card] of target) requester.set(id, card);
           target.clear();
         }
+        dropHints(m, e.requester, 'all');
         const rv = m.voids[e.requester];
         const tv = m.voids[e.target];
         if (rv && tv) for (const suit of [...rv]) if (!tv.has(suit)) rv.delete(suit);
@@ -247,7 +340,7 @@ function forget(m: Memory, rng: Rng): void {
  * Rebuild the memory for the round in progress from the log (Carry on, when
  * a saved game is opened). Replays from the last roundStarted entry.
  */
-export function rebuild(me: PlayerId, level: Level, s: Pick<Session, 'log' | 'order'>, rng: Rng): Memory {
+export function rebuild(me: PlayerId, level: Level, s: Pick<Session, 'log' | 'order'>, rng: Rng, seen?: AiSeen): Memory {
   let start = 0;
   for (let i = s.log.length - 1; i >= 0; i--) {
     if (s.log[i]?.event.type === 'roundStarted') {
@@ -256,7 +349,7 @@ export function rebuild(me: PlayerId, level: Level, s: Pick<Session, 'log' | 'or
     }
   }
   const m = newMemory(me, level, s.order);
-  remember(m, s.log.slice(start).map((entry) => entry.event), rng);
+  remember(m, s.log.slice(start).map((entry) => entry.event), rng, seen);
   return m;
 }
 

@@ -17,12 +17,17 @@ import { legalCards, playCard, pickUpWastePile, type PlayEvent, type PlayResult,
 import type { Rng } from '../rules/rng.ts';
 import type { PlayerId } from '../session/types.ts';
 import { handDanger } from './eval.ts';
-import { sampleDeals } from './sample.ts';
+import { weightedDeals } from './read.ts';
 import type { Memory } from './memory.ts';
 import type { AiSeen } from './seen.ts';
 
 /** Imagined deals per decision. */
 export const HARD_SAMPLES = 40;
+/**
+ * 9at.2 (3.3.0): Hard draws this many imagined deals and keeps HARD_SAMPLES of them, each drawn by how well
+ * it fits the table's hints (read.ts). Three times the kept number, so the weights have something to choose from.
+ */
+export const HARD_POOL = 3 * HARD_SAMPLES;
 /**
  * Score weights (CODE.md 9m.9, D2.1). Score = out bonus, minus picked-up cards,
  * minus danger of the hand left at the cut-off (eval.ts handDanger).
@@ -159,7 +164,7 @@ export function searchScores(seen: AiSeen, m: Memory, rng: Rng, samples = HARD_S
   const legal = v.legalCardIds;
   if (legal.length < 2) return [];
 
-  const deals = sampleDeals(m, seen, samples, rng);
+  const deals = weightedDeals(m, seen, HARD_POOL, samples, rng);
   const pile = wastePileFrom(m);
   const out: { id: string; avg: number }[] = [];
   for (const cardId of legal) {

@@ -46,6 +46,15 @@ export function yetToPlay(m: Memory, seen: AiSeen): PlayerId[] {
  * ((U - u) / U) ** k.
  */
 export function pVoid(m: Memory, seen: AiSeen, p: PlayerId, suit: Suit): number {
+  return pVoidWith(m, seen, p, suit, cardCountOf(seen, p));
+}
+
+/**
+ * pVoid with the number of cards p held at some moment given (9av.A: a note written inside a batch of
+ * events uses the count from before the later plays in that batch). `count` is the total, not the
+ * unknown part: the known cards are taken off it here.
+ */
+export function pVoidWith(m: Memory, seen: AiSeen, p: PlayerId, suit: Suit, count: number): number {
   const known = m.known[p] ?? new Map();
   for (const c of known.values()) if (isStandard(c) && c.suit === suit) return 0;
   if (m.voids[p]?.has(suit)) return 1;
@@ -53,9 +62,39 @@ export function pVoid(m: Memory, seen: AiSeen, p: PlayerId, suit: Suit): number 
   const total = pool.length;
   if (total === 0) return 0;
   const u = pool.filter((c) => isStandard(c) && c.suit === suit).length;
-  const k = Math.max(0, cardCountOf(seen, p) - known.size);
+  const k = Math.max(0, count - known.size);
   if (k === 0) return 1;
   return ((total - u) / total) ** k;
+}
+
+/**
+ * 9av.A (9at.2 step 1): the chance that someone still to play after player q cannot follow `suit`,
+ * as memory stood just before q's card. Players are walked clockwise from q up to the trick's leader
+ * (or all the way round when nobody has led yet). q and I are left out, so the figure uses only public
+ * facts. `countOf` gives each player's card count at that moment. Returns the risk and whether q is the
+ * last to play (nobody left to act after q).
+ */
+export function slapRiskAfterPlay(
+  m: Memory,
+  seen: AiSeen,
+  q: PlayerId,
+  suit: Suit,
+  countOf: (p: PlayerId) => number,
+): { risk: number; last: boolean } {
+  const n = m.order.length;
+  const qi = m.order.indexOf(q);
+  let none = 1;
+  let any = false;
+  for (let step = 1; step < n; step++) {
+    const p = m.order[(qi + step) % n] as PlayerId;
+    if (m.leader !== null && p === m.leader) break;
+    if (p === m.me || p === q) continue;
+    const c = countOf(p);
+    if (c <= 0) continue;
+    any = true;
+    none *= 1 - pVoidWith(m, seen, p, suit, c);
+  }
+  return { risk: 1 - none, last: !any };
 }
 
 /**

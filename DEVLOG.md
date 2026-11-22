@@ -4,6 +4,12 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Haiku, 16:22) — WIP 3.3.0 pushed to wip-3.3 (not finished; version still 3.2.4)
+
+Pushed so work can continue in a new chat. Not a release. Working on the 3.3.0 slap-risk and reading code: `src/ai/eval.ts` (pVoidWith, slapRiskAfterPlay), `memory.ts` (PlayNote history, dropHints, noteFor, remember with the seen view), `moves.ts` and `search.ts` (weightedDeals for Hard), `src/ai/read.ts` (hints, weights), `src/ui/bots.ts`, `tests/ai/botgame.ts`, `tests/ai/read.test.ts` (13 pass), and `src/ai/readout.ts` (belief lines, not yet shown in the app). `npm run check` clean. Still to do: the readout sheet behind `?learnlog=1`, the fair-play extension, the arena bars, the 3.3.0 version bump, the MD files, DEVLOG, and the full test run. Open for Opus: the 100 KB recording target and the `ffstop_check` failure (see the entry below).
+
+---
+
 ## 2026-11-22 (Haiku, 15:00 to 16:20) — 9av.B and 9av.C built as 3.2.4; 3.3.0 work set aside for its own commit
 
 **Version 3.2.4 (local commit on wip-3.3, pushed to wip-3.3 only; not on main).**

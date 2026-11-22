@@ -265,7 +265,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       const persona = personas.get(id)!;
       const memory = memories.get(id)!;
       const seen = seenBy(s, id, logIndex.get(id) ?? 0);
-      remember(memory, seen.events, rng);
+      remember(memory, seen.events, rng, seen);
       logIndex.set(id, s.log.length);
       feed();
 
