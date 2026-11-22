@@ -590,8 +590,8 @@ Fixes after the 3.0.1 check (plan `CODE.md` 9aq.16, Opus 2026-11-19 19:40; APPRO
 - [x] Step 1: `src/ai/learn.ts` and `tests/ai/learn.test.ts`, including the hidden-card test (`CODE.md` 9z.6; 23 tests, no app change, not in the app yet)
 - [x] Step 2: arena `--learn`, `--people`, `--people-style`; neutral rates measured (2000 games) into `LEARN_TUNING` (2026-11-15, not committed; no app change)
 - [ ] Step 3: wire into `moves.ts` / `decide.ts`; regression test (learning off = 2.34.2 moves); arena bars (9z.5). BUILT 2026-11-15, pushed to `main` (and branch `phase-4k-step-3`) on the user's "push to main" (no version bump, per the user): regression and fair-play (learning on) pass; bars 1, 2, 4 pass; bar 3 open, its wording needs your decision (`CODE.md` 9z.5)
-- [ ] Step 4: driver, storage, setup switch, Multiplayer host switch, `?learnlog=1` readout; version 2.35.0
-- [ ] Step 5: MD files, test build, phone checklist (`CODE.md` 9z.5), push after the user says "Push it"
+- [ ] Step 4: driver, storage, setup switch, Multiplayer host switch, `?learnlog=1` readout; version 2.35.0 — **DROPPED 2026-11-22: replaced by plan 9at**
+- [ ] Step 5: MD files, test build, phone checklist (`CODE.md` 9z.5), push after the user says "Push it" — **DROPPED 2026-11-22: replaced by plan 9at**
 
 ## Phase 4l — Scroll place, Fast forward in the hand area, buttons that fit, neater last-trick stack (plan 2026-11-13 21:33, `PROJECT.md` 12m, build guide `CODE.md` 9aa; BUILT 2.31.0, not committed)
 
@@ -629,3 +629,20 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] User's phone test (`CODE.md` 9ad.7): passed (user, 2026-11-15)
 - [x] Version 2.34.1: recent-message chips removed; nothing is saved from the reactions box (`CODE.md` 9ad.5 note)
 - [ ] Watch: a played card or a suit symbol on the table once drew as a solid red or white box (phone screenshot, 2026-11-14; not reproduced in 46 plays; the last-trick spades showed the same). Fix only if it comes back.
+
+## Plan 9as (3.2.2), approved 2026-11-22 09:19
+
+- [ ] A: Watch, Stats, their sheets and Fast forward / Skip stay during the trick animation
+- [ ] B: icon-only Watch and Stats buttons
+- [ ] C: computer players ask for cards only when fair imagined hands say it helps (Normal and Hard)
+
+## Plan 9at (3.3.0 to 3.5.0), computers read the table, adapt, hold grudges, think like people
+
+- [x] User answers 9at.5 (09:11): replace the 4k counters, always on for Normal and Hard, readout hidden test tool only
+- [x] User approves 9as + 9at (09:19: full plans, Haiku builds all four in one new chat)
+- [x] Build guide written (`CODE.md` 9at.2 to 9at.6)
+- [ ] 3.3.0: play history, hints, weighted deals, Hard uses them, hidden readout (9at.2)
+- [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
+- [ ] 3.5.0: grudges and human timing (9at.4)
+- [ ] One test build for all four, combined checklist 9at.6, push on "push"
+

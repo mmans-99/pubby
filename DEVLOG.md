@@ -4,6 +4,26 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Opus, 09:25) — Plans 9as and 9at written in full and approved (docs only)
+
+**User 09:19:** plan all four builds in full, push, then Haiku builds them all at once in a new chat. **Written:** `CODE.md` 9at as step-by-step guides: 3.3.0 (play history, hint rules, weighted imagined deals, Hard search on them, hidden `?learnlog=1` readout), 3.4.0 (Normal reads, per-person trust from the game log, round and game situation, 4k removed), 3.5.0 (grudges from the game log, rival lines, effort-based think time); shared rules (fair play, Easy unchanged with its own golden file, tuning constants, speed budget, frozen 3.2.2 AI in the arena), how to build all four in one chat (commit locally each, one test build, push on "push") and a combined phone checklist. 9as unchanged except a `deals` parameter for the switch to weighted deals. Still 3.2.1.
+
+---
+
+## 2026-11-22 (Opus, 09:10) — Plan 9at written (docs only)
+
+**User:** wants the computers to adapt like a person (early high cards are safe, a low lead on trick 2 hints at no high cards, a slapped player holds that card), not one fixed habit. **Found:** card counting, slap voids, known slapped cards and early-safe leads are already in; missing is reading *why* a card was chosen. **Plan:** `CODE.md` 9at (3.3.0): weighted imagined hands from each player's plays, per-person trust in those hints, situation-aware risk; would replace the 4k habit counters. Three questions open (9at.5). Not approved; still 3.2.1.
+
+**09:11 answers:** replace the 4k counters (4k steps 4 and 5 dropped); always on for Normal and Hard; readout hidden test tool only. Added grudges (9at.7) and human timing (9at.8); smarter asks stay in 9as. Builds: 3.2.2 (9as), then 3.3.0, 3.4.0, 3.5.0. Correction: timing already varies by kind of decision, not by how close the choice is.
+
+---
+
+## 2026-11-22 (Opus, 08:50) — Plan 9as written (docs only)
+
+**User (3.2.1 screenshot):** out and watching the computers, Watch, Stats and their sheets vanish while each trick flies to the waste pile; the button words don't fit; computers seem to ask for cards just because someone slapped them. **Found:** `trickFinishStage` draws no action row, sheets or Fast forward items; `chooseTakeAsk` picks a target by slaps, missing suits and hand size and never asks whether the cards help. **Plan:** `CODE.md` 9as (3.2.2): shared out-of-round parts in the animation stage, icon-only buttons, fair sampled-hand test before a Normal/Hard computer asks. Not approved; still 3.2.1.
+
+---
+
 ## 2026-11-21 (Opus, 14:45) — Build 1 checks A and H fixed (test only)
 
 **A:** the Skip check passes (one round-end pop-up on the joining phone). The earlier failures were the test: Skip was refused while a pop-up was up or a phone was busy, so play went on normally; and the round-end pop-up comes after the last trick is tapped. The app's Skip path was read end to end and keeps the order. **H:** three seats, pop-ups tapped so the computers vote, the bot deals again; the hand on screen equals the session hand (9 of 9, twice). `online_check.py` 62 of 62 (G opt-in). Not committed or pushed.

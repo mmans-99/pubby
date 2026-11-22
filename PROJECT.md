@@ -492,7 +492,7 @@ How much of this it remembers depends on its level (Easy forgets a lot, Hard rem
 - **Hidden swap (2 and 3 players):** swaps away high cards and tries to empty a short suit (to slap later and lead first). Keeps a good hand.
 - **Reshuffle vote:** calls or votes yes when its hand is bad (lots of high cards, no short suits); votes no with a good hand. (2.38.2 plan, `CODE.md` 9ap: calls with a rubbish hand about 1 hand in 20, votes yes with a worse-than-average hand.)
 - **Target score and Ultimate Round votes:** says yes when it helps it (ahead for a target, behind for an Ultimate Round), with some personality on top.
-- **Take-cards requests:** answering, it almost always agrees (giving your cards takes you out with the next place); asking, it only asks when it's likely to come last anyway and a bigger hand can't make things worse. Taking adds the other player's cards to its own hand (section 4.2).
+- **Take-cards requests:** answering, it almost always agrees (giving your cards takes you out with the next place); asking, it only asks when it is stuck and (Normal and Hard, plan 9as) it expects the other player's cards to help, judged only from what it has seen (card counts, cards played, missing suits shown by slaps); Easy keeps the simpler rule. Taking adds the other player's cards to its own hand (section 4.2).
 - **Choosing who leads** (as last round's winner): usually picks the round loser or whoever has the most points, to keep the pressure on.
 - **Dealing (when it's the dealer):** auto deal from a random first player, so you watch the cards fly round as usual.
 - **Reaction Tap:** a human-like reaction time (about 0.2 to 0.45 seconds, sometimes slower, now and then a false start). It never sees your time first.
@@ -698,6 +698,8 @@ From the user's Multiplayer test of 2.23:
 **Version:** 2.30.0. Phone checklist in `CODE.md` 9y.5.
 
 ### 12l. Computer players that learn from the people they play against (PLAN, user 2026-11-13 21:25; build guide `CODE.md` 9z; DECIDED 2026-11-15: option 1, within a game; plan approved 2026-11-15; target 2.35.0; NOT BUILT)
+
+**Replaced 2026-11-22 (user 09:11):** the habit counters below are dropped in favour of table reading, `CODE.md` 9at: computers work out from each player's plays which hands are likely (only public information), trust those reads more for players whose plays give things away, adjust to the round and score situation, hold grudges within a game (small effect on close choices, rival taunts), and take longer over close or big decisions. Always on for Normal and Hard; Easy unchanged. The section below is kept for history.
 
 **Request (user 21:23 to 21:25):** "Can I make the AI learn by me playing against it?" Then: write it up as a plan, push, and build later.
 
