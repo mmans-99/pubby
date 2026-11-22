@@ -1055,3 +1055,16 @@ Answer these in any order. Each one unblocks part of the build.
 - The host's phone holds all hands in memory. Accepted for v1.
 - Slap emoji: 😂 only. Catch-phrases are random.
 - Trivia: most slapped, most slapper, rivals (all tied pairs shown), always fighting for survival, biggest pick-up, most forfeits, most reshuffle votes, slowest reaction.
+
+---
+
+## Recording games for AI tuning (user 2026-11-22 09:27; build `CODE.md` 9au, 3.2.3)
+
+- An off-by-default switch in Settings, "Record games for AI tuning".
+- Records any game with at least two people (computer players may be at the table too): Online, Nearby and pass-and-play. Not single player.
+- The phone that runs the game (host, or the pass-and-play phone) records every hand and every move; a phone that joined records only what it saw.
+- Names are replaced by P1, P2 …; typed messages are dropped; no voice.
+- Written to the phone only when the game ends or is left, so nobody can look at other hands mid-game. Computer players never use recordings during play.
+- The lobby shows "Recorded (anonymous)" to everyone when the host records.
+- Past games → AI recordings: share one file (to give to Opus for tuning) or delete them. Keeps the newest 200 games.
+

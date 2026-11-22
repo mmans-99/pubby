@@ -4,6 +4,12 @@ Newest entries at the top. One entry per session, added before each commit.
 
 ---
 
+## 2026-11-22 (Opus, 09:30) — Plan 9au: record games with people for AI tuning (docs only)
+
+**User 09:20 to 09:27:** record games in the background, with every player's cards, to study how people play; any game with two or more people, computers mixed in allowed. **Plan:** `CODE.md` 9au (3.2.3, built after 3.2.2 and before 9at): off-by-default switch, full hands on the phone running the game, seat view when joined, names anonymised, saved only at game end, IndexedDB (200 games / 20 MB), share as `.json.gz` from Past games, lobby chip (protocol 15), a replay checker for Opus. Approved. Still 3.2.1.
+
+---
+
 ## 2026-11-22 (Opus, 09:25) — Plans 9as and 9at written in full and approved (docs only)
 
 **User 09:19:** plan all four builds in full, push, then Haiku builds them all at once in a new chat. **Written:** `CODE.md` 9at as step-by-step guides: 3.3.0 (play history, hint rules, weighted imagined deals, Hard search on them, hidden `?learnlog=1` readout), 3.4.0 (Normal reads, per-person trust from the game log, round and game situation, 4k removed), 3.5.0 (grudges from the game log, rival lines, effort-based think time); shared rules (fair play, Easy unchanged with its own golden file, tuning constants, speed budget, frozen 3.2.2 AI in the arena), how to build all four in one chat (commit locally each, one test build, push on "push") and a combined phone checklist. 9as unchanged except a `deals` parameter for the switch to weighted deals. Still 3.2.1.

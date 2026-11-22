@@ -641,8 +641,9 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] User answers 9at.5 (09:11): replace the 4k counters, always on for Normal and Hard, readout hidden test tool only
 - [x] User approves 9as + 9at (09:19: full plans, Haiku builds all four in one new chat)
 - [x] Build guide written (`CODE.md` 9at.2 to 9at.6)
+- [ ] 3.2.3: record games with people for AI tuning (`CODE.md` 9au), built before 3.3.0
 - [ ] 3.3.0: play history, hints, weighted deals, Hard uses them, hidden readout (9at.2)
 - [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
 - [ ] 3.5.0: grudges and human timing (9at.4)
-- [ ] One test build for all four, combined checklist 9at.6, push on "push"
-
+- [ ] One test build for all five, combined checklist 9at.6 + 9au.6, push on "push"
+- [ ] User shares recordings (aim 30 to 50 games); Opus studies them and retunes 9at
