@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-23 (Opus, 07:33 to 07:45) — bug: AI recordings share failed and 20 games were deleted; plan 9ax (3.3.1, docs only)
+
+- User (3.3.0, Android): Share recordings opened no share menu; the recordings were then deleted. Cause: Chrome will not share `.json` files (not on its allowed list), the fallback showed no share menu, and the code asked "Delete the shared recordings?" even though nothing was shared; Delete cleared the store at once. The 20 games cannot be recovered.
+- Plan `CODE.md` 9ax approved: share as `.txt`, files built on the first tap, "shared" only when the share menu really opened, no delete question after sharing, Save to phone (download), Delete keeps games 14 days with Restore, tests with Chrome's real file rule. Version 3.3.1, built before 3.4.0.
+
 ## 2026-11-22 (Haiku, 16:30 to 20:35) — 3.3.0 built locally on wip-3.3 (not pushed): readout, fair play, arena, ffstop_check
 
 **Built (`CODE.md` 9aw.3 steps 1 to 6; version 3.3.0 in `package.json`):**
