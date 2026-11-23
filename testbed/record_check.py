@@ -6,8 +6,10 @@ Covers, in the built app (dist/index.html), on a phone-sized page:
 - Past games shows the "AI recordings" row, empty at first;
 - a single-player game against computers is NOT recorded (the row stays empty), even with the switch on;
 - a one-phone game with two people (the bot plays it to the end): the setup screen shows the
-  "Recorded (anonymous)" chip; Past games shows 1 game; Share gives a JSON file that
-  `npm run recordings` checks OK (replay included); Delete (two taps) empties the row;
+  "Recorded (anonymous)" chip; Past games shows 1 game; Share (with Chromium's file rule: .json
+  refused, .txt allowed) hands one .txt file that `npm run recordings` checks OK (replay included);
+  a refused share shows its note and changes nothing; Save to phone downloads a .txt the checker
+  reads; Delete (two taps) moves the game to the 14-day bin and Restore brings it back (9ax, 3.3.1);
 - with the switch off, the chip is gone and a second two-person game is not recorded.
 
 Not covered here: computer seats in a pass-and-play game (the one-phone setup cannot add computer
@@ -33,14 +35,31 @@ TICK_MS = 1000
 ONE_ROUND = {'players': 2, 'rounds': 1, 'manualDeal': False, 'swap': True, 'reshuffle': False,
              'ultimate': False, 'voteYes': True, 'forfeitChance': 0.2, 'anyForfeitChance': 0.01, 'jokers': True}
 # Captures the share sheet's file so the checker can read it (the browser's share sheet is not used).
+# canShare follows Chromium's file rule on Android (CODE.md 9ax.4): only allowlisted extensions, so .json is refused.
+# window.__reject = true makes the share fail with NotAllowedError (9ax.4, the "no menu" case).
 SHARE_STUB = """
   window.__shared = null;
-  Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
+  window.__reject = false;
+  Object.defineProperty(navigator, 'canShare', { configurable: true, value: (d) =>
+    !!d && Array.isArray(d.files) && d.files.length > 0 &&
+    d.files.every((f) => /\\.(txt|csv|pdf|png|jpg)$/i.test(f.name)) });
   Object.defineProperty(navigator, 'share', { configurable: true, value: async (data) => {
+    if (window.__reject) throw new DOMException('not allowed', 'NotAllowedError');
     window.__shared = await data.files[0].text();
     window.__sharedName = data.files[0].name;
   } });
 """
+
+
+def check_text(text, name, label):
+    """Writes the text to a .txt file and runs `npm run recordings` on it (9ax.4). Returns the checker's last line."""
+    with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:
+        f.write(text)
+        path = f.name
+    out = subprocess.run(['npm', 'run', '-s', 'recordings', '--', path], cwd=ROOT, capture_output=True, text=True)
+    last = out.stdout.strip().splitlines()[-1:] or ['']
+    check(out.returncode == 0 and 'All games OK' in out.stdout, f'{label} passes the checker ({last[0]})')
+    return out.returncode == 0 and 'All games OK' in out.stdout
 
 
 def open_sound(page):
@@ -138,23 +157,45 @@ def pass_and_play(browser):
     page.get_by_role('heading', name='AI recordings').wait_for()
     check(page.get_by_text('1 game recorded').count() == 1, 'Past games: 1 game recorded after the two-person game')
 
+    # 9ax.4 "android share": the share hands over one .txt file; the row keeps its games.
     page.get_by_role('button', name='Share recordings').click()
     page.get_by_role('button', name='Tap again to share').click()
     page.wait_for_timeout(800)
     text = page.evaluate('window.__shared')
-    check(bool(text), 'share makes a JSON file')
+    name = page.evaluate('window.__sharedName')
+    check(bool(text) and str(name).endswith('.txt'), f'share hands one .txt file to the share menu ({name})')
     if text:
-        with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False) as f:
-            f.write(text)
-            path = f.name
-        out = subprocess.run(['npm', 'run', '-s', 'recordings', '--', path], cwd=ROOT, capture_output=True, text=True)
-        last = out.stdout.strip().splitlines()[-1:] or ['']
-        check(out.returncode == 0 and 'All games OK' in out.stdout, f'the shared file passes the checker ({last[0]})')
-        check(page.get_by_text('Last shared:').count() == 1, 'Last shared line shows after sharing')
+        check_text(text, name, 'the shared file')
+    check(page.get_by_text('Shared 1 game. They are still on this phone.').count() == 1, 'after a share: "Shared 1 game" note, the games stay')
+    check(page.get_by_text('1 game recorded').count() == 1, 'after a share: the row still shows 1 game')
+    check(page.get_by_text('Last saved or shared:').count() == 1, 'Last saved or shared line shows after sharing')
+
+    # 9ax.4: the share is refused (NotAllowedError): a note says so, nothing else changes.
+    page.evaluate('window.__reject = true')
+    page.get_by_role('button', name='Share recordings').click()
+    page.get_by_role('button', name='Tap again to share').click()
+    page.wait_for_timeout(600)
+    page.evaluate('window.__reject = false')
+    check(page.get_by_text('would not open the share menu').count() == 1, 'a refused share shows the "Use Save to phone" note')
+    check(page.get_by_text('1 game recorded').count() == 1, 'a refused share keeps the 1 game')
+
+    # 9ax.4: Save to phone downloads a .txt the checker reads.
+    with page.expect_download() as dl:
+        page.get_by_role('button', name='Save to phone').click()
+    download = dl.value
+    check(download.suggested_filename.endswith('.txt'), f'Save to phone downloads a .txt ({download.suggested_filename})')
+    check_text(open(download.path(), encoding='utf-8').read(), download.suggested_filename, 'the saved file')
+    check(page.get_by_text('Saved to Downloads:').count() == 1, 'Save to phone shows the "Saved to Downloads" note')
+
+    # 9ax.3: Delete (two taps) moves the game to the bin, Restore brings it back.
     page.get_by_role('button', name='Delete recordings').click()
     page.get_by_role('button', name='Tap again to delete').click()
     page.wait_for_timeout(400)
-    check(page.get_by_text('No games recorded yet').count() == 1, 'Delete (two taps) empties the AI recordings row')
+    check(page.get_by_text('No games on this phone').count() == 1, 'Delete (two taps) hides the game from the count')
+    check(page.get_by_text('1 deleted game kept until').count() == 1, 'the bin line shows the date it is kept until')
+    page.get_by_role('button', name='Restore').click()
+    page.wait_for_timeout(400)
+    check(page.get_by_text('1 game recorded').count() == 1, 'Restore brings the game back (1 game recorded)')
 
     # Switch off (from home): no chip on the setup screen, and the next two-person game is not recorded.
     page.get_by_role('button', name='‹ Back').first.click()
@@ -165,7 +206,8 @@ def pass_and_play(browser):
     check(finished, 'the second two-person game is played to the end')
     page.get_by_role('button', name='Past games').first.click()
     page.get_by_role('heading', name='AI recordings').wait_for()
-    check(page.get_by_text('No games recorded yet').count() == 1, 'with the switch off, the game is not recorded')
+    # The first game was restored above, so the row keeps 1 game; the switch-off game must not add a second.
+    check(page.get_by_text('1 game recorded').count() == 1, 'with the switch off, the game is not recorded (still 1 game)')
     check(not page.errors, f'no page errors in the pass-and-play part ({page.errors[:2]})')
     ctx.close()
 

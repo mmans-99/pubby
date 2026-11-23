@@ -2,6 +2,14 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-23 (Haiku, 08:08 to 18:10) — 3.3.1 built on main and pushed: AI recordings share as .txt, Save to phone, 14-day bin
+
+- Built `CODE.md` 9ax, approved 07:36 (Opus). Version **3.3.1**. Files: `src/ui/recordshare.ts` (new), `src/ui/recordings.ts`, `src/ui/recordstore.ts`, `src/ui/store.ts` and `src/ui/app.ts` (`recordAsk` removed), `tests/ui/recordshare.test.ts` (new, 20 tests), `testbed/record_check.py`, `testbed/recordings_check.ts`, `PROJECT.md` (recording section), `TODO.md`, `CODE.md`.
+- **Numbers:** `npm run check` clean. `npm test` 721 of 721. `npm run build` OK. `testbed/record_check.py` 26 of 26. `testbed/online_check.py --only i` 9 of 9. `testbed/run_checks.py --since origin/main` 15 of 18.
+- **Batch failures, not from this change:** `lasttrick_check` (20 of 21), `netgame_check` (96 of 97), `react_check` (timeout on `.react-inline`). The unmodified 8c83ae0 build fails the same checks at the same points, so they predate 3.3.1 and need their own fix.
+- Pushed to `main` on the user's "push". Not done: the 9ax.6 phone checklist (the user does it on Android first); 3.4.0 (9at.3) not started.
+- `package-lock.json` was created by `npm install` in the workspace. It is not part of the commit.
+
 ## 2026-11-23 (Opus, 07:33 to 07:45) — bug: AI recordings share failed and 20 games were deleted; plan 9ax (3.3.1, docs only)
 
 - User (3.3.0, Android): Share recordings opened no share menu; the recordings were then deleted. Cause: Chrome will not share `.json` files (not on its allowed list), the fallback showed no share menu, and the code asked "Delete the shared recordings?" even though nothing was shared; Delete cleared the store at once. The 20 games cannot be recovered.

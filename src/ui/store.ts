@@ -142,8 +142,6 @@ export interface State {
   openRecord: string | null;
   /** CSV shown as text when the share sheet can't take a file. */
   csvSheet: CsvSheet | null;
-  /** 3.2.3 (9au.3): games just shared from AI recordings; asks whether to delete them from this phone. */
-  recordAsk: number | null;
   /** "Exit Pubby?" question after a back gesture on the main menu. */
   exitAsk: boolean;
 }

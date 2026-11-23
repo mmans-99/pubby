@@ -1,19 +1,22 @@
 /**
- * AI-tuning recordings on screen (CODE.md 9au.3, 3.2.3): the Settings switch, the Past games
- * "AI recordings" row, and sharing as JSON files.
+ * AI-tuning recordings on screen (CODE.md 9au.3, 3.2.3; share as .txt, Save to phone, the 14-day
+ * bin and Restore are 9ax, 3.3.1): the Settings switch and the Past games "AI recordings" row.
  */
-import { shareParts, type Recording } from '../session/recording.ts';
 import { h } from './dom.ts';
 import { icon } from './icons.ts';
+import { recordingFiles, shareFiles, todayDay, type ShareOutcome } from './recordshare.ts';
 import {
-  allRecordings, deleteRecordings, lastShared, protectedAnswer, recordingSummary, recordingSwitchOn,
-  askProtection, setLastShared, setRecordingSwitch, type RecordingSummary,
+  allRecordings, binRecordings, lastShared, protectedAnswer, recordingSummary, recordingSwitchOn,
+  askProtection, restoreRecordings, setLastShared, setRecordingSwitch, BIN_DAYS, type RecordingSummary,
 } from './recordstore.ts';
 import { getState, update } from './store.ts';
-import { shareCsv } from './history.ts';
 
 let summary: RecordingSummary | null = null;
 let loading = false;
+/** One line under the row: what the last share, save, delete or restore did. */
+let note: string | null = null;
+/** The files for a share, built on the first tap and shared on the second (9ax.1). */
+let ready: { files: File[]; count: number } | null = null;
 
 // A game was saved elsewhere: the count shown here is out of date.
 if (typeof window !== 'undefined') window.addEventListener('pubby-recordings-changed', () => forgetSummary());
@@ -29,7 +32,7 @@ function refresh(): void {
   });
 }
 
-/** Call after anything that changes the stored games (a new game, a delete). */
+/** Call after anything that changes the stored games (a new game, a delete, a restore). */
 export function forgetSummary(): void {
   summary = null;
   refresh();
@@ -74,81 +77,134 @@ export function recordingSwitch(): HTMLElement {
   );
 }
 
-/** Past games: the "AI recordings" row with its share and delete buttons. */
+/** Past games: the "AI recordings" row with share, save and delete (9ax). */
 export function recordingsRow(): HTMLElement {
   if (summary === null) refresh();
   const st = getState();
   const shared = lastShared();
   const delArmed = st.armed === 'recdel';
   const shareArmed = st.armed === 'recshare';
+  // A share armed and then cancelled (another button, or the screen closed) drops its files (9ax.1).
+  if (!shareArmed) ready = null;
+  const s = summary;
+  const live = s?.count ?? 0;
+  const binned = s?.binned ?? 0;
   return h('section', { class: 'card record-row' },
     h('h2', null, 'AI recordings'),
     h('p', { class: 'muted' },
-      summary === null
+      s === null
         ? 'Counting…'
-        : summary.count === 0
-          ? 'No games recorded yet. Turn on “Record games for AI tuning” in Sound.'
-          : `${summary.count} ${summary.count === 1 ? 'game' : 'games'} recorded (${mb(summary.bytes)})`),
-    summary && summary.count > 0
+        : live === 0
+          ? (binned > 0
+            ? 'No games on this phone. Restore the deleted ones below.'
+            : 'No games recorded yet. Turn on “Record games for AI tuning” in Sound.')
+          : `${live} ${live === 1 ? 'game' : 'games'} recorded (${mb(s.bytes)})`),
+    s && live > 0
       ? h('div', { class: 'action-row' },
         h('button', {
           class: shareArmed ? 'danger' : '',
-          onclick: () => {
-            if (!shareArmed) { update({ armed: 'recshare' }); return; }
-            update({ armed: null });
-            void shareRecordings();
-          },
+          onclick: onShareTap,
         }, icon('share'), shareArmed ? ' Tap again to share' : ' Share recordings'),
+        h('button', { class: 'secondary', onclick: () => void saveToPhone() }, 'Save to phone'),
         h('button', {
           class: delArmed ? 'danger' : 'secondary',
-          onclick: () => {
-            if (!delArmed) { update({ armed: 'recdel' }); return; }
-            update({ armed: null });
-            void deleteRecordings().then(() => { forgetSummary(); update({ recordAsk: null }); });
-          },
+          onclick: onDeleteTap,
         }, delArmed ? 'Tap again to delete' : 'Delete recordings'),
       )
       : null,
-    shared
-      ? h('p', { class: 'muted small' }, `Last shared: ${day(shared.at)} (${shared.count} ${shared.count === 1 ? 'game' : 'games'})`)
-      : null,
-    st.recordAsk !== null
-      ? h('div', { class: 'record-ask' },
-        h('p', null, 'Delete the shared recordings from this phone?'),
-        h('div', { class: 'action-row' },
-          h('button', { class: 'secondary', onclick: () => update({ recordAsk: null }) }, 'Keep'),
-          h('button', { class: 'danger', onclick: () => void deleteRecordings().then(() => { forgetSummary(); update({ recordAsk: null }); }) }, 'Delete'),
-        ),
+    delArmed ? h('p', { class: 'muted small' }, `Tap again to delete. You can restore them for ${BIN_DAYS} days.`) : null,
+    s && binned > 0 && s.keepUntil
+      ? h('div', { class: 'record-bin' },
+        h('p', { class: 'muted small' }, `${binned} deleted ${binned === 1 ? 'game' : 'games'} kept until ${day(s.keepUntil)}`),
+        h('button', { class: 'secondary', onclick: () => void onRestoreTap() }, 'Restore'),
       )
+      : null,
+    note ? h('p', { class: 'muted small' }, note) : null,
+    shared
+      ? h('p', { class: 'muted small' }, `Last saved or shared: ${day(shared.at)} (${shared.count} ${shared.count === 1 ? 'game' : 'games'})`)
       : null,
   );
 }
 
-/**
- * Shares every stored game as pubby-recordings-<date>.json (9au.3). Over 10 MB it is split into
- * parts, each under the limit, shared together. Then asks whether to delete them here.
- */
-export async function shareRecordings(): Promise<void> {
+/** Reads the live games and makes their .txt files, with the count (9ax.1). Null when there are none. */
+async function prepareFiles(): Promise<{ files: File[]; count: number } | null> {
   const rows = await allRecordings();
-  if (rows.length === 0) return;
-  const games: Recording[] = rows.map((r) => r.rec);
-  const day10 = new Date().toISOString().slice(0, 10);
-  const texts = shareParts(games);
-  const names = texts.length === 1 ? [`pubby-recordings-${day10}.json`] : texts.map((_, i) => `pubby-recordings-${day10}-part${i + 1}.json`);
-  const files = texts.map((t, i) => new File([t], names[i] ?? `pubby-recordings-${day10}.json`, { type: 'application/json' }));
-  try {
-    if (typeof navigator.canShare === 'function' && navigator.canShare({ files })) {
-      await navigator.share({ files, title: 'Pubby AI recordings' });
-    } else {
-      // No file sharing here: show each part as text, one after another.
-      for (let i = 0; i < texts.length; i += 1) {
-        await shareCsv({ title: 'Pubby AI recordings', filename: names[i] ?? '', csv: texts[i] ?? '' }, 'application/json');
-      }
-    }
-  } catch (e) {
-    // The player closed the share sheet: nothing was shared.
-    if (e instanceof DOMException && e.name === 'AbortError') return;
+  if (rows.length === 0) return null;
+  return { files: recordingFiles(rows.map((r) => r.rec), todayDay()), count: rows.length };
+}
+
+/**
+ * Share: the first tap builds the files and arms the button; the second tap shares them at once.
+ * Nothing is deleted by sharing (9ax.1).
+ */
+function onShareTap(): void {
+  if (getState().armed === 'recshare' && ready) {
+    const { files, count } = ready;
+    ready = null;
+    update({ armed: null });
+    // No await before the share call: it must stay inside the player's tap (9ax.1).
+    void shareFiles(files, {
+      canShare: (data) => navigator.canShare(data),
+      share: (data) => navigator.share(data),
+    }).then((outcome) => finishShare(outcome, count));
+    return;
   }
-  setLastShared(rows.length);
-  update({ recordAsk: rows.length });
+  void prepareFiles().then((p) => {
+    if (p === null) { note = 'No games to share.'; update({}); return; }
+    ready = p;
+    update({ armed: 'recshare' });
+  });
+}
+
+function finishShare(outcome: ShareOutcome, count: number): void {
+  if (outcome === 'shared') {
+    setLastShared(count);
+    note = `Shared ${count} ${count === 1 ? 'game' : 'games'}. They are still on this phone.`;
+  } else if (outcome === 'failed') {
+    note = 'This phone would not open the share menu. Use Save to phone instead.';
+  }
+  // 'cancelled': nothing changes, no note.
+  update({});
+}
+
+/** Save to phone: downloads the same .txt file(s) into Downloads (9ax.2). */
+async function saveToPhone(): Promise<void> {
+  const p = await prepareFiles();
+  if (p === null) { note = 'No games to save.'; update({}); return; }
+  for (let i = 0; i < p.files.length; i += 1) {
+    const file = p.files[i];
+    if (file) downloadFile(file);
+    // A short gap between parts, so the browser does not block the second download.
+    if (i < p.files.length - 1) await new Promise((r) => setTimeout(r, 400));
+  }
+  setLastShared(p.count);
+  const names = p.files.map((f) => f.name).join(', ');
+  note = `Saved to Downloads: ${names}. In a Claude chat, tap + then Files to attach it.`;
+  update({});
+}
+
+function downloadFile(file: File): void {
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Delete: two taps. The games go to the bin for 14 days (9ax.3). */
+async function onDeleteTap(): Promise<void> {
+  if (getState().armed !== 'recdel') { update({ armed: 'recdel' }); return; }
+  update({ armed: null });
+  const n = await binRecordings();
+  note = n > 0 ? `Deleted ${n} ${n === 1 ? 'game' : 'games'}. You can restore them for ${BIN_DAYS} days.` : null;
+  forgetSummary();
+}
+
+async function onRestoreTap(): Promise<void> {
+  const n = await restoreRecordings();
+  note = n > 0 ? `Restored ${n} ${n === 1 ? 'game' : 'games'}.` : null;
+  forgetSummary();
 }

@@ -1066,6 +1066,8 @@ Answer these in any order. Each one unblocks part of the build.
 - Names are replaced by P1, P2 …; typed messages are dropped; no voice.
 - Written to the phone only when the game ends or is left, so nobody can look at other hands mid-game. Computer players never use recordings during play.
 - The lobby shows "Recorded (anonymous)" to everyone when the host records, and on the host's own lobby and the pass-and-play setup screen too (3.2.4).
-- Past games → AI recordings: share one plain `.json` file (to give to Opus for tuning) or delete them. Keeps the newest 200 games.
+- Past games → AI recordings (3.3.1, `CODE.md` 9ax): **Share recordings** (two taps) hands one plain `.txt` file to the share menu (the content is the same JSON, to give to Opus for tuning). "Shared" is only shown when the share menu really opened and an app was picked; if the phone won't open the menu, the note says to use **Save to phone** instead. Nothing is deleted by sharing.
+- **Save to phone** downloads the same `.txt` file(s) into Downloads (split into parts when large). In a Claude chat, tap + then Files to attach it.
+- **Delete recordings** (two taps) moves the games to a bin for 14 days, with a date shown and a **Restore** button. After 14 days in the bin they are removed for real. Keeps the newest 200 games.
 - Kept across app updates and across days (user 2026-11-22 09:29); the app asks the browser to protect its storage. Clearing the site data or uninstalling the app deletes them, so share every 10 games or so as a backup.
 

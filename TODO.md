@@ -648,7 +648,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] 3.2.4: smaller recordings with a replay check, pass-and-play chip, recording browser checks (`CODE.md` 9av.B, 9av.C). Size target 100 KB missed (186 KB measured; Opus decides a format change); the replay is in; DEVLOG 3.2.4
 - [x] 3.3.0 built locally on `wip-3.3` (not pushed): play history, hints, weighted deals, Hard uses them, hidden readout behind `?learnlog=1` (9at.2, 9av.A, 9aw.3 steps 1 to 6). **Arena bar vs old Hard FAILED** (see DEVLOG); waiting for the user's test and "push"
 - [x] Recording size decided: 100 KB target dropped, ~190 KB accepted, ceiling 209,700 bytes (`CODE.md` 9aw.1)
-- [ ] 3.3.1: fix sharing AI recordings on Android (`.txt`, share only counts when it opens), Save to phone, Delete keeps a 14-day Restore (`CODE.md` 9ax). Build BEFORE 3.4.0. User lost 20 games to this bug on 3.3.0
+- [x] 3.3.1: fix sharing AI recordings on Android (`.txt`, share only counts when it opens), Save to phone, Delete keeps a 14-day Restore (`CODE.md` 9ax). Built and pushed to `main` on the user's "push"; phone test on GitHub Pages still to do (9ax.6). User lost 20 games to this bug on 3.3.0
 - [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
 - [ ] 3.5.0: grudges and human timing (9at.4)
 - [ ] One test build for all five, combined checklist 9at.6 + 9au.6, push on "push"

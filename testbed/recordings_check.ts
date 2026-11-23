@@ -1,5 +1,6 @@
 /**
- * Checks a shared AI-recordings file (CODE.md 9au.4 and 9av.B, 3.2.4). Usage: npm run recordings -- <file.json>
+ * Checks a shared AI-recordings file (CODE.md 9au.4 and 9av.B, 3.2.4). Usage: npm run recordings -- <file.txt or file.json>
+ * The 3.3.1 share and save files are .txt (CODE.md 9ax.1); the content is the same JSON either way.
  *
  * What it checks, per game:
  *  - the format and fields are as 9au.2 describes, and every seat is labelled P1..Pn (no ids or names);
@@ -19,7 +20,7 @@ interface Shared { format: number; games: Recording[] }
 
 const path = process.argv[2];
 if (!path) {
-  console.error('Usage: npm run recordings -- <file.json>');
+  console.error('Usage: npm run recordings -- <file.txt or file.json>');
   process.exit(2);
 }
 

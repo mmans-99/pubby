@@ -75,7 +75,6 @@ export function startApp(target: HTMLElement): void {
     openProfile: null,
     openRecord: null,
     csvSheet: null,
-    recordAsk: null,
     exitAsk: false,
   };
   // Opened from a host's QR code (iPhone Camera app): go straight to joining.
