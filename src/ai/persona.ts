@@ -50,8 +50,32 @@ const THINK_MS: Record<ThinkKind, [number, number]> = {
 
 const SPEED_FACTOR: Record<Speed, number> = { relaxed: 1.5, normal: 1, fast: 0.5 };
 
-/** A thinking time in milliseconds, for the kind of decision and the speed setting. */
-export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng): number {
-  const [lo, hi] = THINK_MS[kind];
-  return Math.round((lo + rng() * (hi - lo)) * SPEED_FACTOR[speed]);
+/** A thinking time in milliseconds, for the kind of decision and the speed setting (Easy, taps: unchanged). */
+export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng): number;
+/**
+ * 3.5.0 (CODE.md 9at.4 step 2): with `effort` (0 to 1: how much there was to weigh) the time follows a human's:
+ * forced 300 to 700 ms; otherwise 500 + effort × 1800 + up to 500 ms; stakes (my last card, the final two,
+ * an ask, a pick-up choice) add 600 ms, and a hard stake with effort over 0.7 sometimes gives a long "hmm" of
+ * 3 to 4 s. Capped at 4 s after the speed setting.
+ */
+export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort: number, stakes: boolean): number;
+export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort?: number, stakes?: boolean): number {
+  if (effort === undefined) {
+    const [lo, hi] = THINK_MS[kind];
+    return Math.round((lo + rng() * (hi - lo)) * SPEED_FACTOR[speed]);
+  }
+  let ms: number;
+  if (kind === 'forced') {
+    ms = 300 + rng() * 400;
+  } else {
+    ms = 500 + effort * 1800 + rng() * 500;
+    if (stakes) {
+      ms += 600;
+      if (effort > 0.7 && rng() < 0.25) ms = Math.max(ms, 3000 + rng() * 1000);
+    }
+  }
+  return Math.min(TIMING_CAP_MS, Math.round(ms * SPEED_FACTOR[speed]));
 }
+
+/** 3.5.0: the longest a computer player is shown thinking (after the speed setting). */
+export const TIMING_CAP_MS = 4000;

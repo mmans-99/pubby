@@ -6,6 +6,7 @@
  */
 import { trustFrom } from '../ai/trust.ts';
 import { situationOf } from '../ai/situation.ts';
+import { grudgesFrom } from '../ai/grudge.ts';
 import { beliefLines } from '../ai/readout.ts';
 import { seenBy } from '../ai/seen.ts';
 import { seededRng } from '../rules/rng.ts';
@@ -51,7 +52,13 @@ export function thinkSections(g: SavedGame): ThinkSection[] {
     const situationLine = sit.round === 'most' || sit.game === 'leading' ? 'Playing safer: most cards or well ahead'
       : sit.round === 'fewest' || sit.game === 'worst' ? 'Taking risks: nearly out or near the bottom'
         : 'Playing as usual';
-    out.push({ thinker: nameOf(id), lines: [situationLine, ...trustLines, ...beliefLines(m, seen, seededRng(1), nameOf)] });
+    // 3.5.0 (9at.4 step 3): grudges, highest first; the rival is the top one once it reaches the bar.
+    const grudges = grudgesFrom(s.log.map((entry) => entry.event), id, s.order);
+    const grudgeLines = s.order
+      .filter((p) => p !== id && (grudges[p] ?? 0) > 0)
+      .sort((a, b) => (grudges[b] ?? 0) - (grudges[a] ?? 0))
+      .map((p) => `Grudge: ${nameOf(p)} (${(grudges[p] ?? 0).toFixed(1)})`);
+    out.push({ thinker: nameOf(id), lines: [situationLine, ...trustLines, ...grudgeLines, ...beliefLines(m, seen, seededRng(1), nameOf)] });
   }
   return out;
 }

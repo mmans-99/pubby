@@ -500,7 +500,7 @@ How much of this it remembers depends on its level (Easy forgets a lot, Hard rem
 - **Reaction Tap:** a human-like reaction time (about 0.2 to 0.45 seconds, sometimes slower, now and then a false start). It never sees your time first.
 
 ### Feeling like real people
-- **Thinking time:** each computer player waits before playing, about 0.6 to 2.5 seconds: quick when there's only one card it can play, longer for hard choices. A speed setting (Relaxed / Normal / Fast) scales it.
+- **Thinking time (Easy; Normal and Hard see item 9 of section 12ab):** each computer player waits before playing, about 0.6 to 2.5 seconds: quick when there's only one card it can play, longer for hard choices. A speed setting (Relaxed / Normal / Fast) scales it.
 - **Personalities:** each computer player gets one: *Careful* (plays safe, hoards jokers), *Reckless* (dumps high cards early, takes risks), *Counter* (plays the odds closely), *Wind-up* (sends the most reactions). Personality nudges choices; it never lets a player see cards.
 - **Reactions (on by default, user 2026-11-12):** computer players sometimes send 😂 and catch-phrases after a slap (more when they did the slapping, or when you got slapped), from their seat, like a network game. An off switch in setup.
 - **Names (user 2026-11-12):** each computer player gets a random name from a fixed list of names from many cultures (South Asian, Arabic, African, East Asian, European, Latin American and more, not just Western names), never the same as another player in the game. You can edit any computer player's name in setup. A small computer icon sits next to the name so it's never mistaken for a person.
@@ -974,7 +974,7 @@ No rule changes.
 
 ### 12ab. Pop-ups that never flash, hidden jokers, no Deal again in the Ultimate Round, smarter endgame computers (PLAN, user 2026-11-24 19:20 and 2026-11-25 11:00; build guide `CODE.md` 9ay; builds 3.3.2 and 3.6.0, with 3.4.0 and 3.5.0 between; APPROVED 2026-11-25 11:17)
 
-Status 2026-11-25: 3.3.2 built locally (pop-ups, hidden jokers, no Deal again or hidden swap in the Ultimate Round). Not pushed. Quick rules: one line under the Ultimate Round.
+Status 2026-11-25: 3.3.2 built locally (pop-ups, hidden jokers, no Deal again or hidden swap in the Ultimate Round). 3.5.0 built locally (item 5 refusals, and items 8 and 9 below, from `CODE.md` 9at.4 with 9ay.F). Not pushed. Quick rules: one line under the Ultimate Round (still to do with 3.6.0).
 
 1. **Pop-ups never flash or vanish** while cards are played or tricks end, on any phone, in any game mode. Every pop-up (take cards, Stats and its tabs, Watch, Last trick, target, voice, menu, rules, sound, pause, notes) stays exactly as it is until it is closed. New pop-ups follow the same rule (checked by a test).
 2. **Jokers held with the last normal card stay hidden.** The rule (section 7) is unchanged, but other players keep seeing those cards in the player's count and fan until it is settled whether the player goes out. Only the owner sees that the joker can't be played.
@@ -983,6 +983,8 @@ Status 2026-11-25: 3.3.2 built locally (pop-ups, hidden jokers, no Deal again or
 5. **Refusing take-cards asks:** Normal and Hard computers sometimes refuse a player they hold a grudge against, or one they can keep slapping, but only when refusing doesn't cost them a place.
 6. **Flushing out:** when the next player is known to hold a higher card of the suit and the player after them will slap, a computer plays just under that card, so the next player is forced over and slapped.
 7. **Take-cards asks** by computers come at less predictable times, and favour asking a player with one or two cards.
+8. **Grudges and a rival (3.5.0, `CODE.md` 9at.4).** A computer keeps score against each player: +1 when that player's slap made it pick up, +2 when that player refused its take-cards ask, +0.5 when that player took its cards while it had 2 or fewer. Each new round the scores fade to 70%. The rival is the player with the highest score, if it is at least 2. For a Normal or Hard computer, the rival changes only close choices: between leads that are about equally safe, it leads the suit the rival holds high in; and it talks to the rival. A rival line (for example "Payback, {name}!!") replaces the usual line when the rival is a person and the event involves them (my slap on them, they pick up, they lose the round, they refuse my ask), with chance 0.4 plus 0.1 per point of grudge, at most 0.8. A computer refusing the rival's ask says "Not a chance, {name}!!" or "Keep them, {name}". Easy has no grudges. *Not built:* a rival choice when slapping, because the slapped player is the one holding the highest card of the led suit (section 4.1), so my off-suit card cannot choose them.
+9. **Thinking time for Normal and Hard (3.5.0, `CODE.md` 9at.4).** Each move takes longer when there was more to weigh: 0.5 to 2.8 seconds, a little longer again when the move is a stake (my last card, the final two, a take-cards ask, my lead into a suit everyone else is known to be out of), and occasionally a 3 to 4 second pause on a hard stake. Easy and the reaction tap keep their times. The longest is 4 seconds before the speed setting is applied.
 
 ### 12ac. Two kinds of computer player: Classic and Like people (PLAN, user 2026-11-25 11:17; build guide `CODE.md` 9az; target 3.7.0, after 12ab)
 

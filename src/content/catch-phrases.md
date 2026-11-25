@@ -51,3 +51,10 @@ The "Everyone" list is the 😂 reactions sheet, on every phone, and the compute
 - Not a chance!!
 - Keep picking up!!
 - Nope, I'm having fun!!
+- That's for earlier, {name}!!
+- Payback, {name}!!
+- Remember me, {name}?
+- Still angry, {name}!!
+- Who's laughing now, {name}?
+- Not a chance, {name}!!
+- Keep them, {name}

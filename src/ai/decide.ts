@@ -25,7 +25,7 @@ import type { SessionAction } from '../session/types.ts';
 import {
   chooseCallVote,
   chooseKeep,
-  chooseCard,
+  chooseCardDetail,
   chooseDeal,
   chooseFinalTwo,
   chooseLeader,
@@ -40,6 +40,7 @@ import {
   chooseVote,
 } from './moves.ts';
 import type { TrustMap } from './trust.ts';
+import type { GrudgeMap } from './grudge.ts';
 import type { Memory } from './memory.ts';
 import type { Persona, ThinkKind } from './persona.ts';
 import type { AiSeen } from './seen.ts';
@@ -47,52 +48,63 @@ import type { AiSeen } from './seen.ts';
 export interface Decision {
   readonly actions: SessionAction[];
   readonly think: ThinkKind;
+  /** 3.5.0 (9at.4 step 2): how much there was to weigh, 0 to 1. Undefined keeps the old timing (taps). */
+  readonly effort?: number;
+  /** 3.5.0: a stake (my last card, the final two, an ask, a pick-up choice). */
+  readonly stakes?: boolean;
 }
 
 /**
  * `trust` is what this computer player thinks of each person's plays (trust.ts, 9at.3). Only the card
  * on my turn reads it; votes, swaps and the rest do not.
  */
-export function decide(seen: AiSeen, m: Memory, persona: Persona, rng: Rng, trust: TrustMap = {}): Decision | null {
+export function decide(
+  seen: AiSeen,
+  m: Memory,
+  persona: Persona,
+  rng: Rng,
+  trust: TrustMap = {},
+  grudges: GrudgeMap = {},
+): Decision | null {
   const v = seen.view;
   const s = seen.session;
   const me = seen.me;
   if (v.paused || v.phase === 'gameOver') return null;
 
-  const one = (action: SessionAction | null, think: ThinkKind): Decision | null =>
-    action ? { actions: [action], think } : null;
+  const one = (action: SessionAction | null, think: ThinkKind, effort?: number, stakes = false): Decision | null =>
+    action ? { actions: [action], think, effort, stakes } : null;
 
   // Votes come before anything else: nothing else moves while one is open.
   if (v.vote) {
     if (v.vote.awaitingHost || v.vote.myBallot !== null) return null;
-    return one(chooseVote(seen, persona, rng), 'easy');
+    return one(chooseVote(seen, persona, rng), 'easy', 0.2);
   }
 
   if (v.dealer === me && v.phase === 'dealing' && v.deal && v.deal.nextSeat === null) {
-    return { actions: chooseDeal(seen, rng), think: 'easy' };
+    return { actions: chooseDeal(seen, rng), think: 'easy', effort: 0.2, stakes: false };
   }
 
-  if (v.canSwap) return one(chooseSwap(seen, persona, rng), 'hard');
+  if (v.canSwap) return one(chooseSwap(seen, persona, rng), 'hard', 0.5);
   // 2.20: after the swap, nobody leads before every player has seen their hand.
-  if (v.cardCheck && !v.cardCheck.seen.includes(me)) return one(chooseSeenHand(seen), 'easy');
+  if (v.cardCheck && !v.cardCheck.seen.includes(me)) return one(chooseSeenHand(seen), 'easy', 0.2);
 
   if (v.reactionTap && v.reactionTap.players.includes(me) && !v.reactionTap.tapped.includes(me)) {
     return one(chooseTap(persona, rng, me), 'forced');
   }
 
   // 9ar.2 (L): the winner picks who deals, before the deal.
-  if (v.phase === 'chooseDealer' && v.chooser === me) return one(chooseDealer(seen, rng), 'hard');
-  if (v.chooser === me) return one(chooseLeader(seen, rng), 'hard');
+  if (v.phase === 'chooseDealer' && v.chooser === me) return one(chooseDealer(seen, rng), 'hard', 0.5);
+  if (v.chooser === me) return one(chooseLeader(seen, rng), 'hard', 0.5);
 
   if (v.phase === 'playing') {
-    const answer = chooseTakeAnswer(seen, m, persona, rng);
-    if (answer) return one(answer, 'easy');
+    const answer = chooseTakeAnswer(seen, m, persona, rng, trust, grudges);
+    if (answer) return one(answer, 'easy', 0.2);
     // 9an.3 (2.38): a person out of the round asked to watch my hand.
     const peekAnswer = choosePeekAnswer(seen, persona, rng);
-    if (peekAnswer) return one(peekAnswer, 'easy');
+    if (peekAnswer) return one(peekAnswer, 'easy', 0.2);
   }
 
-  if (v.pendingFinalTwo === me) return one(chooseFinalTwo(seen, persona, rng), 'hard');
+  if (v.pendingFinalTwo === me) return one(chooseFinalTwo(seen, persona, rng), 'hard', 0.6, true);
 
   if (v.turn === me) {
     // A take-cards request is waiting: the trick waits for it.
@@ -100,18 +112,19 @@ export function decide(seen: AiSeen, m: Memory, persona: Persona, rng: Rng, trus
     // 9an.2 (2.38): the player about to lead may ask instead of playing their first card.
     if (s.play && betweenTricks(s.play)) {
       const ask = chooseTakeAsk(seen, m, rng);
-      if (ask) return one(ask, 'hard');
+      if (ask) return one(ask, 'hard', 0.5, true);
     }
-    const card = chooseCard(seen, m, persona, rng, trust);
-    return one(card, v.legalCardIds.length === 1 ? 'forced' : 'hard');
+    const choice = chooseCardDetail(seen, m, persona, rng, trust, grudges);
+    if (choice.action === null) return null;
+    return one(choice.action, v.legalCardIds.length === 1 ? 'forced' : 'hard', choice.effort, choice.stakes);
   }
 
   if (v.phase === 'reshuffle') {
     // 9an.4 (2.38): a reshuffle call, or else keep the cards (so a network round never waits for a computer).
-    return one(chooseCallVote(seen, persona, rng) ?? chooseKeep(seen), 'easy');
+    return one(chooseCallVote(seen, persona, rng) ?? chooseKeep(seen), 'easy', 0.2);
   }
 
-  if (v.phase === 'results') return one(chooseReady(seen), 'easy');
+  if (v.phase === 'results') return one(chooseReady(seen), 'easy', 0.2);
 
   return null;
 }

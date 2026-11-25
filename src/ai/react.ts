@@ -103,3 +103,51 @@ export function reactionFor(
       return null;
   }
 }
+
+/**
+ * 3.5.0 (9at.4 step 1, 9ay.F item 4): the rival lines. `{name}` is filled on every phone with the rival's name
+ * (game.ts), so the reaction carries the rival's id as well (netplay.ts). Two groups:
+ *  - I refuse the rival's take-cards ask: "Not a chance, {name}!!", "Keep them, {name}" (9ay.F item 4);
+ *  - the rival is slapped by me, picks up, loses the round, or refuses my ask: the five 9at.4 lines.
+ * Used instead of the normal line with chance `0.4 + 0.1 × grudge` (max 0.8). Null means no rival line (use reactionFor).
+ */
+export const RIVAL_LINES: readonly string[] = [
+  "That's for earlier, {name}!!",
+  'Payback, {name}!!',
+  'Remember me, {name}?',
+  'Still angry, {name}!!',
+  "Who's laughing now, {name}?",
+];
+export const RIVAL_REFUSE_LINES: readonly string[] = ['Not a chance, {name}!!', 'Keep them, {name}'];
+
+export function rivalReactionFor(
+  e: SessionEvent,
+  me: PlayerId,
+  humanIds: readonly PlayerId[],
+  rng: Rng,
+  phrases: readonly string[],
+  rival: PlayerId | null,
+  grudge: number,
+): number | null {
+  if (rival === null || !humanIds.includes(rival)) return null;
+  let texts: readonly string[] | null = null;
+  if (e.type === 'takeAnswered' && e.target === me && e.requester === rival && !e.accepted) texts = RIVAL_REFUSE_LINES;
+  else if (
+    (e.type === 'slapped' && e.slapper === me && e.slapped === rival) ||
+    (e.type === 'wastePilePickedUp' && e.player === rival) ||
+    (e.type === 'roundEnded' && e.loser === rival) ||
+    (e.type === 'takeAnswered' && e.requester === me && e.target === rival && !e.accepted)
+  ) {
+    texts = RIVAL_LINES;
+  }
+  if (texts === null) return null;
+  if (rng() >= Math.min(0.8, 0.4 + 0.1 * grudge)) return null;
+  const text = texts[Math.floor(rng() * texts.length)] ?? texts[0];
+  if (text === undefined) return null;
+  return phraseIndex(phrases, text);
+}
+
+/** 3.5.0: fills a rival line's {name} with the rival's table name (game.ts shows it on every phone the same way). */
+export function fillRivalName(text: string, name: string): string {
+  return text.split('{name}').join(name);
+}

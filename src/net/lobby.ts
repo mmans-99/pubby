@@ -98,8 +98,8 @@ export type ToJoiner =
   | { t: 'ping' }
   | GameUpdate
   | GameRefused
-  /** Someone's reaction, for every other phone (2.4). */
-  | { t: 'react'; from: string; r: number }
+  /** Someone's reaction, for every other phone (2.4). 3.5.0: `about` is a rival line's player (fills {name}). */
+  | { t: 'react'; from: string; r: number; about?: string }
   /** 9ad.5 (2.34): someone's typed message, for every other phone. */
   | { t: 'say'; from: string; text: string }
   /** CODE.md 9u A5: the host's phone left the screen, and is back. */
@@ -191,7 +191,13 @@ export function readToJoiner(raw: unknown): ToJoiner | null {
     case 'ping': return { t: 'ping' };
     case 'game': return readGameUpdate(raw);
     case 'nope': return { t: 'nope', why: isStr(raw['why']) ? raw['why'] : 'Not allowed.' };
-    case 'react': return isStr(raw['from']) && Number.isInteger(raw['r']) ? { t: 'react', from: raw['from'], r: raw['r'] as number } : null;
+    case 'react': {
+      if (!isStr(raw['from']) || !Number.isInteger(raw['r'])) return null;
+      const about = isStr(raw['about']) ? raw['about'] : undefined;
+      return about === undefined
+        ? { t: 'react', from: raw['from'], r: raw['r'] as number }
+        : { t: 'react', from: raw['from'], r: raw['r'] as number, about };
+    }
     case 'say': { const text = cleanMessage(raw['text']); return isStr(raw['from']) && text ? { t: 'say', from: raw['from'], text } : null; }
     case 'hostAway': return { t: 'hostAway' };
     case 'hostBack': return { t: 'hostBack' };

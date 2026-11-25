@@ -100,6 +100,8 @@ interface Totals {
   byPersonality: Map<string, Acc>;
   bySeat: Map<number, Acc>;
   decisionMs: Map<string, number[]>;
+  /** 3.5.0: the think time the app would show (persona.ts thinkMs), by level, computer seats only. */
+  thinkMs: Map<string, number[]>;
   /** 9ap.8: applied take-card asks by level, and computer seat-rounds by level (for asks per round). */
   asks: Map<string, number>;
   seatRounds: Map<string, number>;
@@ -117,6 +119,7 @@ function emptyTotals(): Totals {
     byPersonality: new Map(),
     bySeat: new Map(),
     decisionMs: new Map(),
+    thinkMs: new Map(),
     asks: new Map(),
     seatRounds: new Map(),
     computerByLevel: new Map(),
@@ -152,6 +155,11 @@ function absorb(t: Totals, r: BotGameResult): void {
     list.push(d.ms);
     t.decisionMs.set(d.level, list);
   }
+  for (const d of r.thinkMs) {
+    const list = t.thinkMs.get(d.level) ?? [];
+    list.push(d.ms);
+    t.thinkMs.set(d.level, list);
+  }
 }
 
 function report(t: Totals, extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -159,6 +167,12 @@ function report(t: Totals, extra: Record<string, unknown> = {}): Record<string, 
   for (const [level, ms] of t.decisionMs) {
     const sorted = ms.slice().sort((a, b) => a - b);
     decision[level] = { calls: sorted.length, p50ms: percentile(sorted, 0.5), p95ms: percentile(sorted, 0.95) };
+  }
+  // 3.5.0 (9at.4 step 4): the think time the app would show, average and p95, by level (computer seats).
+  const think: Record<string, unknown> = {};
+  for (const [level, ms] of t.thinkMs) {
+    const sorted = ms.slice().sort((a, b) => a - b);
+    think[level] = { calls: sorted.length, avgMs: mean({ sum: sorted.reduce((a, b) => a + b, 0), n: sorted.length }), p95Ms: percentile(sorted, 0.95) };
   }
   return {
     games: t.games,
@@ -170,6 +184,7 @@ function report(t: Totals, extra: Record<string, unknown> = {}): Record<string, 
     averagePlaceComputerBotsByLevel: Object.fromEntries([...t.computerByLevel].map(([k, a]) => [k, mean(a)])),
     averagePlaceBySeat: Object.fromEntries([...t.bySeat].map(([k, a]) => [`seat${k + 1}`, mean(a)])),
     decisionTime: decision,
+    thinkTime: think,
     // 9ap.8: take-card asks per computer round, by level (asks applied / computer seat-rounds, all rounds incl. Ultimate asks).
     asksPerComputerRound: Object.fromEntries([...t.seatRounds].map(([k, rounds]) => [k, Math.round(((t.asks.get(k) ?? 0) / rounds) * 1000) / 1000])),
     ...extra,
@@ -189,6 +204,8 @@ function runGames(job: Job): BotGameResult[] {
         ...(job.setup?.people ? { people: job.setup.people } : {}),
         // 9as.3 (3.2.2): the frozen AI for old-normal / old-hard seats (testbed/ai_old, see its README).
         oldDecide: oldDecide,
+        // 3.5.0: --no-grudges sets PUBBY_NO_GRUDGES for this run and its child processes (the grudge bar).
+        noGrudges: process.env['PUBBY_NO_GRUDGES'] === '1',
       }),
     );
   }
@@ -239,6 +256,7 @@ async function main(): Promise<void> {
     return;
   }
   const args = parseArgs(argv);
+  if (argv.includes('--no-grudges')) process.env['PUBBY_NO_GRUDGES'] = '1';
   if (!args.bars) {
     const t = await runMany(args.games, args.players, args.levels, args.rounds, args.seed, args.workers, args.setup);
     const people = args.setup.people

@@ -1658,7 +1658,7 @@ function joinGotNow(raw: unknown): void {
   if (m.t === 'game') {
     joinGotGame(m);
   } else if (m.t === 'react') {
-    joinGotReact(m.from, m.r);
+    joinGotReact(m.from, m.r, m.about);
   } else if (m.t === 'vsig') {
     voiceSignal(m.from, m.d); // 9aq.9 (3.0.0)
   } else if (m.t === 'say') {

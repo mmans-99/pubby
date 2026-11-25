@@ -37,6 +37,7 @@ import { soundSettings } from '../audio/settings.ts';
 import { icon, type IconName } from './icons.ts';
 import { botsOnlyFor, botsTick, startFastForward, startSkip, stopFastForward } from './bots.ts';
 import { fastForwardOn, hostIsSkipping, instantSkipping, skipNote, skipping } from '../ai/fastforward.ts';
+import { fillRivalName } from '../ai/react.ts';
 import { anyoneBusy, isBusyPlayer, reportMyBusy } from '../net/busy.ts';
 import { isAwayPlayer } from '../net/away.ts';
 import { seatInitials } from './initials.ts';
@@ -2120,9 +2121,14 @@ export function hideMessageBar(): void {
   messageBar?.classList.remove('open');
 }
 
-/** -1 = the laugh, else a catch-phrase number (the same list on every phone). */
-function reactionText(r: number): string | null {
-  return r === -1 ? '😂' : (CATCH_PHRASES[r] ?? null);
+/**
+ * -1 = the laugh, else a catch-phrase number (the same list on every phone). 3.5.0: a rival line has {name}, filled
+ * with the rival's table name (`about`), the same on every phone.
+ */
+function reactionText(r: number, about?: string): string | null {
+  if (r === -1) return '😂';
+  const text = CATCH_PHRASES[r] ?? null;
+  return text !== null && about !== undefined ? fillRivalName(text, about) : text;
 }
 
 /** This phone's reaction: shown here where it was tapped, and sent to the other phones (network game). */
@@ -2137,10 +2143,11 @@ function react(r: number, e: MouseEvent): void {
  * Another phone's reaction: it rises from the sender's seat with their name.
  * Returns false if it isn't a known reaction (or isn't shown now).
  */
-export function showReaction(from: PlayerId, r: number): boolean {
-  const text = reactionText(r);
+export function showReaction(from: PlayerId, r: number, about?: PlayerId): boolean {
   const st = getState();
   const s = st.game?.session;
+  const aboutName = about === undefined ? undefined : s?.players.find((p) => p.id === about)?.sessionName;
+  const text = reactionText(r, aboutName);
   if (!text || !s || st.screen !== 'game' || s.phase === 'gameOver') return false;
   sfx('reaction');
   riseFromSeat(from, s, text, r === -1 ? 'float-react emoji' : 'float-react', 3200);

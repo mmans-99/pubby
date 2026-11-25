@@ -22,9 +22,10 @@
  */
 
 import { decide, type Decision } from '../ai/decide.ts';
-import { reactionFor } from '../ai/react.ts';
+import { reactionFor, rivalReactionFor } from '../ai/react.ts';
+import { grudgesFrom, rivalOf, type GrudgeMap } from '../ai/grudge.ts';
 import { rebuild, remember, type Memory } from '../ai/memory.ts';
-import { thinkMs, type Persona } from '../ai/persona.ts';
+import { thinkMs, type Level, type Persona } from '../ai/persona.ts';
 import { seenBy, type AiSeen } from '../ai/seen.ts';
 import { anyoneBusy } from '../net/busy.ts';
 import {
@@ -73,6 +74,8 @@ interface Driver {
   readonly lastReact: Map<PlayerId, number>;
   /** 3.4.0 (9at.3 step 2): each computer player's trust in the people, cached by the log length it was made at. */
   readonly trust: Map<PlayerId, { len: number; map: Record<PlayerId, number> }>;
+  /** 3.5.0 (9at.4 step 1): each computer player's grudges, cached by the log length it was made at. */
+  readonly grudges: Map<PlayerId, { len: number; map: GrudgeMap }>;
 }
 
 let driver: Driver | null = null;
@@ -170,6 +173,7 @@ function driverFor(g: SavedGame): Driver {
     last: null,
     lastReact: new Map(),
     trust: new Map(),
+    grudges: new Map(),
   };
   return driver;
 }
@@ -186,6 +190,18 @@ function trustOf(d: Driver, s: Session, id: PlayerId, seen: AiSeen): Record<Play
   return map;
 }
 
+/**
+ * 3.5.0 (9at.4 step 1): the grudges computer player `id` holds against each player, replayed from the whole
+ * game log (grudge.ts), cached until the log grows like trustOf.
+ */
+function grudgesOf(d: Driver, s: Session, id: PlayerId): GrudgeMap {
+  const hit = d.grudges.get(id);
+  if (hit && hit.len === s.log.length) return hit.map;
+  const map = grudgesFrom(s.log.map((entry) => entry.event), id, s.order);
+  d.grudges.set(id, { len: s.log.length, map });
+  return map;
+}
+
 /** Shows reactions from the computer players for the events just learnt (CODE.md 9m.3 react.ts). */
 function reactTo(d: Driver, s: Session, events: readonly SessionEvent[], bots: readonly PlayerId[], seats: BotsInfo['seats']): void {
   const humans = s.players.filter((p) => !p.computer).map((p) => p.id);
@@ -197,15 +213,19 @@ function reactTo(d: Driver, s: Session, events: readonly SessionEvent[], bots: r
     for (const id of bots) {
       if (shown >= REACT_PER_EVENT) break;
       if (now - (d.lastReact.get(id) ?? 0) < REACT_GAP_MS) continue;
-      const r = reactionFor(e, id, humans, seats[id]!, rng, CATCH_PHRASES);
+      // 3.5.0 (9at.4 step 1): a rival line replaces the normal one, with chance 0.4 + 0.1 × grudge.
+      const rival = seats[id]!.level === 'easy' ? null : rivalOf(grudgesOf(d, s, id), s.order);
+      const rivalLine = rivalReactionFor(e, id, humans, rng, CATCH_PHRASES, rival, rival ? (grudgesOf(d, s, id)[rival] ?? 0) : 0);
+      const r = rivalLine ?? reactionFor(e, id, humans, seats[id]!, rng, CATCH_PHRASES);
       if (r === null) continue;
+      const about = rivalLine !== null ? rival ?? undefined : undefined;
       d.lastReact.set(id, now);
       shown += 1;
       const delay = fast ? Math.random() * 300 : 300 + Math.random() * 900;
       window.setTimeout(() => {
-        showReaction(id, r);
+        showReaction(id, r, about);
         // CODE.md 9u C4: in a network game the host's phone sends it to the other phones.
-        if (getState().game?.net?.role === 'host') hostSendReaction(id, r);
+        if (getState().game?.net?.role === 'host') hostSendReaction(id, r, about);
       }, delay);
     }
   }
@@ -216,7 +236,7 @@ function reactTo(d: Driver, s: Session, events: readonly SessionEvent[], bots: r
  * finds the first computer player with a move. Schedules nothing. Reactions
  * are shown only when `react` is true (9v.4: none while skipping).
  */
-function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; decision: Decision } | null {
+function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; decision: Decision; level: Level } | null {
   const s = g.session;
   const bots = s.order.filter((id) => isBot(s, id) && g.bots!.seats[id]);
 
@@ -239,13 +259,13 @@ function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; 
     const seat = g.bots!.seats[id]!;
     let decision: Decision | null;
     try {
-      decision = decide(seens.get(id)!, d.memory.get(id)!, seat, rng, trustOf(d, s, id, seens.get(id)!));
+      decision = decide(seens.get(id)!, d.memory.get(id)!, seat, rng, trustOf(d, s, id, seens.get(id)!), grudgesOf(d, s, id));
     } catch (err) {
       console.error('Computer player could not decide', id, err);
       d.skipAt.set(id, s.log.length);
       continue;
     }
-    if (decision) return { id, decision };
+    if (decision) return { id, decision, level: seat.level };
   }
   return null;
 }
@@ -280,11 +300,15 @@ export function botsTick(): void {
   }
   // While skipping, the skip loop plays the move itself (CODE.md 9v.4).
   if (skipping()) return;
-  schedule(d, found.id, found.decision, s.log.length, g.bots.speed);
+  schedule(d, found.id, found.decision, s.log.length, g.bots.speed, found.level);
 }
 
-function schedule(d: Driver, id: PlayerId, decision: Decision, logLen: number, speed: BotsInfo['speed']): void {
-  const timer = window.setTimeout(fire, fastForwardMs(thinkMs(decision.think, speed, rng), fastForwardOn()));
+function schedule(d: Driver, id: PlayerId, decision: Decision, logLen: number, speed: BotsInfo['speed'], level: Level): void {
+  // 3.5.0: Normal and Hard think like people (effort and stakes); Easy and the reaction tap keep their times.
+  const ms = level !== 'easy' && decision.effort !== undefined
+    ? thinkMs(decision.think, speed, rng, decision.effort, decision.stakes ?? false)
+    : thinkMs(decision.think, speed, rng);
+  const timer = window.setTimeout(fire, fastForwardMs(ms, fastForwardOn()));
   pending = { bot: id, logLen, actions: decision.actions, timer };
   d.last = id;
   setThinking(id);

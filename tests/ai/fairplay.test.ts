@@ -173,3 +173,42 @@ test('with reading on, the move and the readout text are the same whatever the h
   assert.equal(readoutChanged, 0, `${readoutChanged} readouts changed when hidden cards moved`);
   assert.ok(readoutLines > 0, 'the readout never showed a belief, so the check proves nothing');
 });
+
+// 3.5.0 (CODE.md 9at.4 step 4): grudges and the human timing. Grudges are worked out from public events only,
+// and the think time reads only the decision's effort and stakes, so hidden cards must change neither.
+test('with grudges, the move and its think time are the same whatever the hidden cards are (at least 500 positions)', async () => {
+  const { grudgesFrom, rivalOf } = await import('../../src/ai/grudge.ts');
+  const { thinkMs } = await import('../../src/ai/persona.ts');
+  let positions = 0;
+  let changed = 0;
+  let rivals = 0;
+  for (const n of [3, 5, 8]) {
+    for (let g = 0; g < 16; g++) {
+      playBotGame({
+        players: n,
+        levels: ['normal', 'hard', 'easy'],
+        rounds: 2,
+        seed: 9100 + n * 10 + g,
+        people: { count: 2, style: 'reckless' },
+        onDecision: ({ seen, memory, persona, session }) => {
+          const events = session.log.map((entry) => entry.event);
+          const grudges = grudgesFrom(events, seen.me, session.order);
+          const trust = trustFrom(events, seen.me, session.order, seen);
+          const seenAfter = scrambled(session, seen.me, 5151 + positions);
+          const seenFake = seenBy(seenAfter, seen.me, session.log.length - seen.events.length);
+          const trustFake = trustFrom(events, seen.me, session.order, seenFake);
+          const real = decide(seen, memory, persona, seededRng(77), trust, grudges);
+          const fake = decide(seenFake, memory, persona, seededRng(77), trustFake, grudges);
+          const thinkReal = real ? thinkMs(real.think, 'normal', seededRng(5), real.effort ?? 0, real.stakes ?? false) : null;
+          const thinkFake = fake ? thinkMs(fake.think, 'normal', seededRng(5), fake.effort ?? 0, fake.stakes ?? false) : null;
+          if (JSON.stringify(real) !== JSON.stringify(fake) || thinkReal !== thinkFake) changed++;
+          if (rivalOf(grudges, session.order) !== null) rivals++;
+          positions++;
+        },
+      });
+    }
+  }
+  assert.ok(positions >= 500, `only ${positions} positions checked`);
+  assert.equal(changed, 0, `${changed} of ${positions} decisions or think times changed when hidden cards moved`);
+  assert.ok(rivals > 0, 'no rival ever formed, so the check proves nothing about grudges');
+});

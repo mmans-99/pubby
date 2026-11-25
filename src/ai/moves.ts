@@ -12,13 +12,14 @@ import { betweenTricks, takeAllowed, type PlayState } from '../rules/play.ts';
 import type { Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
-import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pSlapAfterMe, pSlapAfterMeW, rankValue, yetToPlay } from './eval.ts';
+import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, rankValue, yetToPlay } from './eval.ts';
 import type { TrustMap } from './trust.ts';
 import { situationScale } from './situation.ts';
 import { unknownPool, type Memory } from './memory.ts';
 import { HARD_POOL, HARD_SAMPLES, imagine, scoreRound, searchScores, wastePileFrom } from './search.ts';
 import { sampleDeals } from './sample.ts';
 import { weightedDeals, weightedSample, type Weighted } from './read.ts';
+import { GRUDGE_TUNING, rivalOf, type GrudgeMap } from './grudge.ts';
 import type { AiSeen } from './seen.ts';
 
 function pickRandom<T>(items: readonly T[], rng: Rng): T | undefined {
@@ -60,11 +61,16 @@ function unknownOfSuit(m: Memory, seen: AiSeen, suit: Suit): number {
  */
 export const HARD_TUNING = { switchMargin: 0.3 };
 
-function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, rng: Rng, trust: TrustMap): string | undefined {
+function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, rng: Rng, trust: TrustMap, ctx: CardContext): string | undefined {
   const normal = ruleCard();
   const scores = searchScores(seen, m, rng, HARD_SAMPLES, trust);
   if (scores.length === 0) return normal;
   const best = scores.reduce((a, b) => (b.avg > a.avg ? b : a));
+  const second = scores.filter((x) => x.id !== best.id).reduce<number | null>((a, b) => (a === null || b.avg > a ? b.avg : a), null);
+  ctx.gap = second === null ? null : best.avg - second;
+  // 3.5.0 (9at.4 step 1): between close choices on a lead, lead the card whose suit the rival holds high.
+  const rivalPick = rivalLeadChoice(seen, m, rng, trust, ctx, scores.map((x) => ({ id: x.id, value: x.avg })), best.avg);
+  if (rivalPick !== undefined) return rivalPick;
   if (normal === undefined) return best.id;
   const mine = scores.find((x) => x.id === normal);
   if (!mine) return normal;
@@ -76,18 +82,64 @@ function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, r
   return best.id;
 }
 
+/**
+ * 3.5.0 (9at.4 step 1): on a lead, when the rival is known to hold the led-suit cards I could lead, choose
+ * among the close choices (within `closeMargin` of the best) the card whose suit the rival holds highest.
+ * Only Hard's and Normal's leads, only with a rival, and never a card that is a known slap risk (12r).
+ * Null when there is nothing close to choose between (the caller then keeps its own choice).
+ */
+function rivalLeadChoice(
+  seen: AiSeen,
+  m: Memory,
+  rng: Rng,
+  trust: TrustMap,
+  ctx: CardContext,
+  options: readonly { id: string; value: number }[],
+  best: number,
+): string | undefined {
+  if (seen.view.ledSuit !== null || ctx.rival === null) return undefined;
+  const close = options.filter((o) => o.value >= best - GRUDGE_TUNING.closeMargin);
+  if (close.length < 2) return undefined;
+  const weighted = ctx.deals ?? weightedSample(m, seen, NORMAL_SAMPLES, rng, trust);
+  let pick: { id: string; hurt: number } | undefined;
+  for (const o of close) {
+    const card = seen.view.myHand.find((c) => c.id === o.id);
+    if (!card || !isStandard(card) || leadsIntoKnownSlap(seen, m, o.id)) continue;
+    const hurt = pHigherW(weighted, ctx.rival, card.suit, GRUDGE_TUNING.highAbove);
+    if (!pick || hurt > pick.hurt + 1e-9) pick = { id: o.id, hurt };
+  }
+  // Nothing the rival holds high in: keep the search's own choice.
+  return pick && pick.hurt > 0 ? pick.id : undefined;
+}
+
 /** 12r: true if the card with this id is a standard card of a suit someone is known to be missing. */
 function leadsIntoKnownSlap(seen: AiSeen, m: Memory, cardId: string | undefined): boolean {
   const c = seen.view.myHand.find((x) => x.id === cardId);
   return c !== undefined && isStandard(c) && knownSlap(m, seen, c.suit);
 }
 
-/** 9at.3 (3.4.0): what the card rules read besides the bot's memory. */
+/**
+ * 9at.3 (3.4.0): what the card rules read besides the bot's memory. 3.5.0 adds the rival (grudge.ts, Normal and
+ * Hard only; null for Easy) and what the timing needs: the risk Normal judged and the gap Hard's search found.
+ */
 interface CardContext {
   /** Normal and Hard: the imagined deals with their weights (read.ts). Null for Easy. */
   readonly deals: Weighted | null;
   /** The situation multiplier on the risk weight (situation.ts; 1 for Easy). */
   readonly scale: number;
+  /** 3.5.0: the rival (grudge.ts), or null. Never set for Easy. */
+  readonly rival: PlayerId | null;
+  /** Set by the rule that decides: Normal's risk for the card it chose (for the timing effort). */
+  risk: number | null;
+  /** Set by Hard's search: the gap between its best and second-best card (for the timing effort). */
+  gap: number | null;
+}
+
+/** 3.5.0: a card decision with how much there was to weigh (effort, 0 to 1) and whether it is a stake. */
+export interface CardChoice {
+  readonly action: SessionAction | null;
+  readonly effort: number;
+  readonly stakes: boolean;
 }
 
 /** How many imagined deals Normal weighs for a card (9at.3 step 1: n = 40, used with their weights). */
@@ -109,18 +161,40 @@ export function chooseCard(
   persona: Persona,
   rng: Rng,
   trust: TrustMap = {},
+  grudges: GrudgeMap = {},
 ): SessionAction | null {
+  return chooseCardDetail(seen, m, persona, rng, trust, grudges).action;
+}
+
+/**
+ * 3.5.0: the card and how much there was to weigh (Normal: its risk; Hard: the search gap), plus the stakes
+ * (my last card, the final two, a lead into a suit someone is known to be out of). Easy's effort is not used
+ * (its times are unchanged). Fair: the effort reads only what the card rules read.
+ */
+export function chooseCardDetail(
+  seen: AiSeen,
+  m: Memory,
+  persona: Persona,
+  rng: Rng,
+  trust: TrustMap = {},
+  grudges: GrudgeMap = {},
+): CardChoice {
   const v = seen.view;
-  if (v.turn !== seen.me || v.pendingFinalTwo !== null) return null;
+  if (v.turn !== seen.me || v.pendingFinalTwo !== null) return { action: null, effort: 0, stakes: false };
   const legal = v.legalCardIds;
-  if (legal.length === 0) return null;
+  if (legal.length === 0) return { action: null, effort: 0, stakes: false };
   const legalSet = new Set(legal);
 
   // Normal and Hard read the table the same way for their rule card (Hard's search then replaces it, see hardCard).
   const normalDeals = persona.level === 'easy' ? null : weightedSample(m, seen, NORMAL_SAMPLES, rng, trust);
+  // 3.5.0: the rival only changes Normal and Hard; Easy never reads grudges.
+  const rival = persona.level === 'easy' ? null : rivalOf(grudges, seen.session.order);
   const ctx: CardContext = {
     deals: normalDeals,
     scale: persona.level === 'easy' ? 1 : situationScale(seen),
+    rival,
+    risk: null,
+    gap: null,
   };
   const ruleCard = (): string | undefined =>
     v.ledSuit === null
@@ -129,7 +203,7 @@ export function chooseCard(
 
   let cardId: string | undefined;
   if (persona.level === 'hard') {
-    cardId = hardCard(seen, m, ruleCard, rng, trust);
+    cardId = hardCard(seen, m, ruleCard, rng, trust, ctx);
   } else if (persona.level === 'easy' && rng() < 0.2) {
     cardId = pickRandom(legal, rng);
   } else {
@@ -137,7 +211,28 @@ export function chooseCard(
   }
   // Every choice above is a legal card; falling back to the first legal one keeps the game moving.
   const chosen = cardId !== undefined && legalSet.has(cardId) ? cardId : legal[0];
-  return chosen === undefined ? null : { type: 'playCard', by: seen.me, cardId: chosen };
+  const action: SessionAction | null = chosen === undefined ? null : { type: 'playCard', by: seen.me, cardId: chosen };
+  return { action, effort: cardEffort(persona, ctx), stakes: cardStakes(seen, m, v.ledSuit === null) };
+}
+
+/**
+ * 3.5.0 (9at.4 step 2): how much a card choice weighs, 0 to 1. Hard: 1 − min(1, gap / 0.3), so a clear best card is quick.
+ * Normal: 0.8 when the risk it judged is a real judgement (0.15 to 0.6), else 0.3. No judgement: 0.3.
+ */
+function cardEffort(persona: Persona, ctx: CardContext): number {
+  if (persona.level === 'hard') return ctx.gap === null ? 0.3 : 1 - Math.min(1, ctx.gap / 0.3);
+  if (ctx.risk === null) return 0.3;
+  return ctx.risk > 0.15 && ctx.risk < 0.6 ? 0.8 : 0.3;
+}
+
+/** 3.5.0: my last card, the final two, or a lead into a suit someone is known to be out of (every suit I hold). */
+function cardStakes(seen: AiSeen, m: Memory, leading: boolean): boolean {
+  const hand = seen.view.myHand;
+  if (hand.length === 1) return true;
+  if (seen.view.players.filter((p) => p.cardCount > 0).length === 2) return true;
+  if (!leading) return false;
+  const suits = [...new Set(hand.filter(isStandard).map((c) => c.suit))];
+  return suits.length > 0 && suits.every((s) => knownSlap(m, seen, s));
 }
 
 /** Leading (nothing led yet, or only a joker has been played). */
@@ -172,12 +267,23 @@ function leadCard(
   const options = SUITS.filter((s) => std.some((c) => c.suit === s)).map((suit) => {
     const cards = byRankDesc(std.filter((c) => c.suit === suit));
     const chance = ctx.deals ? leadRiskW(m, seen, ctx.deals, suit) : leadRisk(m, seen, suit);
-    return { cards, risk: chance * w.risk, unknown: unknownOfSuit(m, seen, suit), len: cards.length };
+    return { suit, cards, risk: chance * w.risk, unknown: unknownOfSuit(m, seen, suit), len: cards.length };
   });
   options.sort((a, b) => a.risk - b.risk || b.unknown - a.unknown || b.len - a.len);
-  const best = options[0];
+  let best = options[0];
   if (!best) return jokerId;
   if (jokerId && options.every((o) => o.risk > 0.7)) return jokerId;
+  // 3.5.0 (9at.4 step 1): Normal, between suits that are about equally safe, leads the suit the rival holds high in.
+  if (persona.level === 'normal' && ctx.rival !== null && ctx.deals) {
+    const rival = ctx.rival;
+    const close = options.filter((o) => o.risk <= best!.risk + GRUDGE_TUNING.closeMargin);
+    if (close.length > 1) {
+      const hurt = (o: { suit: Suit }): number => pHigherW(ctx.deals!, rival, o.suit, GRUDGE_TUNING.highAbove);
+      const pick = close.reduce((a, b) => (hurt(b) > hurt(a) + 1e-9 ? b : a));
+      if (hurt(pick) > 0) best = pick;
+    }
+  }
+  ctx.risk = best.risk;
   // Low risk: lead my highest card of the suit. Otherwise my lowest.
   return best.risk < 0.15 ? best.cards[0]?.id : lowestOf(best.cards)?.id;
 }
@@ -201,6 +307,7 @@ function followCard(
   const top = Math.max(...seen.view.trick.filter((t) => t.card.suit === led).map((t) => t.card.rank), 0);
   const chance = ctx.deals ? pSlapAfterMeW(m, seen, ctx.deals, led) : pSlapAfterMe(m, seen, led);
   const d = chance * w.risk;
+  ctx.risk = d;
   const last = yetToPlay(m, seen).length === 0;
   if (d < 0.25 || last) return sameSuit[0]?.id;
   // 9at.3 step 1: someone still to play is very likely to hold a higher card of the led suit, so the
@@ -368,18 +475,113 @@ export const TAKE_TUNING = {
  * Answer a take-cards request waiting for me (9an.2 item 7). Computer players agree, except now and then
  * they refuse a person who keeps slapping them, to annoy them: never for a computer asker.
  */
-export function chooseTakeAnswer(seen: AiSeen, m: Memory, persona: Persona, rng: Rng): SessionAction | null {
+export function chooseTakeAnswer(
+  seen: AiSeen,
+  m: Memory,
+  persona: Persona,
+  rng: Rng,
+  trust: TrustMap = {},
+  grudges: GrudgeMap = {},
+): SessionAction | null {
   const askers = seen.session.takeRequests.filter((r) => r.target === seen.me && !r.agreed).map((r) => r.requester);
   const requester = seen.session.order.find((p) => askers.includes(p));
   if (!requester) return null;
   const asker = seen.session.players.find((p) => p.id === requester);
   const askerIsPerson = !!asker && !asker.computer;
   const myCards = seen.view.players.find((p) => p.id === seen.me)?.cardCount ?? 0;
-  if (askerIsPerson && (m.iSlapped[requester] ?? 0) >= 2 && myCards >= 3) {
-    const rate = REFUSE_RATE[persona.personality] * (persona.level === 'easy' ? 0.5 : 1);
-    if (rng() < rate) return { type: 'answerTake', by: seen.me, requester, accept: false };
+  const yes: SessionAction = { type: 'answerTake', by: seen.me, requester, accept: true };
+  if (persona.level === 'easy') {
+    // Easy keeps the 9an.2 rule: refuse a person who has slapped me twice, while I still hold 3 cards.
+    if (askerIsPerson && (m.iSlapped[requester] ?? 0) >= 2 && myCards >= 3) {
+      const rate = REFUSE_RATE[persona.personality] * 0.5;
+      if (rng() < rate) return { type: 'answerTake', by: seen.me, requester, accept: false };
+    }
+    return yes;
   }
-  return { type: 'answerTake', by: seen.me, requester, accept: true };
+  // 3.5.0 (9ay.F, replaces the 9an.2 rule for Normal and Hard): refuse only a person, only with a reason, and only
+  // when refusing costs me nothing. Computers accept every computer's ask.
+  if (!askerIsPerson) return yes;
+  if (!refuseHasReason(seen, m, requester, grudges)) return yes;
+  if (!refuseCostsNothing(seen, m, persona, requester, rng, trust)) return yes;
+  if (rng() < REFUSE_CHANCE[persona.personality]) return { type: 'answerTake', by: seen.me, requester, accept: false };
+  return yes;
+}
+
+/** 9ay.F (3.5.0): a refusal chance by personality (Normal and Hard). Windup refuses most often, careful least. */
+export const REFUSE_CHANCE: Record<Personality, number> = { windup: 0.8, reckless: 0.6, counter: 0.6, careful: 0.4 };
+
+/** 9ay.F (3.5.0): Hard's refusal may cost at most `slack` search score over going out now; `samples` imagined deals. */
+export const REFUSE_TUNING = { slack: 0.15, samples: 20 };
+
+/** I sit right after the asker in seat order (the asker plays just before me). */
+function sitsAfter(seen: AiSeen, requester: PlayerId): boolean {
+  const order = seen.session.order;
+  const n = order.length;
+  return (order.indexOf(seen.me) - order.indexOf(requester) + n) % n === 1;
+}
+
+/** I hold no card of some suit that the asker is not known to be missing: I can keep slapping them on it. */
+function canKeepSlapping(seen: AiSeen, m: Memory, requester: PlayerId): boolean {
+  const std = seen.view.myHand.filter(isStandard);
+  return SUITS.some((s) => !std.some((c) => c.suit === s) && !(m.voids[requester]?.has(s) ?? false));
+}
+
+/**
+ * 9ay.F item 2 (3.5.0): a reason to refuse. The asker is my rival (grudge at least `rivalAt`); or I sit right after
+ * them and can keep slapping them; or the asker is close to me in the game score (refusing keeps them stuck).
+ */
+function refuseHasReason(seen: AiSeen, m: Memory, requester: PlayerId, grudges: GrudgeMap): boolean {
+  const grudge = grudges[requester] ?? 0;
+  if (grudge >= GRUDGE_TUNING.rivalAt) return true;
+  if (sitsAfter(seen, requester) && canKeepSlapping(seen, m, requester)) return true;
+  const scores = seen.session.scores;
+  return Math.abs((scores[seen.me] ?? 0) - (scores[requester] ?? 0)) <= 2;
+}
+
+/**
+ * 9ay.F item 1 (3.5.0): refusing costs me nothing. Normal: I hold a joker and at most 2 cards, or 1 card that is the
+ * highest left of its suit, or I can keep slapping them as they go before me. Hard: rollouts of "refuse and play on"
+ * against "go out now" (their cards to the asker), refusing only when it is no worse than slack below. Hard also
+ * never refuses in the Ultimate Round once three or fewer players hold cards (a conservative stand-in for losing the
+ * Ultimate Winner; the rule is not modelled in full).
+ */
+function refuseCostsNothing(seen: AiSeen, m: Memory, persona: Persona, requester: PlayerId, rng: Rng, trust: TrustMap): boolean {
+  if (persona.level === 'normal') {
+    const hand = seen.view.myHand;
+    const cards = seen.view.players.find((p) => p.id === seen.me)?.cardCount ?? 0;
+    const hasJoker = hand.some(isJoker);
+    const std = hand.filter(isStandard);
+    const single = cards === 1 && std.length === 1 ? std[0] : undefined;
+    const highestLeft = single !== undefined && !unknownPool(m, seen).some((c) => isStandard(c) && c.suit === single.suit && c.rank > single.rank);
+    if (hasJoker && cards <= 2) return true;
+    if (highestLeft) return true;
+    return sitsAfter(seen, requester) && canKeepSlapping(seen, m, requester);
+  }
+  if (seen.view.ultimateRound && seen.view.players.filter((p) => p.cardCount > 0).length <= 3) return false;
+  const play = seen.session.play;
+  if (!play) return false;
+  const deals = weightedDeals(m, seen, HARD_POOL, REFUSE_TUNING.samples, rng, trust);
+  const pile = wastePileFrom(m);
+  let refuseTotal = 0;
+  let outTotal = 0;
+  let n = 0;
+  for (const deal of deals) {
+    const start = imagine(play, deal, pile, seen.me);
+    const refuse = scoreRound(start, seen.me, []);
+    // Going out now: my cards go to the asker and I am finished.
+    const out: PlayState = {
+      ...start,
+      hands: { ...start.hands, [seen.me]: [], [requester]: [...(start.hands[requester] ?? []), ...(start.hands[seen.me] ?? [])] },
+      finished: [...start.finished.filter((p) => p !== seen.me), seen.me],
+    };
+    const now = scoreRound(out, seen.me, []);
+    if (refuse === null || now === null) continue;
+    refuseTotal += refuse;
+    outTotal += now;
+    n++;
+  }
+  if (n === 0) return false;
+  return refuseTotal / n >= outTotal / n - REFUSE_TUNING.slack;
 }
 
 /**

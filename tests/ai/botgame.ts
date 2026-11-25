@@ -17,6 +17,8 @@ import { remember, newMemory, type Memory } from '../../src/ai/memory.ts';
 import { randomPersona, type Level, type Persona, type Personality } from '../../src/ai/persona.ts';
 import { seenBy, type AiSeen } from '../../src/ai/seen.ts';
 import { trustFrom } from '../../src/ai/trust.ts';
+import { grudgesFrom, type GrudgeMap } from '../../src/ai/grudge.ts';
+import { thinkMs } from '../../src/ai/persona.ts';
 
 /** A seat's level in the arena: a real level, or 'random' (random legal moves, the baseline). */
 /** 9as.3 (3.2.2): 'old-normal' and 'old-hard' are the frozen AI (testbed/ai_old) for the arena's before/after bars. */
@@ -55,6 +57,8 @@ export interface BotGameOptions {
   readonly oldDecide?: typeof decide;
   /** Called for every decision that is about to be sent (before it is applied). */
   readonly onDecision?: (info: { seen: AiSeen; memory: Memory; persona: Persona; decision: Decision; session: Session }) => void;
+  /** 3.5.0: the grudges are off (every computer player's grudges are empty). For the 0.02 grudge bar (9at.4 step 4). */
+  readonly noGrudges?: boolean;
   /** Called when the session refuses a move (should never happen). */
   readonly onRefused?: (info: { action: SessionAction | null; error: string; session: Session }) => void;
   /** 9av.B: called after every action is applied (one batch of log entries, as a phone sees it). */
@@ -78,6 +82,8 @@ export interface BotGameResult {
   readonly crashed: number;
   /** Time spent in decide(), in milliseconds, for every call. */
   readonly decisionMs: { level: SeatLevel; ms: number }[];
+  /** 3.5.0: the think time the app would show for each computer decision (persona.ts thinkMs at normal speed; a separate rng, so the games do not change). */
+  readonly thinkMs: { level: SeatLevel; ms: number }[];
   /** Take-card asks (requestTake) that were applied, by the asker's level (9ap.8: asks per round). */
   readonly asks: Partial<Record<SeatLevel, number>>;
   readonly seats: SeatResult[];
@@ -244,9 +250,23 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
     return map;
   };
 
+  // 3.5.0 (9at.4 step 1): each computer player's grudges, replayed from the whole log (cached by log length).
+  const grudgeCache = new Map<PlayerId, { len: number; map: GrudgeMap }>();
+  const grudgesOf = (id: PlayerId): GrudgeMap => {
+    if (opts.noGrudges) return {};
+    const hit = grudgeCache.get(id);
+    if (hit && hit.len === s.log.length) return hit.map;
+    const map = grudgesFrom(s.log.map((entry) => entry.event), id, s.order);
+    grudgeCache.set(id, { len: s.log.length, map });
+    return map;
+  };
+  // The think time has its own rng: it never changes what the games do.
+  const timeRng = seededRng(4242);
+
   let refused = 0;
   let crashed = 0;
   const decisionMs: { level: SeatLevel; ms: number }[] = [];
+  const thinkTimes: { level: SeatLevel; ms: number }[] = [];
   const asks: Partial<Record<SeatLevel, number>> = {};
   const maxSteps = 400000;
   let finished = false;
@@ -278,7 +298,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
           // People seats have no trust (the bot code plays them); the frozen old AI takes no trust either.
           const old = level === 'old-normal' || level === 'old-hard';
           const decideFn = old ? (opts.oldDecide ?? decide) : decide;
-          decision = decideFn(seen, memory, persona, rng, old ? (null as never) : isPerson ? {} : trustOf(id));
+          decision = decideFn(seen, memory, persona, rng, old ? (null as never) : isPerson ? {} : trustOf(id), old || isPerson ? {} : grudgesOf(id));
           if (decision && isPerson && opts.people?.style === 'bluffer') decision = bluff(decision, seen, rng);
         }
       } catch {
@@ -288,6 +308,10 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       }
       decisionMs.push({ level, ms: performance.now() - t0 });
       if (!decision) continue;
+      // Computer seats only (people seats are the bot code too, but they are not what the app times as a computer).
+      if (seat >= people && (level === 'normal' || level === 'hard')) {
+        thinkTimes.push({ level, ms: thinkMs(decision.think, 'normal', timeRng, decision.effort ?? 0, decision.stakes ?? false) });
+      }
 
       opts.onDecision?.({ seen, memory, persona, decision, session: s });
       try {
@@ -339,6 +363,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
     refused,
     crashed,
     decisionMs,
+    thinkMs: thinkTimes,
     asks,
     seats,
   };

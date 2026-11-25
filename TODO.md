@@ -654,11 +654,17 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] 3.4.0 built locally (Haiku 2026-11-25, not pushed): Normal reads the table (weighted deals), per-person trust (`trust.ts`), situation scale (`situation.ts`), 4k habits removed. **Arena bars failed:** Normal vs old Normal 2.514 vs 2.487 (needs 0.03 better); Hard vs old Hard 2.496 vs 2.504 (needs 0.03 better). Existing bars and the bluffer bars pass. See DEVLOG 3.4.0. Read sharpness kept at 0.75 (the plan's value) for the 30% unit test.
 - [x] 3.4.1 (Opus decisions 2026-11-25 17:30, `CODE.md` 9at.3 decisions and built notes): "will be beaten" rule fixed and made **Hard only** (user 18:46), trust starts at 1.0, sharpness stays 0.75. Arena pooled over three seeds: Normal +0.021, Hard +0.023 over old (accepted). Pushed to main.
 - [ ] Phone test of 3.4.1 (nothing new to see on screen: computers play a little differently; the ☰ "What they think" readout with `?learnlog=1` shows "Reads X: 100%" until someone breaks a hint).
-- [ ] 3.5.0: grudges and human timing (9at.4) (its refuse rule is replaced by `CODE.md` 9ay.F)
+- [x] 3.5.0 built locally (Haiku 2026-11-25, not pushed): grudges (`grudge.ts`), rival tie-break on leads, rival lines with `{name}` on every phone, human timing for Normal and Hard (`CODE.md` 9at.4). Refusals per 9ay.F (below). Arena: grudges on vs off within the 0.02 gate (Normal −0.007, Hard +0.007); speed in budget; `--bars` result in DEVLOG.
+  - [x] Dropped by the user (2026-11-25): rival choice when slapping (PROJECT 4.1 makes the slapped player fixed by the trick)
+  - [ ] Not built: rival tie-break for follow cards (leads only)
+  - [ ] Not unit-tested: the rival lead tie-break directly (fair play and arena cover it)
+  - [ ] Hard refusal in the Ultimate Round: a stand-in (no refusal with three or fewer players left), not the Ultimate Winner check
+  - [ ] Phone test of 3.5.0 (rival lines and the timing; a test build is needed before a push, per CLAUDE.md rule 5)
 
 ## Plan 9ay (3.3.2 and 3.6.0): pop-ups that never flash, hidden jokers, Ultimate Round, endgame computers (`CODE.md` 9ay, `PROJECT.md` 12ab; approved 2026-11-25 11:17)
 - [x] User approves 9ay (2026-11-25 11:17; swap off in the Ultimate Round)
 - [ ] 3.3.2, built before 3.4.0: Part A one pop-up layer (`layers.ts`, `popupStack`, node reuse, `layers.test.ts`, `flash_check.py`, CLAUDE.md line); Part B jokers held with the last normal card stay in the count; Part C no Deal again and no hidden swap in the Ultimate Round
+- [x] Part F (refusing take-cards asks) built as 3.5.0 with 9at.4 (Easy keeps the old rule)
 - [ ] 3.6.0, after 3.5.0: Part D final-two pick-up by rollouts; Part E forfeit a lost last two; Part G flush out; Part H less predictable asks; arena bars 9ay.I
 - [ ] Phone checklist 9ay.J
 

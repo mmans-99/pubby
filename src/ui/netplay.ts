@@ -150,8 +150,8 @@ export function hostSendSkipping(on: boolean): void {
 }
 
 /** CODE.md 9u C4: a computer player's reaction goes to every other phone too (the host shows it as well). */
-export function hostSendReaction(from: PlayerId, r: number): void {
-  for (const link of Object.values(linkOf)) transport?.sendTo(link, { t: 'react', from, r });
+export function hostSendReaction(from: PlayerId, r: number, about?: PlayerId): void {
+  for (const link of Object.values(linkOf)) transport?.sendTo(link, about === undefined ? { t: 'react', from, r } : { t: 'react', from, r, about });
 }
 
 /** game.ts `send` on the host's phone, after every change. */
@@ -350,8 +350,8 @@ export function hostGotReact(linkId: string, r: number): void {
   for (const [q, link] of Object.entries(linkOf)) if (q !== p) transport?.sendTo(link, { t: 'react', from: p, r });
 }
 
-export function joinGotReact(from: PlayerId, r: number): void {
-  if (getState().game?.net?.role === 'join') showReaction(from, r);
+export function joinGotReact(from: PlayerId, r: number, about?: PlayerId): void {
+  if (getState().game?.net?.role === 'join') showReaction(from, r, about);
 }
 
 // ---------------------------------------------------------------------------

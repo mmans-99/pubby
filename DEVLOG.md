@@ -2,6 +2,20 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-25 (Haiku, 20:00 to 22:45) — 3.5.0 built locally (not pushed): grudges, rival lines, timing, refusals (CODE.md 9at.4 with 9ay.F)
+- **Built (CODE.md 9at.4 built notes):** `src/ai/grudge.ts` (new: grudges from the public log, the rival); rival tie-break on leads for Normal and Hard (within 0.05 of the best, toward the suit the rival holds high in); rival lines with `{name}` filled on every phone (`react` messages carry `about`); human timing for Normal and Hard (`thinkMs` with effort and stakes, cap 4 s; Easy and the tap unchanged); 9ay.F refusals for Normal and Hard (Hard checks with rollouts); a grudge line in the hidden readout.
+- **Not built (asks for Opus):** the "slap the rival" rule (PROJECT 4.1 fixes the slapped player by the trick, so the card cannot choose them); the rival tie-break for follow cards.
+- **Tests:** `npm test` 739 of 739 (new `tests/ai/grudge.test.ts`, 17; a grudge and think-time fair-play test; the 9an.2 take-answer tests became 9ay.F tests, Easy's kept). Easy golden still matches. `npm run check` and `npm run build` pass.
+- **Arena (2000 games each, four seats normal, hard, normal, hard, seed 1; `--no-grudges` for the off run):** grudges on: Normal 2.587, Hard 2.413. Off: Normal 2.594, Hard 2.406. On minus off: Normal −0.007, Hard +0.007, inside the 0.02 gate. One seed only (two cores, about 25 minutes per 2000 games); noise about ±0.02. 0 refused, 0 crashed, 2000 of 2000 finished in both runs.
+- **`--bars` (3.5.0):** all pass. 6400 of 6400 finished. Normal beats Random by 1.452 (bar 0.3); Normal beats Easy by 0.622 (bar 0.15); Hard beats Normal by 0.188 (bar 0.10); p95 Normal 1.98 ms, Easy 1.45 ms, Hard 10.85 ms (bars 20, 20, 150).
+- **Speed budget (p95 decision time):** Normal 2.3 ms (budget 10), Hard 15 ms (budget 40) with grudges on; 1.9 and 13.1 ms off.
+- **Timing summary (simulated think time, computer seats):** before (3.4.1 ranges) Easy 0.9 to 1.8 s, Hard-kind 1.3 to 2.5 s, averages about 1.35 s and 1.9 s. After: Normal average 1.41 s, p95 2.17 s; Hard average 1.41 s, p95 3.21 s.
+- **Checks:** `python3 testbed/run_checks.py --since origin/main`: 14 of 19 pass in the batch. Failing in the batch: `react_check.py` (fails the same way on 3.4.1, the copy at `dc4bb15`, so not new); `lasttrick_check.py` (20 of 21 on 3.4.1 in two of three runs, 21 of 21 once: flaky before this build, not new); `landscape_check.py`, `lasttwo_check.py`, `ffstop_check.py` (click timeouts in the batch; all three pass when rerun on 3.5.0: 24 of 24, 16 of 16, 13 of 13). `flash_check.py` and the others pass.
+- **Decided / noted:** refusal rules and rival choice are computer behaviour, not game rules, so PROJECT.md and CLAUDE.md got only the spec lines in 12ab (items 8 and 9, status). CLAUDE.md: no change needed.
+- **Version:** 3.5.0 in `package.json`. `package-lock.json` is not in the repo and was not created.
+- **Git:** this clone is read-only for the session (push access was denied, and I did not try to get around that). Local commit only. Nothing pushed.
+- **Next:** a playable test build with a checklist (CLAUDE.md rule 5) before any push. Then 3.6.0 (9ay Parts D, E, G, H, I), waiting for the user.
+
 ## 2026-11-25 (Haiku 17:32 to 18:30, Opus 18:45 to 19:45) — 3.4.1 built and pushed: will-be-beaten fix (Hard only), trust starts at 1.0
 - **Built (CODE.md 9at.3 decisions):** `pAnyHigherW` in `eval.ts` (anyone still to play above my highest card of the led suit, one joint figure); `sureAt` 0.7; trust `start` 1.0 with `recoverTrust`; approximate-replay note in `trust.ts`. 4 new unit tests.
 - **First arena (rule on for Normal and Hard):** Normal lost on all three seeds, pooled 2.510 vs old 2.490. Haiku stopped as item 6 says.

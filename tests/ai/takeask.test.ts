@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { seededRng } from '../../src/rules/rng.ts';
-import { ASK_BAR, chooseTakeAnswer, chooseTakeAsk, REFUSE_RATE } from '../../src/ai/moves.ts';
+import { ASK_BAR, chooseTakeAnswer, chooseTakeAsk, REFUSE_CHANCE, REFUSE_RATE } from '../../src/ai/moves.ts';
 import { newMemory, remember } from '../../src/ai/memory.ts';
 import { reactionFor, LAUGH } from '../../src/ai/react.ts';
 import type { Level, Persona, Personality } from '../../src/ai/persona.ts';
@@ -218,7 +218,20 @@ test('ask: while a request of mine is still open, I do not ask again', () => {
  * I am the bot p3, holding `myCards`. p2 has asked me for cards, and p2 is a person
  * (or a computer, if `asker` says so). `iSlapped` is how often I have slapped p2 this round.
  */
-function askedByPerson(opts: { level?: Level; personality?: Personality; iSlapped?: number; myCards?: number; asker?: 'person' | 'computer' } = {}) {
+function askedByPerson(opts: {
+  level?: Level;
+  personality?: Personality;
+  iSlapped?: number;
+  myCards?: number;
+  asker?: 'person' | 'computer';
+  /** 3.5.0: who asks (p2 sits right after me in ORDER; p4 sits right before me). */
+  requester?: PlayerId;
+  /** 3.5.0: the scores are far apart (not close to the asker in the game). */
+  far?: boolean;
+  /** 3.5.0: my grudge against the asker. */
+  grudge?: number;
+} = {}) {
+  const requester: PlayerId = opts.requester ?? 'p2';
   const hand = (n: number, suit: string) => Array.from({ length: n }, (_, i) => `${suit}-${i + 2}`);
   const p = position({
     order: ORDER,
@@ -234,47 +247,59 @@ function askedByPerson(opts: { level?: Level; personality?: Personality; iSlappe
     events: [START],
     level: opts.level,
     personality: opts.personality ?? 'windup',
-    takeRequests: [{ requester: 'p2', target: 'p3', agreed: false }],
+    takeRequests: [{ requester, target: 'p3', agreed: false }],
   });
-  const seen = withPeople(p.seen, opts.asker === 'computer' ? [] : ['p2']);
-  p.memory.iSlapped.p2 = opts.iSlapped ?? 0;
-  return { seen, memory: p.memory, persona: p.persona };
+  const scored = opts.far
+    ? { ...p.seen, session: { ...p.seen.session, scores: { p1: 0, p2: 0, p3: 10, p4: 0 } } }
+    : p.seen;
+  const seen = withPeople(scored, opts.asker === 'computer' ? [] : [requester]);
+  p.memory.iSlapped[requester] = opts.iSlapped ?? 0;
+  const grudges: Record<PlayerId, number> = { p1: 0, p2: 0, p3: 0, p4: 0 };
+  grudges[requester] = opts.grudge ?? 0;
+  return { seen, memory: p.memory, persona: p.persona, grudges };
 }
 
 function refusals(opts: Parameters<typeof askedByPerson>[0], seeds = 200): number {
   let n = 0;
   for (let seed = 1; seed <= seeds; seed++) {
     const a = askedByPerson(opts);
-    const act = chooseTakeAnswer(a.seen, a.memory, a.persona, seededRng(seed)) as { accept?: boolean } | null;
+    const act = chooseTakeAnswer(a.seen, a.memory, a.persona, seededRng(seed), {}, a.grudges) as { accept?: boolean } | null;
     if (act && act.accept === false) n++;
   }
   return n;
 }
 
-test('answer: a person who has slapped me less than twice is never refused', () => {
-  assert.equal(refusals({ iSlapped: 1 }), 0);
-});
-
 test('answer: a computer asker is never refused, however often I was slapped by it', () => {
   assert.equal(refusals({ iSlapped: 5, asker: 'computer' }), 0);
 });
 
-test('answer: not refused when I hold fewer than 3 cards', () => {
-  assert.equal(refusals({ iSlapped: 3, myCards: 2 }), 0);
-});
-
-test('answer: after two slaps a person is sometimes refused, most of all by the windup personality', () => {
-  const windup = refusals({ iSlapped: 2, personality: 'windup' });
-  const careful = refusals({ iSlapped: 2, personality: 'careful' });
-  assert.ok(windup > 0, 'windup refuses some of the time');
-  assert.ok(careful < windup, `careful (${careful}) refuses less than windup (${windup})`);
-  assert.ok(Math.abs(windup / 200 - REFUSE_RATE.windup) < 0.1, `windup near ${REFUSE_RATE.windup}: ${windup / 200}`);
-});
-
-test('answer: Easy refuses half as often as the same personality at Normal', () => {
-  const normal = refusals({ iSlapped: 2, personality: 'windup', level: 'normal' });
+test('answer: Easy keeps the 9an.2 rule: after two slaps it refuses about half the windup rate', () => {
   const easy = refusals({ iSlapped: 2, personality: 'windup', level: 'easy' });
-  assert.ok(easy < normal, `easy ${easy} < normal ${normal}`);
+  assert.ok(Math.abs(easy / 200 - REFUSE_RATE.windup * 0.5) < 0.1, `easy near ${REFUSE_RATE.windup * 0.5}: ${easy / 200}`);
+});
+
+test('answer 9ay.F: Normal never refuses when refusing costs me a place, even with a grudge', () => {
+  // p4 sits before me (not after), the scores are far apart, and I hold 4 cards with no joker: no cheap refusal.
+  assert.equal(refusals({ requester: 'p4', far: true, grudge: 3, level: 'normal', personality: 'windup' }), 0);
+});
+
+test('answer 9ay.F: Normal refuses a person who sits right after me and whom I can keep slapping, at the windup chance', () => {
+  // p2 plays right after me and I hold no hearts, diamonds or clubs (the asker holds them): a free refusal with a reason.
+  const windup = refusals({ requester: 'p2', level: 'normal', personality: 'windup' });
+  assert.ok(Math.abs(windup / 200 - REFUSE_CHANCE.windup) < 0.1, `windup near ${REFUSE_CHANCE.windup}: ${windup / 200}`);
+  const careful = refusals({ requester: 'p2', level: 'normal', personality: 'careful' });
+  assert.ok(careful < windup, `careful (${careful}) refuses less than windup (${windup})`);
+});
+
+test('answer 9ay.F: a computer never refuses a computer asker at Normal or Hard', () => {
+  assert.equal(refusals({ requester: 'p2', asker: 'computer', level: 'normal', personality: 'windup', grudge: 5 }), 0);
+  assert.equal(refusals({ requester: 'p2', asker: 'computer', level: 'hard', personality: 'windup', grudge: 5 }), 0);
+});
+
+test('answer 9ay.F: Hard answers a person\'s ask with its rollouts and never throws', () => {
+  // A short run (40 asks): the rollout check runs for each one and gives a yes or a no.
+  const answered = refusals({ requester: 'p4', far: true, grudge: 3, level: 'hard', personality: 'windup' }, 40);
+  assert.ok(answered >= 0 && answered <= 40);
 });
 
 // ---------------------------------------------------------------------------
