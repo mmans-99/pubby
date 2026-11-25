@@ -2,6 +2,12 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-25 (Opus, 17:25 to 17:40) — decisions on the failed 3.4.0 bars (docs only)
+- Found a bug: the "will be beaten" rule checks whether a later player beats the trick's current top card, then dumps my highest card, which may itself become the top. This hits Hard too, because Hard keeps the rule card unless search beats it by 0.3.
+- Found: trust could only fall from 0.8, so against honest bot seats Hard read 20% less than in 3.3.0. 3.3.0's +0.026 over old Hard was lost in 3.4.0.
+- Found: `--seed 1` and `--seed 2` share 1999 of 2000 games (seed = base + game number). Bars now use seeds 1, 100001 and 200001, judged pooled.
+- Decided (CODE.md 9at.3 decisions): fix the rule, sureAt back to 0.7; trust start 1.0; sharpness stays 0.75; approximate replay accepted; pass rule with an accept band of 0.01 to 0.03; version 3.4.1.
+
 ## 2026-11-25 (Haiku, 12:32 to 16:30) — 3.4.0 built locally (not pushed): Normal reads the table, trust, situation, 4k removed (CODE.md 9at.3)
 
 - **Built:** weighted deals for Normal and Hard's rule card (`read.ts` `weightedSample`, `eval.ts` W functions); "will be beaten" dump rule (`BEATEN_TUNING`); per-person trust replayed from the whole log (`src/ai/trust.ts`, cached in `bots.ts` by log length); situation scale from public counts and scores (`src/ai/situation.ts`, Hard as tie-break); `learn.ts` and the 4k habits and `--learn` arena option removed. Readout: "Reads X: NN%" and a situation line (`thinklog.ts`).
