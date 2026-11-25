@@ -184,7 +184,7 @@ The Ace of Spades has no special rule. It is an ordinary card.
   - **Pick up the whole waste pile** (including this trick) and play on. They lead next. They keep the option to forfeit at any time while two players are left.
   - **Once per round (built 3.1.0, section 12aa):** the pick-up can be used once per round. If a higher last card happens again in the same round, there is no pick-up: that player comes last and the round ends (the round-end pop-up says "played higher again"). The felt shows "No pick-up left this round" once it is used.
   - **Forfeit:** they take last place (the same as a Bhabhi) and the other player takes the higher place. The round ends.
-- **Forfeit at any time (user 2026-11-15 23:00, section 12s):** either of the last two players may forfeit at any time while only the two of them are left in the round: on their turn or not, mid-trick, and while the other player is choosing pick up or forfeit. This is in every game size, so in a 2-player game it is there from the first trick. They take last place and the other player takes the higher place; the round ends. It needs two taps ("Forfeit", then "Tap again to forfeit (last place)"). This is **added** to the pick-up-or-forfeit choice above, which stays as it is. **Computer players do not use it**; they keep their existing pick-up-or-forfeit choice only.
+- **Forfeit at any time (user 2026-11-15 23:00, section 12s):** either of the last two players may forfeit at any time while only the two of them are left in the round: on their turn or not, mid-trick, and while the other player is choosing pick up or forfeit. This is in every game size, so in a 2-player game it is there from the first trick. They take last place and the other player takes the higher place; the round ends. It needs two taps ("Forfeit", then "Tap again to forfeit (last place)"). This is **added** to the pick-up-or-forfeit choice above, which stays as it is. **Computer players do not use it**; they keep their existing pick-up-or-forfeit choice only. *(Planned change, section 12ab: Normal and Hard computers will forfeit a last two they cannot win, and sometimes pick up the waste pile.)*
 - **Jokers in the final two:** Jokers can always be played, including against a last card. A last card that meets only a joker (no normal card from the other player) goes out unopposed and **wins** (section 7).
 - **Both go out in the same trick:** the lower card, or the slapper, wins. The other takes last place.
 - **Only the player who played their last card** can face the pick-up-or-forfeit choice.
@@ -203,7 +203,8 @@ The Ace of Spades has no special rule. It is an ordinary card.
 - **You can't hold only jokers:** When a player plays their **last normal card** and only jokers are left in their hand, that normal card counts as their **last card**. This is the same when the last card is a slap. A joker is never a last card.
   - **The jokers are set aside, not thrown away straight away (user 2026-11-15 23:00, section 12s; changed from "thrown away at once"):** they stay with the player until it is settled whether that player really goes out.
   - **The player goes out** (the trick ends and their hand is empty, or the round ends): the jokers are thrown away (they leave the game).
-  - **The player is slapped** in that trick (they picked up the trick): the jokers **go back into their hand** with the picked-up cards.
+  - **Hidden from the table (planned, section 12ab):** until it is settled, other players still see those jokers in the player's card count and fan; nothing visibly leaves or comes back.
+- **The player is slapped** in that trick (they picked up the trick): the jokers **go back into their hand** with the picked-up cards.
   - **Final two, higher last card:** if they **pick up the waste pile**, the jokers go back into their hand too. If they forfeit, the jokers are thrown away.
 - **Use:** A joker is a wild card. A player may play it on their own turn, even if they could follow suit. Playing it skips their turn.
 - **Joker as the lead:** If the leader plays a joker as the first card of a trick, they have started the trick and are part of it, but nothing in it affects them: they can't be slapped and don't play again in that trick. The joker is gone and the next player clockwise plays any card, which sets the suit for the rest of the trick. This is the same in the final two. (Wording settled 2026-11-07: the screens say "same trick", not "starts the trick".)
@@ -268,6 +269,7 @@ After each round, points are awarded by finishing position. The first player out
 - **How it's decided:** Everyone votes. Majority rule. If no majority, the host decides.
 - **Target reached:** When a player reaches the target score, a vote on the Ultimate Round starts automatically.
 - **Session ends:** The session ends after the Ultimate Round.
+- **No Deal again (planned, section 12ab):** the Ultimate Round is played with the cards dealt; no Deal again vote can be called, and in 2 and 3 player games there is no hidden swap (user 2026-11-25).
 - **Titles:**
   - **Ultimate Winner:** 1st place in that round.
   - **Ultimate Loser:** Last place in that round.
@@ -970,6 +972,23 @@ No rule changes.
 **Checked, no change:** re-deals after a passed vote are a fresh, properly random shuffle (a test will prove it).
 
 
+### 12ab. Pop-ups that never flash, hidden jokers, no Deal again in the Ultimate Round, smarter endgame computers (PLAN, user 2026-11-24 19:20 and 2026-11-25 11:00; build guide `CODE.md` 9ay; builds 3.3.2 and 3.6.0, with 3.4.0 and 3.5.0 between; APPROVED 2026-11-25 11:17)
+
+1. **Pop-ups never flash or vanish** while cards are played or tricks end, on any phone, in any game mode. Every pop-up (take cards, Stats and its tabs, Watch, Last trick, target, voice, menu, rules, sound, pause, notes) stays exactly as it is until it is closed. New pop-ups follow the same rule (checked by a test).
+2. **Jokers held with the last normal card stay hidden.** The rule (section 7) is unchanged, but other players keep seeing those cards in the player's count and fan until it is settled whether the player goes out. Only the owner sees that the joker can't be played.
+3. **No Deal again in the Ultimate Round.** It is played with the cards dealt: no Deal again and, in 2 and 3 player games, no hidden swap (user 2026-11-25 11:13).
+4. **Computer players in the final two:** they sometimes pick up the waste pile when they think they can win with it (they know which cards are in it), and they forfeit a last two they can't win, as people do. This changes section 6's "computer players do not use it".
+5. **Refusing take-cards asks:** Normal and Hard computers sometimes refuse a player they hold a grudge against, or one they can keep slapping, but only when refusing doesn't cost them a place.
+6. **Flushing out:** when the next player is known to hold a higher card of the suit and the player after them will slap, a computer plays just under that card, so the next player is forced over and slapped.
+7. **Take-cards asks** by computers come at less predictable times, and favour asking a player with one or two cards.
+
+### 12ac. Two kinds of computer player: Classic and Like people (PLAN, user 2026-11-25 11:17; build guide `CODE.md` 9az; target 3.7.0, after 12ab)
+
+- **Settings → Computer players:** Classic (default) or Like people. The phone remembers the choice. In network games the host's choice is used and shown in the lobby. A saved game keeps the style it started with.
+- **Classic:** the computer players as they are after 12ab (3.6.0).
+- **Like people:** Normal and Hard computers play more like the people in the recorded games: they mix their leads, gang up on whoever is winning, use a joker to escape a bad lead, get one of three new personalities (Bold, Chancer, Quick quitter), call Deal again more with bad cards, refuse watch requests only from rivals, and take about as long as a person to play. Easy stays a beginner.
+- New recordings can be run through a stats script to keep tuning Like people to how the group plays.
+
 ## 13. Quick rules (in-game help)
 
 - **What it is:** A short, simplified rules guide inside the app.
@@ -996,6 +1015,8 @@ Answer these in any order. Each one unblocks part of the build.
 - **Online play defaults (section 12d, asked 2026-11-13):** answered 2026-11-13: keep Nearby, room list, 4-digit passcode, Cloudflare. Slice O2 can start.
 - **Everyone at the table before a game starts (section 12e, asked 2026-11-13):** decided 2026-11-13 (arrival at the table; no start while someone is missing; "Waiting for" in the lobby and after Start; quick rules unchanged). Built and pushed as 2.19.0 with Option A (`CODE.md` 9s).
 - **Lobby scroll and cards seen before play (section 12f, asked 2026-11-13):** decided: host can't skip a slow player; no quick-rules line. Decided: the results screen's Next round waits for everyone to be ready (Multiplayer and against the computer). Plan in `CODE.md` 9t (version 2.20). Nothing built.
+
+- **Hidden swap in the Ultimate Round (section 12ab):** answered 2026-11-25 11:13: off, like Deal again.
 
 - **Android app on Google Play (section 12q, future, 2026-11-14):** not urgent; decide when the game is finished: Capacitor or Trusted Web Activity, store name, tip button or nothing, iPhone later.
 

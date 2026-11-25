@@ -2,6 +2,13 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-25 (Opus, 11:00) — recordings analysed; plans 9ay (3.3.2, 3.6.0) and 9az (3.7.0), docs only
+
+- User 2026-11-24 19:20 (3.3.1, online recordings, 4 games, 37 rounds, 5 seats): pop-ups flash during tricks (recurring), a joker held with the last normal card shows at once, computers never pick up the waste pile or forfeit a lost last two, no Deal again in the Ultimate Round, computers should refuse asks out of grudge without losing places and flush out cards; asked for an analysis of how people and computers play. 11:00: asked for the plan for Haiku.
+- Cause of the recurring flash: `paint()` rebuilds the page each redraw and every pop-up protects itself by hand (each stage must draw it and call `sheetSeen`); several still don't. Plan 9ay.A: one pop-up layer with node reuse, one stack outside the stages, a static test and `flash_check.py` so a new pop-up can't skip it.
+- Analysis written to the claude.ai project doc `claude/pubby-recordings-analysis-2026-11-24.md` (reconstructed hands from the public log; key numbers in 9ay).
+- Plan order: 3.3.2 (A, B, C) → 3.4.0 → 3.5.0 (with 9ay.F refusals) → 3.6.0 (D, E, G, H). 11:13: user answered: the hidden swap is off in the Ultimate Round too. 11:17: user asked for two kinds of computer player (Classic and Like people, from the recordings) with a Settings switch: plan 9az (3.7.0) added; whole plan approved and pushed so Haiku builds 3.3.2, 3.4.0, 3.5.0, 3.6.0 and 3.7.0 in one chat.
+
 ## 2026-11-23 (Haiku, 08:08 to 18:10) — 3.3.1 built on main and pushed: AI recordings share as .txt, Save to phone, 14-day bin
 
 - Built `CODE.md` 9ax, approved 07:36 (Opus). Version **3.3.1**. Files: `src/ui/recordshare.ts` (new), `src/ui/recordings.ts`, `src/ui/recordstore.ts`, `src/ui/store.ts` and `src/ui/app.ts` (`recordAsk` removed), `tests/ui/recordshare.test.ts` (new, 20 tests), `testbed/record_check.py`, `testbed/recordings_check.ts`, `PROJECT.md` (recording section), `TODO.md`, `CODE.md`.

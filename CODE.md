@@ -5272,6 +5272,138 @@ Reads a shared file and, for each full-view game: replays the log through the se
 
 **9ax built notes (3.3.1, 2026-11-23, Haiku, pushed to `main` on the user's "push"):** 9ax.1 `src/ui/recordshare.ts` (new, no DOM: `recordingFiles`, `shareFiles` returning `shared` / `cancelled` / `failed`, the share call made with no `await` before it); `src/ui/recordings.ts` (two taps build the files on the first tap; `.txt`; no fallback to the text sheet; "Shared N games" only on a real share; the delete question removed). 9ax.2 Save to phone (Blob download, parts 400 ms apart; note "Saved to Downloads: …"; sets Last saved or shared). 9ax.3 `src/ui/recordstore.ts`: `deletedAt` on each game (rows from 3.3.0 read as live, IndexedDB version unchanged); Delete moves to the bin; Restore; expiry at 14 days, checked when the store opens; the 200-game / 20 MB cap drops binned games first. Pure rules are exported for the tests. Removed `recordAsk` from `store.ts` and `app.ts`. **Deviations:** none from the plan's rules; the row label is "Last saved or shared" (the plan allowed either wording). `testbed/recordings_check.ts` only changed its usage text (it reads any text file). `testbed/record_check.py` now runs the Chromium-rule stub and the rejected-share, Save to phone, bin and Restore steps, and its last check reads "1 game recorded" (the restored game stays). **Numbers:** `npm run check` clean; `npm test` 721 of 721 (701 before, 20 new in `tests/ui/recordshare.test.ts`); `npm run build` OK (`index.html` 470.1 KB); `testbed/record_check.py` 26 of 26; `testbed/online_check.py --only i` 9 of 9; `testbed/run_checks.py --since origin/main`: 15 of 18 passed. The three failures (`lasttrick_check` 20 of 21, `netgame_check` 96 of 97, `react_check` timeout on `.react-inline`) fail in the same places on the unmodified 8c83ae0 build (checked in a temporary worktree, removed), so they are not from 3.3.1 and are left for a separate fix.
 
+## 9ay. Pop-ups that never flash, jokers kept out of sight, no Deal again in the Ultimate Round, computer players that play the endgame like people (PLAN, Opus, user 2026-11-24 19:20 and 2026-11-25 11:00; spec `PROJECT.md` 12ab; written for Haiku; APPROVED 2026-11-25 11:17)
+
+**User (3.3.1, online, 5 seats, recordings file 2026-11-24, 4 games, 37 rounds):** the take-cards sheets, Awards and Stats (every pop-up) flash while cards are played; this keeps coming back with each new pop-up. A joker held with the last normal card vanishes from the table at once, so everyone knows. Computers always forfeit instead of sometimes picking up the waste pile, and never forfeit a lost last two. No Deal again in the Ultimate Round. Computers should refuse take-cards asks out of grudge or to keep slapping, without losing places, and should "flush out" cards. The analysis of the recordings is in the claude.ai project doc `claude/pubby-recordings-analysis-2026-11-24.md`; the numbers this plan uses are repeated below.
+
+**Order of builds (Haiku, one fresh chat):** 3.3.2 (Parts A, B, C) → 3.4.0 (9at.3, unchanged) → 3.5.0 (9at.4, with 9ay.F replacing its refuse rule) → 3.6.0 (Parts D to H). Each build: code, tests, `npm run check`, `npm test`, `npm run build`, its checks, the five MD files, local commit. One test link at the end (or one after 3.3.2 if the user asks; Part A is the one they want soonest). Push only on "push".
+
+### 9ay.A Part A (3.3.2): one layer for every pop-up, so none can flash (recurring bug, structural fix)
+
+**Why it keeps coming back.** `paint()` (`app.ts`) rebuilds the whole page with `root.replaceChildren` on every redraw (each card played, each trick end, each message). Each pop-up then has to protect itself, by hand, in two ways: (1) be drawn by *every* stage that can be on screen (`trickFinishStage`, `playHandStage`, `netGameBody`, round start, results), and (2) call `sheetSeen(key)` so its entrance animation is not replayed. Every new pop-up has missed one of the two somewhere: 9ap.B, 9ak.1, 9aq.12, 9ar.1 D and 9as.1 were each a one-off patch. Pop-ups that still miss it today: `rulesOverlay` and `soundOverlay` (`app.ts`, plain `overlay` class, `fade` animation on every redraw), `pausePanel` / `pause-overlay` (`between.ts`), the "Pick up or forfeit" choice panel and `takeStatus` cards (`game.ts` / `between.ts`, no seen state), `noteLayer`, `menuLayer`, `thinkLayer`, `removeSheet` (drawn only by `netGameBody`, not by `trickFinishStage`, so it vanishes at every trick end), `takePrompts` and `takeStatus` (left out of `trickFinishStage`). The Stats sheet's Awards tab and the take sheets use `sheetSeen` but are rebuilt as new nodes on each draw, so a phone still repaints them (on Android Chrome a new full-screen fixed node can show a blank frame).
+
+**Fix: pop-ups are no longer part of a stage, and the page keeps their DOM nodes.**
+1. **New file `src/ui/layers.ts`.** `layer(key: string, node: HTMLElement | null, sig?: string): HTMLElement | null` marks the node with `data-layer="key"` and `data-sig` (a short string of what it shows: tab, selected row, counts, text; default `''`). `paint()` keeps `shownLayers: Map<key, HTMLElement>` from the last paint.
+2. **`paint()` reuses unchanged pop-ups.** After building `parts`, before `replaceChildren`: for every new `[data-layer]` element, if the last paint had the same key **and** the same `data-sig`, put the **old node** in its place (so the browser sees no change at all: no animation, no repaint, no lost scroll or focus). If the sig changed, keep the new node but add `seen` (no entrance replay). If the key is new, it animates in once. Then refresh `shownLayers`. Handlers on a reused old node must read state through `getState()` when tapped (not values captured at build time); check each pop-up's `onclick` for captured values and switch them to reading state, or include those values in `sig`.
+3. **One pop-up stack, drawn once, outside the stages.** New `popupStack(g): Child[]` in `game.ts`, called from `gameScreen` after the stage, whatever the stage is: take sheets (`takeControls`, `takeConfirmSheet`, `askSheet`), `takePrompts`, `takeStatus`, the pick-up-or-forfeit card, Stats, Watch list / confirm / ask card / pill, Last trick, target, voice, menu, round note, think sheet, remove sheet, Ultimate confirm, pause panels. Stages (`trickFinishStage`, `playHandStage`, `lookHandStage`, `netGameBody` and the rest) stop returning pop-ups in `extra`; `extra` keeps only in-flow notes. `app.ts` overlays (rules, sound, exit, CSV sheet, popups, pause, reactions) go through `layer()` too.
+4. **`sheetSeen` becomes a thin wrapper** over the same `shownLayers` set (so old callers keep working), and the CSS rule `.overlay.seen, .sheet.seen, .popup.seen { animation: none }` is kept in one place (remove the duplicate at 9aq.12).
+5. **`anim-block`** sits below the pop-up stack (z-index under 30) in every case, so a pop-up is never covered or "blinked" by it.
+6. **Guard against the next pop-up (the "going forward" part):**
+   - `tests/ui/layers.test.ts` (static scan of `src/ui/*.ts`): any element created with a class containing `overlay`, `sheet`, `popup` or `take-card` must be returned through `layer(`. A new pop-up that skips it fails `npm test`. Allow-list only with a comment naming why.
+   - `testbed/flash_check.py` (new, browser, fake clock): for each pop-up in the list in item 3, open it, then play at least 8 cards including two trick ends, one slap and one going-out (single player with computers, and online host + guest with two browser pages). Pass when the pop-up's node is the same object the whole time (tag it with a JS property on open and check it is still there), it is never missing from the DOM, and `el.getAnimations({subtree:true})` is empty after the first 400 ms. Report a table: pop-up × stage, pass/fail. Add it to `run_checks.py`.
+   - `CLAUDE.md` gets one line under a new "Pop-ups" heading (user approved with this plan): "Every new pop-up goes through `layer()` in `src/ui/layers.ts`, is drawn from `popupStack`, and is added to `testbed/flash_check.py`."
+7. **Version 3.3.2.** Screenshots at 360x640 and 390x844 portrait, and landscape rail, with Stats open on Awards during a trick end: identical before and after.
+
+### 9ay.B Part B (3.3.2): a joker held with the last normal card stays in the hand until the player is really out
+
+**Now:** `play.ts` moves the jokers to `asideJokers` and sets the hand to `[]` as the last normal card is played, so every phone shows that player's count drop past the card just played (2 cards → 0), and the fan empties. Everyone knows there was a joker, and if the player is slapped the jokers "come back", which also shows.
+**New (rule unchanged, only what is shown):**
+1. `publicView` / `playerView` (`src/session/view.ts`): `cardCount` = hand + `asideJokers[p]`. The seat fan, count, seat disc and "X came Nth" stay as for a player still holding cards until the trick settles (`settleAsideJokers`). The `jokersDiscarded` pop-up/notice is shown only after the player's place is announced (it already follows; check the order in `popupevents.ts`).
+2. The owner's own hand still shows the joker card(s), dimmed with a small lock, not playable for the rest of that trick (they have played this trick). No "set aside" text on other phones.
+3. Everything that reads "hand empty" for display or warnings uses the new count: `jokerGivesWin` (must not reveal), the final-two "last card" notes, Forfeit button visibility, Watch target list, the recorder's `handSizes` (record what the table saw). The rules engine itself is unchanged (`asideJokers` still decides the last card).
+4. AI fair play: `memory.ts` must count a player as holding the aside jokers' number of cards (it sees the same public count); add a fair-play test case: two sessions, one where the last normal card is played with a joker behind it and one without, differ only in hidden cards: same computer decisions until the trick settles.
+5. Tests: `tests/session/view.test.ts`: count includes aside jokers; after a clean trick the count is 0 and the player is out; after a slap the count is hand + jokers with no jump. Browser: `testbed/lasttrick_check.py` gets a joker-held case (count shows 1, then 0 at trick end).
+
+### 9ay.C Part C (3.3.2): no Deal again in the Ultimate Round
+
+1. `view.ts` `canCallReshuffle` is false when `s.ultimateRound`; `session.ts` `callVote` with kind `reshuffle` fails with "No Deal again in the Ultimate Round". The Deal again button and the computer players' Deal again choice (`decide.ts` phase `reshuffle`) are skipped; the reshuffle phase closes at once (everyone still taps Keep, as now, so the cards can be looked at).
+2. **Hidden swap off too (user 2026-11-25 11:13):** in 2 and 3 player Ultimate Rounds the swap phase is skipped (`session.ts`: go straight from the reshuffle phase to card check; the hidden decks are still dealt so hand sizes stay the same). Computers skip their swap choice. Test: no `swap` phase and no swap action accepted in an Ultimate Round with 2 and 3 players.
+3. Quick rules: one line under Ultimate Round. Tests: vote refused in the Ultimate Round, allowed in a normal round; computers never call it there.
+
+### 9ay.D Part D (3.6.0): computers sometimes pick up the waste pile in the final two
+
+**Recordings:** all 3 final-two choices by computers were forfeits (piles 35+, opponent holding 7 to 16 cards). `chooseFinalTwo` (`moves.ts`) only looks at the pile size (always pick up under 12, never over 25).
+**New (Normal and Hard; Easy keeps the old rule):** the waste pile's cards are public (every card that went to it was seen), so the computer knows exactly what it would pick up. Imagine the opponent's hand fairly (`weightedDeals`, opponent only; Normal 30 deals, Hard 60) and play the last two out with the existing rollout code (`imagine` / `scoreRound`, both players, my hand = pile + this trick, I lead, no pick-up left). `pWin` = share of rollouts I win. Pick up when `pWin > FINAL_TWO_TUNING.pickUp` (Normal 0.40, Hard 0.35), with persona shift (careful +0.05, reckless −0.08). Losing after a pick-up scores the same as forfeiting, so only time is at stake: cap the rollouts at the speed budget (Hard ≤ 40 ms p95). Taunt line on a pick-up ("Not done yet!!").
+
+### 9ay.E Part E (3.6.0): computers forfeit a last two they cannot win
+
+**Recordings:** people forfeited 10 times, most within 2 to 5 s of being slapped in the last two, when (a) they had the lead and the other player was a known void in every suit they held (each lead gets slapped back into their hand), or (b) they held about twice the other player's cards or more. Computers never did (rule in `PROJECT.md` 6: computers do not use forfeit any time).
+**New (Normal and Hard):** after each trick in the last two (and after a slap), `chooseForfeit` in `moves.ts`: Hard: rollouts as in Part D from the current position; forfeit if `pWin < 0.06`. Normal: forfeit if the lock in (a) holds from public knowledge (voids shown by slaps, cards known from pick-ups), or if my count ≥ 2 × theirs + 3 and I was slapped in the last two at least twice; then with chance 0.7 (so not every time). Easy: never. Think time 1.5 to 4 s (stakes). Taunts: none from the forfeiter; the other computer players' existing "Coward!!" stays for people only.
+
+### 9ay.F Part F (3.5.0, replaces 9at.4's refuse rule): refusing take-cards asks like people do
+
+**Recordings:** 33 asks, 4 refused, all by people. Each refuser held 1 or 2 cards, 3 of the 4 held a joker (sure to go out soon anyway), and 3 of the 4 had slapped the asker over and over that game (17 to 1, 30 to 4, 17 to 16 with 2 this round). Computers accepted every ask, and today's rule (`chooseTakeAnswer`) only refuses with 3+ cards, the opposite of what people do.
+**New (Normal and Hard; Easy keeps the old rule):**
+1. Refuse only when it costs me nothing: I would still expect the same place (Hard: rollouts of "refuse and play on" vs "go out now", refuse only if expected place is no worse than going out now plus `REFUSE_TUNING.slack` 0.15; Normal: I hold a joker and at most 2 cards, or 1 card that is the highest left of its suit, or the asker is next before me and I am a known void in a suit they hold).
+2. And I have a reason: grudge on the asker ≥ 2 (9at.4 grudges), or I can keep slapping them (I sit right after them and am void in a suit they hold), or the asker is close to me in the game score and refusing keeps them stuck.
+3. Then refuse with chance 0.6 (windup 0.8, careful 0.4). Never refuse when my place would be worse, never in the Ultimate Round's last three players if refusing can lose me the Ultimate Winner (Hard check only).
+4. Rival lines on a refusal ("Not a chance, {name}!!", "Keep them, {name}"); computer-only phrases in `catch-phrases.md`.
+
+### 9ay.G Part G (3.6.0): flush out a card
+
+**User:** "if they know the next player is holding a higher card and the player after slaps, flush their card out." **Recordings:** in 51 such spots (next player publicly holds a higher card of the led suit from a pick-up, the player after them is a known void) people played under that card 15 times and over it 8 times; computers went over 13 times in 28, so they often took the slap themselves.
+**New (Normal; Hard already sees this in its search, check with a unit test):** when following, if the next player still to play is known to hold a higher card of the led suit and the player after them is a known void in it, play my highest card that is still **under** the next player's lowest known higher card (so they must go over and get slapped, or play under me only if they have a lower card I can't know about). If all my cards are over it, play my lowest. Unit test for both cases and for Hard choosing the same in a clear position.
+
+### 9ay.H Part H (3.6.0): less predictable take-cards asks
+
+**Recordings:** 9 of the 13 computer asks came on trick 9 exactly (the gate opens there), so people can see them coming; people asked anywhere from trick 9 to 25, and mostly asked a player with 1 or 2 cards while holding 7+ (a cheap take that also gives them the lead).
+**New:** the trick gate opens at a random trick from 6 to 14 per round (seeded); the gain in 9as.3 adds `TAKE_TUNING.leadBonus` 0.2 when the target has 1 or 2 cards (taking them gives me the lead and costs few cards). No other change.
+
+### 9ay.I Tests and arena bars (3.6.0)
+- Fair play: all new choosers in `tests/ai/fairplay.test.ts` (same decision for sessions that differ only in hidden cards).
+- Arena 2000 games, 4 and 5 seats: new Normal and new Hard each not worse than 3.5.0 by more than 0.01 average place, and better on "last place rate in rounds that reach the last two". Report: pick-ups per final two, forfeits per last two, refusals per ask, asks per round, before and after.
+- Speed: Hard p95 ≤ 40 ms, Normal ≤ 10 ms.
+- Easy golden unchanged.
+
+### 9ay.J Phone checklist (after the last build)
+1. Online with two phones and computers: open Stats (Awards tab), the take sheet, Watch, Last trick, menu, rules and sound in turn while cards are played and tricks end: nothing flashes, slides again or disappears.
+2. Hold a joker with your last normal card and play it: the others still see you holding a card until the trick ends; slapped, nothing visibly "comes back".
+3. Ultimate Round: no Deal again button; computers never call it.
+4. Last two against a computer: sometimes it picks up the pile and plays on; in a hopeless spot it forfeits within a few seconds.
+5. Slap a computer often, then ask it for its cards when it holds a joker and one card: it sometimes refuses, with a line; it never refuses when that would cost it a place.
+6. Computers' take-cards asks don't always come on the same trick.
+
+
+## 9az. Two kinds of computer player: Classic and Like people (from the recordings), with a switch in Settings (PLAN, Opus, user 2026-11-25 11:13 to 11:17; spec `PROJECT.md` 12ac; written for Haiku; target **3.7.0**, built after 9ay 3.6.0; APPROVED 11:17 "push all the plan")
+
+**User:** "Have two sets of AI. One that is as it is, and one more dynamic based on the recordings. Have a switch on settings to choose." **Opus reading:** "as it is" = the computer players as they will be after 3.6.0 (the fixes the user asked for in 9ay, such as pick-up, forfeit and refusals, are in both). If the user meant the computers exactly as in 3.3.1, the switch still works the same way: Classic simply leaves out the 9ay.D to 9ay.H parts too (one flag, `style === 'classic'`); ask before building only if the user says so.
+
+### 9az.1 The switch
+1. **Settings** (the ☰ Settings / Sound sheet, beside the AI recordings switch): a row "Computer players" with two choices, **Classic** and **Like people**. Short line under it: "Like people: plays like the people in your recorded games." Default **Classic** (nothing changes until it is switched).
+2. Saved on the phone with the sound settings (`src/audio/settings.ts` or a new key in the same store; it must survive version updates like the other settings).
+3. **Who decides in a network game:** the host's phone runs the computer players, so the host's setting is used. The lobby settings summary (`netlobby.ts` `settingsSummary`) shows "Computers: Like people" so guests know. A setting change mid-game applies from the next round.
+4. **Saved games** store the style at game start (`SavedGame.aiStyle`, default `'classic'` for old saves) so Carry on plays the same way.
+5. Easy stays a beginner in both styles: the Like people changes apply to Normal and Hard only (Easy may use 9az.2 items 5 and 6, which are about manners, not skill).
+
+### 9az.2 What "Like people" changes (each a small, separate rule, all tuning in `PEOPLE_TUNING` in a new `src/ai/people.ts`; numbers from the recordings analysis, project doc `claude/pubby-recordings-analysis-2026-11-24.md`)
+1. **Mixed leads.** When the chosen lead suit's risk is low (`leadRisk < 0.2`) and I hold 3+ cards of it, with chance `midLead` 0.15 lead a middle card instead of the highest or lowest (people 16%, computers 5%). Never when it raises the slap risk above 0.2. Hard: only among cards within the 9at.4 close-choice margin.
+2. **Gang up on the leader.** In close choices (same margin as grudges), prefer hurting the player with the best game score or the fewest cards, as well as the rival (weight `leaderPile` 0.5 of the rival weight).
+3. **Joker as an escape.** Prefer playing a joker while I hold 3+ cards when every lead I have is risky (all suits' lead risk > 0.4), instead of keeping it for the end (people: 16 of 29 jokers led with 3+ cards).
+4. **Personalities from real players.** Three new personas, picked at random per computer per game, next to the old four:
+   - *Bold*: leads high early and often, refuses asks from players it slaps (like seat P3 in the long game).
+   - *Chancer*: asks for cards more (gate chance × 1.5), mixes leads more (`midLead` 0.25).
+   - *Quick quitter*: forfeits a bad last two sooner (9ay.E bars × 1.5).
+   So a table of computers plays differently from game to game.
+5. **Deal again like people.** People called 29 of 31 Deal again votes. With a weak hand (`handDanger` in the top 25% of deals), call it with chance 0.35, and vote yes on others' calls with chance 0.6 when my hand is below average (Classic: as now).
+6. **Watching.** Agree to every watch request except from a rival (grudge ≥ 2): then refuse with chance 0.5 (Classic: as now, 0.75 agree).
+7. **Human timing from the recordings.** The 3.5.0 think times are scaled so the median is about 2.0 s and the 90th percentile about 5.7 s for Normal and Hard (the people's numbers), still capped at 4 s for forced plays and 6 s otherwise. Fast forward and Skip as now.
+
+### 9az.3 The recordings stats script (used for tuning now and later)
+1. `testbed/recording_stats.py <file.txt>`: reads an AI recordings file (one or many games), rebuilds each round's hands from the public log (as Opus did on 2026-11-25: cards played, slap pick-ups, takes; cards that moved in a take marked uncertain), and prints, per kind (person / computer): lead high / low / middle, early-trick high leads, follow choice, slap card, think time median and p90, ask trick and sizes, refusals with grudge context, forfeits, final-two choices, flush-out spots, Deal again calls, watch answers.
+2. `--json` writes the same numbers to a file. `testbed/ai_arena.ts --people-from stats.json` builds the arena's people seats from those numbers (lead mix, ask timing, refusal rate, forfeit rule), so both styles are tested against seats that play like the user's group.
+3. Each new recordings file the user shares can be run through it; the DEVLOG records the numbers and any `PEOPLE_TUNING` change.
+
+### 9az.4 Tests and bars
+- Unit tests for every rule in 9az.2 (fires / does not fire), the setting (saved, read, default Classic, old saves load as Classic), the host's style used in network games, and Easy unchanged.
+- Fair play: `tests/ai/fairplay.test.ts` runs both styles.
+- Arena 2000 games, 5 seats, people seats from `--people-from` (the 2026-11-24 file): Like people not worse than Classic by more than 0.03 average place (it may trade a little strength for being harder to read); report how often each style is slapped and how often each comes last. Classic's results must equal 3.6.0 for the same seed (golden check).
+- `recording_stats.py` on the 2026-11-24 file gives the numbers in the project doc (people: lead middle about 16%, think median about 2.0 s, 33 asks, 4 refusals).
+- Speed budget as 9at.1.
+
+### 9az.5 Version and docs
+3.7.0. `PROJECT.md` 12ac and section 12c (computer players) get the two styles; quick rules: one line under computer players. Test build before push.
+
+### 9az.6 Phone checklist
+1. Settings: "Computer players" shows Classic and Like people; the choice is kept after closing the app and after an update.
+2. Single player on Like people, 3 Normal or Hard computers, a few rounds: they sometimes lead a middle card, call Deal again now and then, think about as long as a person, and play differently from game to game.
+3. Switch to Classic: they play as in 3.6.0.
+4. Online as host on Like people: the lobby shows "Computers: Like people"; a guest sees the same behaviour.
+5. Carry on a saved game: it keeps the style it started with.
+
+### 9az.7 How Haiku builds everything (user 11:17: "Haiku does it all at once")
+One fresh chat, in order: 9ay 3.3.2 → 9at.3 3.4.0 → 9at.4 3.5.0 (with 9ay.F) → 9ay 3.6.0 → 9az 3.7.0. Each build as 9at.5 (code, tests, checks, five MD files, local commit, DEVLOG numbers; a failed arena bar after two tuning tries is noted and the build carries on). One test link at the end with both phone checklists (9ay.J, 9az.6). Push to `main` only on "push".
+
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.

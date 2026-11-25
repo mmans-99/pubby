@@ -650,6 +650,18 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] Recording size decided: 100 KB target dropped, ~190 KB accepted, ceiling 209,700 bytes (`CODE.md` 9aw.1)
 - [x] 3.3.1: fix sharing AI recordings on Android (`.txt`, share only counts when it opens), Save to phone, Delete keeps a 14-day Restore (`CODE.md` 9ax). Built and pushed to `main` on the user's "push"; phone test on GitHub Pages still to do (9ax.6). User lost 20 games to this bug on 3.3.0
 - [ ] 3.4.0: Normal reads, per-person trust, situation, remove 4k (9at.3)
-- [ ] 3.5.0: grudges and human timing (9at.4)
+- [ ] 3.5.0: grudges and human timing (9at.4) (its refuse rule is replaced by `CODE.md` 9ay.F)
+
+## Plan 9ay (3.3.2 and 3.6.0): pop-ups that never flash, hidden jokers, Ultimate Round, endgame computers (`CODE.md` 9ay, `PROJECT.md` 12ab; approved 2026-11-25 11:17)
+- [x] User approves 9ay (2026-11-25 11:17; swap off in the Ultimate Round)
+- [ ] 3.3.2, built before 3.4.0: Part A one pop-up layer (`layers.ts`, `popupStack`, node reuse, `layers.test.ts`, `flash_check.py`, CLAUDE.md line); Part B jokers held with the last normal card stay in the count; Part C no Deal again and no hidden swap in the Ultimate Round
+- [ ] 3.6.0, after 3.5.0: Part D final-two pick-up by rollouts; Part E forfeit a lost last two; Part G flush out; Part H less predictable asks; arena bars 9ay.I
+- [ ] Phone checklist 9ay.J
+
+## Plan 9az (3.7.0): Classic and Like people computer players, Settings switch (`CODE.md` 9az, `PROJECT.md` 12ac; approved 2026-11-25 11:17)
+- [ ] Settings switch, saved style per game, host's style in network games
+- [ ] Like people rules 9az.2 items 1 to 7 (`src/ai/people.ts`, `PEOPLE_TUNING`)
+- [ ] `testbed/recording_stats.py` and arena `--people-from`
+- [ ] Tests and bars 9az.4; phone checklist 9az.6
 - [ ] One test build for all five, combined checklist 9at.6 + 9au.6, push on "push"
 - [ ] User shares recordings (aim 30 to 50 games); Opus studies them and retunes 9at
