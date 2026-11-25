@@ -1,4 +1,4 @@
-// CODE.md 9z.6 step 3 (regression): the moves the bots make with learning off (2.38.0; 2.34.5, 2.34.3 and 2.34.2's files are kept).
+// CODE.md 9z.6 step 3 (regression): the moves the bots make (3.4.0: Easy only is checked; see regress.test.ts) (2.38.0; 2.34.5, 2.34.3 and 2.34.2's files are kept).
 // Plays seeded all-computer games and records the first `total` decisions: the seed, the place in
 // the game, the seat, its level and the actions sent. regress.test.ts replays the same games and
 // checks that every decision is still the same when learning is off (habits null) and on Easy.

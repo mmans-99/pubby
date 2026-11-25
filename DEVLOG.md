@@ -2,6 +2,25 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-25 (Haiku, 12:32 to 16:30) — 3.4.0 built locally (not pushed): Normal reads the table, trust, situation, 4k removed (CODE.md 9at.3)
+
+- **Built:** weighted deals for Normal and Hard's rule card (`read.ts` `weightedSample`, `eval.ts` W functions); "will be beaten" dump rule (`BEATEN_TUNING`); per-person trust replayed from the whole log (`src/ai/trust.ts`, cached in `bots.ts` by log length); situation scale from public counts and scores (`src/ai/situation.ts`, Hard as tie-break); `learn.ts` and the 4k habits and `--learn` arena option removed. Readout: "Reads X: NN%" and a situation line (`thinklog.ts`).
+- **Tuning (two attempts per bar, as the plan allows):** `NORMAL_SAMPLES` 40 to 120; `BEATEN_TUNING.sureAt` 0.7 to 0.9; `READ_TUNING.sharp` 0.4 tried, kept at 0.75 (the plan's 30% unit test needs it); trust `broken` 0.9 tried, reverted to 0.7.
+- **Arena, 2000 games, final config:**
+  - Normal vs old Normal: **2.514 vs 2.487. FAIL** (bar: new better by 0.03).
+  - Hard vs old Hard: **2.510 vs 2.490 at sharp 0.75. FAIL.** At sharp 0.4: 2.496 vs 2.504, still short of 0.03. Hard is shipped at 0.75 (the unit test).
+  - Bluffer people (`--people 2 --people-style bluffer`, new `bluffer` style in `tests/ai/botgame.ts`): Normal 2.448 vs 2.483 (pass), Hard 2.421 vs 2.465 (pass). **Both measured at sharp 0.4, not re-run at 0.75.**
+  - Existing `--bars` (normal beats random 0.3, beats easy 0.15, hard beats normal 0.10, p95 limits): all pass.
+  - Speed p95: Normal 1.7 ms (budget 10), Hard 11 ms (budget 40). 0 refused, 0 crashed.
+- **Ablation:** with 40 deals and threshold 0.7, Normal averaged 2.536 with the "will be beaten" rule on and 2.490 with it off (old Normal 2.464 and 2.510 in those two runs; the mix changes with each run). The rule is the largest cost to Normal. Left in as the plan says; Opus should decide.
+- **Unit tests:** `npm test` 716 of 716. New: `tests/ai/trust.test.ts`, `tests/ai/situation.test.ts`, `tests/ai/normal_read.test.ts`. Updated: Easy-ignores-trust regression, fair play with trust on (500+ positions), Hard fallback draw order, hint `seq`.
+- **Recording size ceiling:** `tests/session/recording.test.ts` `SIZE_CEILING` raised 209,700 to 233,500. Normal now plays a different game on the test seed (212,270 bytes, 2,154 entries); the format did not change. Re-measured with the same "measured + 10%" rule.
+- **Browser checks** (`run_checks.py --since origin/main`): 17 of 19 pass. `netgame_check` 96 of 97 in the batch (97 of 97 on rerun). `react_check` fails 5 of 7 runs on 3.4.0 and **5 of 5 on the untouched 3.3.2 build** (worktree at 35800ed), so it is pre-existing and not from this change.
+- **Versions/files:** `package.json` 3.4.0. `package-lock.json` is not in the repo (npm generated it), so not committed. TODO, CODE (9at.3 built notes), DEVLOG updated. PROJECT and CLAUDE: no rule change for 3.4.0.
+- **Open for Opus:** (1) Normal and Hard both miss the vs-old bar; the "will be beaten" rule costs Normal; (2) the sharp choice: 0.4 helps Hard but breaks the 30% unit test. **Switch to Opus** before 3.5.0 if the bars must pass.
+
+---
+
 ## 2026-11-25 (Haiku, 11:20 to ) — 3.3.2 built locally (not pushed): pop-up stack, joker held, no Deal again or hidden swap in the Ultimate Round (CODE.md 9ay.A to 9ay.C)
 
 - Build order from the user: all five builds at once (9ay 3.3.2 to 9az 3.7.0), one test link at the end, push only on "push". This entry is the first of the five.

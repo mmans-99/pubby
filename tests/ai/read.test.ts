@@ -34,7 +34,7 @@ const std = (id: string): StandardCard => standard(id);
 
 test('rule 1: a low lead while the lead was safe says nothing above that rank is held', () => {
   const m = withHistory([note({ player: 'a', card: std('clubs-3'), lead: true, slapRiskAfter: 0.05 })]);
-  assert.deepEqual(hintsFrom(m), [{ player: 'a', suit: 'clubs', kind: 'above', above: 3, strength: 0.8, trick: 0 }]);
+  assert.deepEqual(hintsFrom(m), [{ player: 'a', suit: 'clubs', kind: 'above', above: 3, strength: 0.8, trick: 0, seq: 1 }]);
 });
 
 test('rule 1 does not fire when the lead was risky', () => {
@@ -57,7 +57,7 @@ test('rules 2/3 do not fire when the card beats the top, or when a slap risk was
 
 test('rule 4: a high card into a slap risk hints that the player is emptying the suit', () => {
   const hints = hintsFrom(withHistory([note({ player: 'a', card: std('spades-13'), slapRiskAfter: 0.8 })]));
-  assert.deepEqual(hints, [{ player: 'a', suit: 'spades', kind: 'short', above: 0, strength: 0.5, trick: 0 }]);
+  assert.deepEqual(hints, [{ player: 'a', suit: 'spades', kind: 'short', above: 0, strength: 0.5, trick: 0, seq: 1 }]);
   assert.equal(READ_TUNING.highRank, 12);
 });
 
@@ -76,7 +76,7 @@ test('a hint ends when the player picks up a card of its suit (a note before the
 test('weights never reach zero, and a known card never moves a weight', () => {
   const m = withHistory([]);
   const deal = { a: cards('clubs-14', 'hearts-2'), b: cards('clubs-13') } as Record<PlayerId, Card[]>;
-  const hint: Hint = { player: 'a', suit: 'clubs', kind: 'above', above: 2, strength: 1, trick: 0 };
+  const hint: Hint = { player: 'a', suit: 'clubs', kind: 'above', above: 2, strength: 1, trick: 0, seq: 0 };
   // Unknown: clubs-14 breaks the hint once.
   assert.equal(breaksOf(m, deal, hint), 1);
   assert.ok(weightOf(m, deal, [hint], {}) > 0);

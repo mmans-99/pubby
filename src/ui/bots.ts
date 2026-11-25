@@ -35,6 +35,7 @@ import { defaultRng } from '../rules/rng.ts';
 import type { PlayerId, Session, SessionAction, SessionEvent } from '../session/types.ts';
 import { actorOf, CATCH_PHRASES, runActions, runsSession, shuffling, showReaction, trickAnimating } from './game.ts';
 import { setThinking } from './thinking.ts';
+import { trustFrom } from '../ai/trust.ts';
 import { hostSendReaction, hostSendSkipping } from './netplay.ts';
 import type { BotsInfo, SavedGame } from './storage.ts';
 import { getState, update } from './store.ts';
@@ -70,6 +71,8 @@ interface Driver {
   readonly skipAt: Map<PlayerId, number>;
   last: PlayerId | null;
   readonly lastReact: Map<PlayerId, number>;
+  /** 3.4.0 (9at.3 step 2): each computer player's trust in the people, cached by the log length it was made at. */
+  readonly trust: Map<PlayerId, { len: number; map: Record<PlayerId, number> }>;
 }
 
 let driver: Driver | null = null;
@@ -166,8 +169,21 @@ function driverFor(g: SavedGame): Driver {
     skipAt: new Map(),
     last: null,
     lastReact: new Map(),
+    trust: new Map(),
   };
   return driver;
+}
+
+/**
+ * 3.4.0 (9at.3 step 2): the trust computer player `id` has in each player's plays, replayed from the
+ * whole game log (trust.ts). Cached until the log grows, so it is worked out once per new event.
+ */
+function trustOf(d: Driver, s: Session, id: PlayerId, seen: AiSeen): Record<PlayerId, number> {
+  const hit = d.trust.get(id);
+  if (hit && hit.len === s.log.length) return hit.map;
+  const map = trustFrom(s.log.map((entry) => entry.event), id, s.order, seen);
+  d.trust.set(id, { len: s.log.length, map });
+  return map;
 }
 
 /** Shows reactions from the computer players for the events just learnt (CODE.md 9m.3 react.ts). */
@@ -223,7 +239,7 @@ function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; 
     const seat = g.bots!.seats[id]!;
     let decision: Decision | null;
     try {
-      decision = decide(seens.get(id)!, d.memory.get(id)!, seat, rng);
+      decision = decide(seens.get(id)!, d.memory.get(id)!, seat, rng, trustOf(d, s, id, seens.get(id)!));
     } catch (err) {
       console.error('Computer player could not decide', id, err);
       d.skipAt.set(id, s.log.length);

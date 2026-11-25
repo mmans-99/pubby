@@ -5,14 +5,11 @@
 //   npx tsx testbed/ai_arena.ts --bars     (the pass bars in CODE.md 9m.4, 2000 games each)
 //   add --workers N (default: the number of CPU cores). Games are split into N chunks, each run
 //   in its own process; each game keeps its seed, so the results do not depend on N (CODE.md 9o.5).
-//   Learning arena (CODE.md 9z.6 step 2), counting only:
 //   --people N                 the first N seats are people (bot code, no computer tag)
-//   --people-style bot|careful|reckless|mixed   their personality (default bot = a normal bot's random one)
-//   --learn                    keep a habit table per game from the people seats; computer Normal and Hard
-//                              bots play with it (CODE.md 9z.6 step 3); report the people's pooled rates,
-//                              the learned factors and the places of computer seats only
+//   --people-style bot|careful|reckless|mixed|bluffer   their personality (default bot = a normal bot's random one;
+//                              bluffer = the bot code, but leads a high card low 40% of the time)
 //   --levels normal,old-normal   old-normal / old-hard seats play the frozen AI in testbed/ai_old (before/after bars, 9as)
-//   e.g. --games 2000 --people 4 --learn   measures what the Normal bot does (the neutral rates)
+//   e.g. --games 2000 --people 4   the people seats play the bot code; the computer seats' places are reported
 //
 // Output is JSON: games finished, refused moves (must be 0), crashed moves
 // (must be 0), average place by level and personality (place 1 = first out,
@@ -25,7 +22,6 @@ import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { playBotGame, type BotGameResult, type PeopleSetup, type SeatLevel } from '../tests/ai/botgame.ts';
 import { decide as oldDecide } from './ai_old/decide.ts';
-import type { HabitName } from '../src/ai/learn.ts';
 
 interface Args {
   games: number;
@@ -38,10 +34,9 @@ interface Args {
   setup: ArenaSetup;
 }
 
-/** The learning options from the command line. Empty = the arena as before (all computer seats). */
+/** The arena setup from the command line. Empty people = the arena as before (all computer seats). */
 export interface ArenaSetup {
   readonly people?: PeopleSetup;
-  readonly learn?: boolean;
 }
 
 /** One chunk of games: game numbers from `from` (inclusive) to `to` (exclusive). */
@@ -55,7 +50,7 @@ interface Job {
   setup?: ArenaSetup;
 }
 
-const STYLES: readonly PeopleSetup['style'][] = ['bot', 'careful', 'reckless', 'mixed'];
+const STYLES: readonly PeopleSetup['style'][] = ['bot', 'careful', 'reckless', 'mixed', 'bluffer'];
 
 function parseArgs(argv: string[]): Args {
   const get = (name: string): string | undefined => {
@@ -68,7 +63,6 @@ function parseArgs(argv: string[]): Args {
   const count = Number(get('people') ?? 0);
   const setup: ArenaSetup = {
     ...(count > 0 ? { people: { count, style } } : {}),
-    ...(argv.includes('--learn') ? { learn: true } : {}),
   };
   return {
     games: Number(get('games') ?? 200),
@@ -109,12 +103,8 @@ interface Totals {
   /** 9ap.8: applied take-card asks by level, and computer seat-rounds by level (for asks per round). */
   asks: Map<string, number>;
   seatRounds: Map<string, number>;
-  /** Pooled chances and yes counts of every people seat, over all games (--learn). */
-  habits: Record<HabitName, { chances: number; yes: number }>;
-  /** Places of computer seats only (no people seats), by level: the bots the learning bars compare. */
+  /** Places of computer seats only (no people seats), by level. */
   computerByLevel: Map<string, Acc>;
-  /** Learned factors summed over computer Normal and Hard card decisions (--learn, CODE.md 9z.5). */
-  learned: { risk: number; jokerSave: number; decisions: number; moved: number };
 }
 
 function emptyTotals(): Totals {
@@ -129,9 +119,7 @@ function emptyTotals(): Totals {
     decisionMs: new Map(),
     asks: new Map(),
     seatRounds: new Map(),
-    habits: { boldFollow: { chances: 0, yes: 0 }, highLead: { chances: 0, yes: 0 }, earlyJoker: { chances: 0, yes: 0 } },
     computerByLevel: new Map(),
-    learned: { risk: 0, jokerSave: 0, decisions: 0, moved: 0 },
   };
 }
 
@@ -155,12 +143,6 @@ function absorb(t: Totals, r: BotGameResult): void {
       if (!seat.person) add(t.computerByLevel, seat.level, place);
     }
   });
-  if (r.learned) {
-    t.learned.risk += r.learned.risk;
-    t.learned.jokerSave += r.learned.jokerSave;
-    t.learned.decisions += r.learned.decisions;
-    t.learned.moved += r.learned.moved;
-  }
   for (const [level, n] of Object.entries(r.asks)) t.asks.set(level, (t.asks.get(level) ?? 0) + (n ?? 0));
   r.seats.forEach((seat) => {
     if (!seat.person) t.seatRounds.set(seat.level, (t.seatRounds.get(seat.level) ?? 0) + seat.places.length);
@@ -170,38 +152,6 @@ function absorb(t: Totals, r: BotGameResult): void {
     list.push(d.ms);
     t.decisionMs.set(d.level, list);
   }
-  if (r.habits) {
-    for (const person of Object.values(r.habits.people)) {
-      for (const name of Object.keys(t.habits) as HabitName[]) {
-        t.habits[name].chances += person[name].chances;
-        t.habits[name].yes += person[name].yes;
-      }
-    }
-  }
-}
-
-/**
- * Average learned factors over the computer Normal and Hard card decisions (CODE.md 9z.5 bar 3).
- * `risk` below 1 = the bots play boldly; above 1 = carefully. `shareMoved` = how often a factor was not 1.
- */
-function learnedSummary(t: Totals): Record<string, number | null> {
-  const n = t.learned.decisions;
-  return {
-    decisions: n,
-    averageRisk: n > 0 ? Math.round((t.learned.risk / n) * 10000) / 10000 : null,
-    averageJokerSave: n > 0 ? Math.round((t.learned.jokerSave / n) * 10000) / 10000 : null,
-    shareMoved: n > 0 ? Math.round((t.learned.moved / n) * 10000) / 10000 : null,
-  };
-}
-
-/** Pooled rate per habit: yes / chances over every people seat and game (null when no chances). */
-function habitRates(t: Totals): Record<HabitName, { chances: number; yes: number; rate: number | null }> {
-  const out = {} as Record<HabitName, { chances: number; yes: number; rate: number | null }>;
-  for (const name of Object.keys(t.habits) as HabitName[]) {
-    const { chances, yes } = t.habits[name];
-    out[name] = { chances, yes, rate: chances > 0 ? Math.round((yes / chances) * 10000) / 10000 : null };
-  }
-  return out;
 }
 
 function report(t: Totals, extra: Record<string, unknown> = {}): Record<string, unknown> {
@@ -237,7 +187,6 @@ function runGames(job: Job): BotGameResult[] {
         rounds: job.rounds,
         seed: job.seedBase + g,
         ...(job.setup?.people ? { people: job.setup.people } : {}),
-        ...(job.setup?.learn ? { learn: true } : {}),
         // 9as.3 (3.2.2): the frozen AI for old-normal / old-hard seats (testbed/ai_old, see its README).
         oldDecide: oldDecide,
       }),
@@ -302,7 +251,6 @@ async function main(): Promise<void> {
           levels: args.levels,
           rounds: args.rounds,
           ...(people ? { people } : {}),
-          ...(args.setup.learn ? { learnedHabits: habitRates(t), learnedBots: learnedSummary(t) } : {}),
         }),
         null,
         2,

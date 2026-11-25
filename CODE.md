@@ -5089,6 +5089,13 @@ Gates for 3.2.1: `npm run check`, `npm test`, `tablet_check.py` (plain and `--sa
 2. If a build's arena bar fails after **2 tuning attempts** (tuning constants only, as the plan allows), do not force it: commit what passes with the bar marked failed in the DEVLOG, skip the steps that depend on it, carry on with 3.5.0 (it does not depend on reading), and say so at the end with the "Switch to Opus" line.
 3. After the last build: one test build (published test link) covering all five, with the combined phone checklist (9at.6 plus 9au.6) and the `?learnlog=1` link. Push to `main` only when the user says "push".
 
+**9at.3 built notes (3.4.0, Haiku, 2026-11-25; not pushed):**
+- Built: `src/ai/read.ts` (`weightedSample` returns weights, `Hint.seq`), `src/ai/eval.ts` (`pVoidW`, `leadRiskW`, `pSlapAfterMeW`, `pHigherW`), `src/ai/trust.ts` (new: `trustFrom` replays the whole log, rules in the file), `src/ai/situation.ts` (new), `src/ai/moves.ts` (Normal and Hard rule card read the weighted deals; "will be beaten" dump rule; situation multiplies risk), `src/ai/decide.ts` and `src/ai/search.ts` (`habits` parameter becomes `trust`), `src/ai/learn.ts` and the 4k arena `--learn` removed.
+- Driver: `src/ui/bots.ts` caches trust per computer by log length (`trustOf`); `src/ui/thinklog.ts` shows "Reads X: NN%" and the situation line.
+- Tuning used (two attempts per bar, as the plan allows): `NORMAL_SAMPLES` 40 to 120; `BEATEN_TUNING.sureAt` 0.7 to 0.9; `READ_TUNING.sharp` tried 0.4 (kept at 0.75 for the plan's 30% unit test); trust `broken` tried 0.9 (reverted to 0.7).
+- Arena (2000 games each, final config): Normal vs old Normal 2.514 vs 2.487 (FAIL, needs new better by 0.03). Hard vs old Hard 2.496 vs 2.504 at sharp 0.4 (FAIL). At sharp 0.75 Hard was 2.510 vs 2.490. Bluffer people (2 people seats): Normal 2.448 vs 2.483 (pass), Hard 2.421 vs 2.465 (pass) (both measured at sharp 0.4). Existing `--bars`: all pass. Speed p95: Normal 1.7 ms (budget 10), Hard 11 ms (budget 40).
+- Ablation (40 deals, sureAt 0.7): the will-be-beaten rule alone cost Normal about 0.04 places; without it Normal was 2.490 vs 2.510.
+
 ### 9at.6 Combined phone checklist (after all four builds)
 **3.2.2 (9as):**
 1. Single player, go out first, tap Watch and pick a computer: the sheet and the watched hand stay up while tricks fly to the waste pile.

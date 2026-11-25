@@ -4,6 +4,8 @@
  * beliefs its own memory and its own public view support (`beliefLines`), so the sheet can never
  * show a hidden hand. Redrawn on every draw, because it is built from the live driver state.
  */
+import { trustFrom } from '../ai/trust.ts';
+import { situationOf } from '../ai/situation.ts';
 import { beliefLines } from '../ai/readout.ts';
 import { seenBy } from '../ai/seen.ts';
 import { seededRng } from '../rules/rng.ts';
@@ -40,7 +42,16 @@ export function thinkSections(g: SavedGame): ThinkSection[] {
     if (!seat || !m || seat.level === 'easy') continue;
     const seen = seenBy(s, id, s.log.length);
     const nameOf = (p: PlayerId): string => seen.view.players.find((x) => x.id === p)?.sessionName ?? p;
-    out.push({ thinker: nameOf(id), lines: beliefLines(m, seen, seededRng(1), nameOf) });
+    // 3.4.0 (9at.3): how much this player reads each person, and how the situation shifts its risk.
+    const trust = trustFrom(s.log.map((entry) => entry.event), id, s.order, seen);
+    const trustLines = seen.session.order
+      .filter((p) => p !== id && (seen.view.players.find((x) => x.id === p)?.cardCount ?? 0) > 0)
+      .map((p) => `Reads ${nameOf(p)}: ${Math.round((trust[p] ?? 1) * 100)}%${(trust[p] ?? 1) < 0.6 ? ' (its hints have often been wrong)' : ''}`);
+    const sit = situationOf(seen);
+    const situationLine = sit.round === 'most' || sit.game === 'leading' ? 'Playing safer: most cards or well ahead'
+      : sit.round === 'fewest' || sit.game === 'worst' ? 'Taking risks: nearly out or near the bottom'
+        : 'Playing as usual';
+    out.push({ thinker: nameOf(id), lines: [situationLine, ...trustLines, ...beliefLines(m, seen, seededRng(1), nameOf)] });
   }
   return out;
 }

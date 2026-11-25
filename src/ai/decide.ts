@@ -39,7 +39,7 @@ import {
   chooseTap,
   chooseVote,
 } from './moves.ts';
-import type { Habits } from './learn.ts';
+import type { TrustMap } from './trust.ts';
 import type { Memory } from './memory.ts';
 import type { Persona, ThinkKind } from './persona.ts';
 import type { AiSeen } from './seen.ts';
@@ -50,10 +50,10 @@ export interface Decision {
 }
 
 /**
- * `habits` is the game's learned table (CODE.md 9z), or null for learning off (the default, and
- * every game before 2.35.0). Only the card on my turn reads it; votes, swaps and the rest do not.
+ * `trust` is what this computer player thinks of each person's plays (trust.ts, 9at.3). Only the card
+ * on my turn reads it; votes, swaps and the rest do not.
  */
-export function decide(seen: AiSeen, m: Memory, persona: Persona, rng: Rng, habits: Habits | null = null): Decision | null {
+export function decide(seen: AiSeen, m: Memory, persona: Persona, rng: Rng, trust: TrustMap = {}): Decision | null {
   const v = seen.view;
   const s = seen.session;
   const me = seen.me;
@@ -102,7 +102,7 @@ export function decide(seen: AiSeen, m: Memory, persona: Persona, rng: Rng, habi
       const ask = chooseTakeAsk(seen, m, rng);
       if (ask) return one(ask, 'hard');
     }
-    const card = chooseCard(seen, m, persona, rng, habits);
+    const card = chooseCard(seen, m, persona, rng, trust);
     return one(card, v.legalCardIds.length === 1 ? 'forced' : 'hard');
   }
 

@@ -7,6 +7,7 @@ import { isStandard, SUITS, type Card, type Suit } from '../rules/cards.ts';
 import type { PlayerId } from '../session/types.ts';
 import type { AiSeen } from './seen.ts';
 import { unknownPool, type Memory } from './memory.ts';
+import type { Weighted } from './read.ts';
 
 /** 2..14 for a standard card (Ace high), 0 for a joker. */
 export function rankValue(c: Card): number {
@@ -18,7 +19,7 @@ function cardCountOf(seen: AiSeen, p: PlayerId): number {
 }
 
 /** Players other than me who still hold cards. */
-function activeOthers(m: Memory, seen: AiSeen): PlayerId[] {
+export function activeOthers(m: Memory, seen: AiSeen): PlayerId[] {
   return m.order.filter((p) => p !== m.me && cardCountOf(seen, p) > 0);
 }
 
@@ -118,6 +119,52 @@ export function leadRisk(m: Memory, seen: AiSeen, suit: Suit): number {
   let none = 1;
   for (const p of activeOthers(m, seen)) none *= 1 - pVoid(m, seen, p, suit);
   return 1 - none;
+}
+
+/**
+ * 9at.3 step 1: the weighted versions. Each is the share of imagined deals (with their weights) that fit,
+ * for the same known facts as the plain versions: a known card means no void, a slap means a void.
+ */
+export function pVoidW(m: Memory, seen: AiSeen, w: Weighted, p: PlayerId, suit: Suit): number {
+  const known = m.known[p] ?? new Map();
+  for (const c of known.values()) if (isStandard(c) && c.suit === suit) return 0;
+  if (m.voids[p]?.has(suit)) return 1;
+  let total = 0;
+  let none = 0;
+  for (let i = 0; i < w.deals.length; i++) {
+    const weight = w.weights[i] ?? 0;
+    total += weight;
+    const cards = w.deals[i]?.[p] ?? [];
+    if (!cards.some((c) => isStandard(c) && c.suit === suit)) none += weight;
+  }
+  return total > 0 ? none / total : pVoid(m, seen, p, suit);
+}
+
+/** Weighted chance that anyone else still holding cards cannot follow `suit`, if I lead it. */
+export function leadRiskW(m: Memory, seen: AiSeen, w: Weighted, suit: Suit): number {
+  let none = 1;
+  for (const p of activeOthers(m, seen)) none *= 1 - pVoidW(m, seen, w, p, suit);
+  return 1 - none;
+}
+
+/** Weighted chance that someone still to play in this trick cannot follow `suit`. */
+export function pSlapAfterMeW(m: Memory, seen: AiSeen, w: Weighted, suit: Suit): number {
+  let none = 1;
+  for (const p of yetToPlay(m, seen)) none *= 1 - pVoidW(m, seen, w, p, suit);
+  return 1 - none;
+}
+
+/** Weighted chance that player p holds a standard card of `suit` ranked above `above` (9at.3: "will be beaten"). */
+export function pHigherW(w: Weighted, p: PlayerId, suit: Suit, above: number): number {
+  let total = 0;
+  let higher = 0;
+  for (let i = 0; i < w.deals.length; i++) {
+    const weight = w.weights[i] ?? 0;
+    total += weight;
+    const cards = w.deals[i]?.[p] ?? [];
+    if (cards.some((c) => isStandard(c) && c.suit === suit && c.rank > above)) higher += weight;
+  }
+  return total > 0 ? higher / total : 0;
 }
 
 /**

@@ -39,11 +39,13 @@ export interface Hint {
   readonly above: number;
   readonly strength: number;
   readonly trick: number;
+  /** The play note it came from (memory.ts PlayNote.seq): trust.ts counts each note's break once. */
+  readonly seq: number;
 }
 
 /** A hint from one play, or none. The strength is set by the rule that fired. */
 function hintFor(n: PlayNote): Hint | null {
-  const base = { player: n.player, suit: n.card.suit, trick: n.trick };
+  const base = { player: n.player, suit: n.card.suit, trick: n.trick, seq: n.seq };
   if (n.lead) {
     // Rule 1: a lead of rank r while the lead was safe. A sensible player leads their highest then.
     if (n.slapRiskAfter < READ_TUNING.safeLead) return { ...base, kind: 'above', above: n.card.rank, strength: 0.8 };
@@ -106,6 +108,25 @@ export function weightOf(
   return w;
 }
 
+/** Imagined deals with the weight each one earns from the hints (9at.3: Normal uses the weights directly). */
+export interface Weighted {
+  readonly deals: Record<PlayerId, Card[]>[];
+  readonly weights: number[];
+}
+
+/** `pool` imagined deals, each with its weight (no resampling). */
+export function weightedSample(
+  m: Memory,
+  seen: AiSeen,
+  pool: number,
+  rng: Rng,
+  trust: Readonly<Partial<Record<PlayerId, number>>> = {},
+): Weighted {
+  const deals = sampleDeals(m, seen, pool, rng);
+  const hints = hintsFrom(m);
+  return { deals, weights: deals.map((d) => weightOf(m, d, hints, trust)) };
+}
+
 /**
  * `keep` imagined deals drawn from `pool` imagined deals, each drawn by its weight (with replacement,
  * seeded by rng). With no hints every deal weighs 1, so this is a plain resample.
@@ -118,10 +139,8 @@ export function weightedDeals(
   rng: Rng,
   trust: Readonly<Partial<Record<PlayerId, number>>> = {},
 ): Record<PlayerId, Card[]>[] {
-  const deals = sampleDeals(m, seen, pool, rng);
+  const { deals, weights } = weightedSample(m, seen, pool, rng, trust);
   if (deals.length === 0) return deals;
-  const hints = hintsFrom(m);
-  const weights = deals.map((d) => weightOf(m, d, hints, trust));
   const total = weights.reduce((a, b) => a + b, 0);
   const out: Record<PlayerId, Card[]>[] = [];
   for (let k = 0; k < keep; k++) {

@@ -13,7 +13,9 @@ import type { Session } from '../../src/session/types.ts';
  * The 8-player size ceiling (bytes): 190,636 measured in 3.2.4 (seed 22, 10 rounds), plus 10%.
  * Target was 100 KB and is missed: see DEVLOG 3.2.4 and CODE.md 9av.B (Opus decides any format change).
  */
-const SIZE_CEILING = 209_700;
+// 3.4.0: re-measured. Normal now plays a different game on this seed (2,154 log entries, 212,270 bytes),
+// so the ceiling is that measured figure plus 10%. The format is unchanged (see DEVLOG 3.4.0).
+const SIZE_CEILING = 233_500;
 import { seededRng } from '../../src/rules/rng.ts';
 
 const NOW = Date.UTC(2026, 10, 22, 10, 0, 0);

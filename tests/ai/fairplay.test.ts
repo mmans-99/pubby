@@ -10,7 +10,7 @@ import type { Card } from '../../src/rules/cards.ts';
 import { seededRng, shuffle } from '../../src/rules/rng.ts';
 import type { PlayerId, Session } from '../../src/session/types.ts';
 import { decide } from '../../src/ai/decide.ts';
-import { rebuildHabits } from '../../src/ai/learn.ts';
+import { trustFrom } from '../../src/ai/trust.ts';
 import { seenBy } from '../../src/ai/seen.ts';
 import { playBotGame } from './botgame.ts';
 import { beliefLines } from '../../src/ai/readout.ts';
@@ -81,15 +81,14 @@ test('the bot makes the same move whatever the hidden cards are (at least 500 po
   assert.equal(changed, 0, `${changed} of ${positions} decisions changed when hidden cards moved`);
 });
 
-// CODE.md 9z.6 step 3: the same check with learning on. Two seats are people (no computer tag), so
-// the habit table is built from real public events. Hidden cards must still not change a move, and
-// the table must change some moves, or the check would prove nothing.
-test('with learning on, the bot makes the same move whatever the hidden cards are (at least 500 positions)', () => {
+// CODE.md 9at.3 (3.4.0): the same check with trust on. Trust is replayed from the public log and the
+// bot's own view, so hidden cards must still not change a move. Trust must change some moves, or the check
+// would prove nothing.
+test('with trust on, the bot makes the same move whatever the hidden cards are (at least 500 positions)', () => {
   let positions = 0;
   let changed = 0;
   let influenced = 0;
   for (const n of [3, 5, 8]) {
-    // 9af: 16 games per size (was 4): the table changes so few moves that 4 games could show none.
     for (let g = 0; g < 16; g++) {
       playBotGame({
         players: n,
@@ -98,14 +97,15 @@ test('with learning on, the bot makes the same move whatever the hidden cards ar
         seed: 7000 + n * 10 + g,
         people: { count: 2, style: 'reckless' },
         onDecision: ({ seen, memory, persona, session }) => {
-          const computerIds = session.players.filter((p) => p.computer).map((p) => p.id);
-          const table = rebuildHabits(session.log, session.order, computerIds);
+          const events = session.log.map((entry) => entry.event);
+          const trust = trustFrom(events, seen.me, session.order, seen);
           const seenAfter = scrambled(session, seen.me, 4242 + positions);
           const seenFake = seenBy(seenAfter, seen.me, session.log.length - seen.events.length);
-          const real = decide(seen, memory, persona, seededRng(99), table);
-          const fake = decide(seenFake, memory, persona, seededRng(99), table);
+          const trustFake = trustFrom(events, seen.me, session.order, seenFake);
+          const real = decide(seen, memory, persona, seededRng(99), trust);
+          const fake = decide(seenFake, memory, persona, seededRng(99), trustFake);
           if (JSON.stringify(real) !== JSON.stringify(fake)) changed++;
-          const plain = decide(seen, memory, persona, seededRng(99), null);
+          const plain = decide(seen, memory, persona, seededRng(99), {});
           if (JSON.stringify(real) !== JSON.stringify(plain)) influenced++;
           positions++;
         },
@@ -114,7 +114,7 @@ test('with learning on, the bot makes the same move whatever the hidden cards ar
   }
   assert.ok(positions >= 500, `only ${positions} positions checked`);
   assert.equal(changed, 0, `${changed} of ${positions} decisions changed when hidden cards moved`);
-  assert.ok(influenced > 0, 'the habit table never changed a move, so the check proves nothing');
+  assert.ok(influenced > 0, 'trust never changed a move, so the check proves nothing');
 });
 
 test('scrambling keeps every pile the same size and the bot\'s own hand', () => {

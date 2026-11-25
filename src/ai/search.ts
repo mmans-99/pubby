@@ -18,6 +18,7 @@ import type { Rng } from '../rules/rng.ts';
 import type { PlayerId } from '../session/types.ts';
 import { handDanger } from './eval.ts';
 import { weightedDeals } from './read.ts';
+import type { TrustMap } from './trust.ts';
 import type { Memory } from './memory.ts';
 import type { AiSeen } from './seen.ts';
 
@@ -157,14 +158,21 @@ export function scoreRound(start: PlayState, me: PlayerId, first: readonly PlayE
  * (D2.3). Empty when the search does not apply (not my turn, a choice
  * pending, or the round is not in play).
  */
-export function searchScores(seen: AiSeen, m: Memory, rng: Rng, samples = HARD_SAMPLES): { id: string; avg: number }[] {
+export function searchScores(
+  seen: AiSeen,
+  m: Memory,
+  rng: Rng,
+  samples = HARD_SAMPLES,
+  trust: TrustMap = {},
+): { id: string; avg: number }[] {
   const v = seen.view;
   const state = seen.session.play;
   if (!state || v.turn !== seen.me || v.pendingFinalTwo !== null) return [];
   const legal = v.legalCardIds;
   if (legal.length < 2) return [];
 
-  const deals = weightedDeals(m, seen, HARD_POOL, samples, rng);
+  // 9at.3 (3.4.0): the trust in each person's plays is part of the weights (trust.ts).
+  const deals = weightedDeals(m, seen, HARD_POOL, samples, rng, trust);
   const pile = wastePileFrom(m);
   const out: { id: string; avg: number }[] = [];
   for (const cardId of legal) {

@@ -12,10 +12,11 @@ import { seededRng, shuffle, type Rng } from '../../src/rules/rng.ts';
 import { applyAction, createSession, keepOn } from '../../src/session/session.ts';
 import type { PlayerId, Session, SessionAction } from '../../src/session/types.ts';
 import { decide, type Decision } from '../../src/ai/decide.ts';
+import { isStandard, type StandardCard } from '../../src/rules/cards.ts';
 import { remember, newMemory, type Memory } from '../../src/ai/memory.ts';
 import { randomPersona, type Level, type Persona, type Personality } from '../../src/ai/persona.ts';
 import { seenBy, type AiSeen } from '../../src/ai/seen.ts';
-import { learnedFactors, newHabits, noteHabits, type Habits } from '../../src/ai/learn.ts';
+import { trustFrom } from '../../src/ai/trust.ts';
 
 /** A seat's level in the arena: a real level, or 'random' (random legal moves, the baseline). */
 /** 9as.3 (3.2.2): 'old-normal' and 'old-hard' are the frozen AI (testbed/ai_old) for the arena's before/after bars. */
@@ -31,13 +32,13 @@ export function baseLevel(l: SeatLevel): Level | 'random' {
 /**
  * How the arena's "people" seats play (CODE.md 9z.6 step 2). They are the first `count` seats:
  * they lose the public `computer` tag, so the session asks them to tap notices, and the
- * learning table counts them. The bot code still plays them. `style` picks their personality:
+ * trust does not apply to them. The bot code still plays them. `style` picks their personality:
  * 'bot' keeps the random personality a computer seat would get; 'careful' and 'reckless' fix it;
  * 'mixed' draws careful or reckless for each person seat.
  */
 export interface PeopleSetup {
   readonly count: number;
-  readonly style: 'bot' | 'careful' | 'reckless' | 'mixed';
+  readonly style: 'bot' | 'careful' | 'reckless' | 'mixed' | 'bluffer';
 }
 
 export interface BotGameOptions {
@@ -50,11 +51,6 @@ export interface BotGameOptions {
   readonly jokers?: boolean;
   /** Arena people seats (default: none, so every seat is a computer player as before). */
   readonly people?: PeopleSetup;
-  /**
-   * Keep a habit table for the game from the public log and give it to the computer seats
-   * (CODE.md 9z, step 3). People seats never learn, so they are always played with null.
-   */
-  readonly learn?: boolean;
   /** The frozen AI's decide (testbed/ai_old), for 'old-normal' and 'old-hard' seats. The arena passes it in. */
   readonly oldDecide?: typeof decide;
   /** Called for every decision that is about to be sent (before it is applied). */
@@ -71,20 +67,8 @@ export interface SeatResult {
   readonly personality: Persona['personality'];
   /** Place in each non-Ultimate round (1 = first out). */
   readonly places: number[];
-  /** True for a people seat (no computer tag): it is played by the bot code, but it never learns. */
+  /** True for a people seat (no computer tag): it is played by the bot code, with no trust. */
   readonly person: boolean;
-}
-
-/** Learned factors summed over the card decisions of computer Normal and Hard seats (--learn, step 3). */
-export interface LearnedSums {
-  /** Sum of the `risk` factor over those decisions. */
-  readonly risk: number;
-  /** Sum of the `jokerSave` factor over those decisions. */
-  readonly jokerSave: number;
-  /** How many card decisions were counted. */
-  readonly decisions: number;
-  /** How many of them had a factor other than 1 (the table reached their weights). */
-  readonly moved: number;
 }
 
 export interface BotGameResult {
@@ -97,10 +81,6 @@ export interface BotGameResult {
   /** Take-card asks (requestTake) that were applied, by the asker's level (9ap.8: asks per round). */
   readonly asks: Partial<Record<SeatLevel, number>>;
   readonly seats: SeatResult[];
-  /** The game's habit table when `learn` is on (people seats only), else null. */
-  readonly habits: Habits | null;
-  /** Learned factors over computer Normal and Hard card decisions when `learn` is on, else null. */
-  readonly learned: LearnedSums | null;
 }
 
 /**
@@ -113,9 +93,27 @@ function noticeDecision(seen: AiSeen): Decision | null {
   return { actions: [{ type: 'seenNotice', by: seen.me }], think: 'forced' };
 }
 
+/**
+ * 3.4.0 (9at.3 bar): a bluffer person leads a high card low 40% of the time (rank 11 or more: the lowest legal
+ * standard card instead). Only people seats of style 'bluffer' do this; the rest is the bot code.
+ */
+function bluff(decision: Decision, seen: AiSeen, rng: Rng): Decision {
+  const a = decision.actions[0];
+  if (!a || a.type !== 'playCard' || seen.view.ledSuit !== null) return decision;
+  const legal = new Set(seen.view.legalCardIds);
+  const card = seen.view.myHand.find((c) => c.id === a.cardId);
+  if (!card || !isStandard(card) || card.rank < 11 || rng() >= 0.4) return decision;
+  const low = seen.view.myHand
+    .filter((c): c is StandardCard => isStandard(c) && legal.has(c.id))
+    .sort((x, y) => x.rank - y.rank)[0];
+  if (!low) return decision;
+  return { ...decision, actions: [{ type: 'playCard', by: seen.me, cardId: low.id }] };
+}
+
 /** The personality a people seat plays with, for the --people-style option. */
 function peoplePersonality(style: PeopleSetup['style'], drawn: Personality, rng: Rng): Personality {
   if (style === 'careful' || style === 'reckless') return style;
+  if (style === 'bluffer') return drawn;
   if (style === 'mixed') return rng() < 0.5 ? 'careful' : 'reckless';
   return drawn;
 }
@@ -236,17 +234,18 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
     logIndex.set(id, 0);
   }
 
-  // One habit table for the game, from the public log only (noteHabits reads an allow-list).
-  const habits: Habits | null = opts.learn ? newHabits(ids, ids.slice(people)) : null;
-  let fed = 0;
-  const feed = (): void => {
-    if (habits) noteHabits(habits, s.log.slice(fed).map((entry) => entry.event));
-    fed = s.log.length;
+  // 9at.3 (3.4.0): each computer player's trust, replayed from the whole log (cached by log length, as bots.ts does).
+  const trustCache = new Map<PlayerId, { len: number; map: Record<PlayerId, number> }>();
+  const trustOf = (id: PlayerId): Record<PlayerId, number> => {
+    const hit = trustCache.get(id);
+    if (hit && hit.len === s.log.length) return hit.map;
+    const map = trustFrom(s.log.map((entry) => entry.event), id, s.order, seenBy(s, id, s.log.length));
+    trustCache.set(id, { len: s.log.length, map });
+    return map;
   };
 
   let refused = 0;
   let crashed = 0;
-  const learned = { risk: 0, jokerSave: 0, decisions: 0, moved: 0 };
   const decisionMs: { level: SeatLevel; ms: number }[] = [];
   const asks: Partial<Record<SeatLevel, number>> = {};
   const maxSteps = 400000;
@@ -267,7 +266,6 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       const seen = seenBy(s, id, logIndex.get(id) ?? 0);
       remember(memory, seen.events, rng, seen);
       logIndex.set(id, s.log.length);
-      feed();
 
       const t0 = performance.now();
       let decision: Decision | null;
@@ -277,17 +275,11 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
         if (seen.view.phase === 'leadNotice') decision = isPerson ? noticeDecision(seen) : null;
         else if (level === 'random') decision = randomDecision(seen, rng);
         else {
-          // People seats are played with null: a person does not learn from the table.
-          const mine = isPerson ? null : habits;
-          if (mine && seen.view.turn === id && (level === 'normal' || level === 'hard')) {
-            const f = learnedFactors(mine);
-            learned.risk += f.risk;
-            learned.jokerSave += f.jokerSave;
-            learned.decisions++;
-            if (f.risk !== 1 || f.jokerSave !== 1) learned.moved++;
-          }
-          const decideFn = level === 'old-normal' || level === 'old-hard' ? (opts.oldDecide ?? decide) : decide;
-          decision = decideFn(seen, memory, persona, rng, mine);
+          // People seats have no trust (the bot code plays them); the frozen old AI takes no trust either.
+          const old = level === 'old-normal' || level === 'old-hard';
+          const decideFn = old ? (opts.oldDecide ?? decide) : decide;
+          decision = decideFn(seen, memory, persona, rng, old ? (null as never) : isPerson ? {} : trustOf(id));
+          if (decision && isPerson && opts.people?.style === 'bluffer') decision = bluff(decision, seen, rng);
         }
       } catch {
         crashed++;
@@ -341,7 +333,6 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       person: i < people,
     };
   });
-  feed();
   return {
     session: s,
     finished: finished || s.phase === 'gameOver',
@@ -350,7 +341,5 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
     decisionMs,
     asks,
     seats,
-    habits,
-    learned: habits ? learned : null,
   };
 }

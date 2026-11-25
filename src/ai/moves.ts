@@ -12,12 +12,13 @@ import { betweenTricks, takeAllowed, type PlayState } from '../rules/play.ts';
 import type { Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
-import { learnedWeights, type Habits } from './learn.ts';
-import { handBadness, handDanger, knownSlap, leadRisk, pSlapAfterMe, rankValue, yetToPlay } from './eval.ts';
+import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pHigherW, pSlapAfterMe, pSlapAfterMeW, rankValue, yetToPlay } from './eval.ts';
+import type { TrustMap } from './trust.ts';
+import { situationScale } from './situation.ts';
 import { unknownPool, type Memory } from './memory.ts';
 import { HARD_POOL, HARD_SAMPLES, imagine, scoreRound, searchScores, wastePileFrom } from './search.ts';
 import { sampleDeals } from './sample.ts';
-import { weightedDeals } from './read.ts';
+import { weightedDeals, weightedSample, type Weighted } from './read.ts';
 import type { AiSeen } from './seen.ts';
 
 function pickRandom<T>(items: readonly T[], rng: Rng): T | undefined {
@@ -59,9 +60,9 @@ function unknownOfSuit(m: Memory, seen: AiSeen, suit: Suit): number {
  */
 export const HARD_TUNING = { switchMargin: 0.3 };
 
-function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, rng: Rng): string | undefined {
+function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, rng: Rng, trust: TrustMap): string | undefined {
   const normal = ruleCard();
-  const scores = searchScores(seen, m, rng);
+  const scores = searchScores(seen, m, rng, HARD_SAMPLES, trust);
   if (scores.length === 0) return normal;
   const best = scores.reduce((a, b) => (b.avg > a.avg ? b : a));
   if (normal === undefined) return best.id;
@@ -81,16 +82,30 @@ function leadsIntoKnownSlap(seen: AiSeen, m: Memory, cardId: string | undefined)
   return c !== undefined && isStandard(c) && knownSlap(m, seen, c.suit);
 }
 
+/** 9at.3 (3.4.0): what the card rules read besides the bot's memory. */
+interface CardContext {
+  /** Normal and Hard: the imagined deals with their weights (read.ts). Null for Easy. */
+  readonly deals: Weighted | null;
+  /** The situation multiplier on the risk weight (situation.ts; 1 for Easy). */
+  readonly scale: number;
+}
+
+/** How many imagined deals Normal weighs for a card (9at.3 step 1: n = 40, used with their weights). */
+export const NORMAL_SAMPLES = 120;
+
+/** 9at.3 step 1 (3.4.0): the trick counts as beaten when someone still to play holds a higher card of the suit this often. */
+export const BEATEN_TUNING = { sureAt: 0.9 };
+
 /**
- * My card on my turn (not a final-two choice). `habits` is the game's learned table (CODE.md 9z,
- * learn.ts), or null when learning is off; it changes only the weights of Normal and Hard players.
+ * My card on my turn (not a final-two choice). `trust` is what I think of each person's plays (trust.ts);
+ * Easy ignores it, Normal and Hard use it through their imagined deals (9at.3).
  */
 export function chooseCard(
   seen: AiSeen,
   m: Memory,
   persona: Persona,
   rng: Rng,
-  habits: Habits | null = null,
+  trust: TrustMap = {},
 ): SessionAction | null {
   const v = seen.view;
   if (v.turn !== seen.me || v.pendingFinalTwo !== null) return null;
@@ -98,14 +113,20 @@ export function chooseCard(
   if (legal.length === 0) return null;
   const legalSet = new Set(legal);
 
+  // Normal and Hard read the table the same way for their rule card (Hard's search then replaces it, see hardCard).
+  const normalDeals = persona.level === 'easy' ? null : weightedSample(m, seen, NORMAL_SAMPLES, rng, trust);
+  const ctx: CardContext = {
+    deals: normalDeals,
+    scale: persona.level === 'easy' ? 1 : situationScale(seen),
+  };
   const ruleCard = (): string | undefined =>
     v.ledSuit === null
-      ? leadCard(seen, m, persona, legalSet, habits)
-      : followCard(seen, m, persona, legalSet, habits);
+      ? leadCard(seen, m, persona, legalSet, ctx)
+      : followCard(seen, m, persona, legalSet, ctx);
 
   let cardId: string | undefined;
   if (persona.level === 'hard') {
-    cardId = hardCard(seen, m, ruleCard, rng);
+    cardId = hardCard(seen, m, ruleCard, rng, trust);
   } else if (persona.level === 'easy' && rng() < 0.2) {
     cardId = pickRandom(legal, rng);
   } else {
@@ -122,9 +143,10 @@ function leadCard(
   m: Memory,
   persona: Persona,
   legal: ReadonlySet<string>,
-  habits: Habits | null,
+  ctx: CardContext,
 ): string | undefined {
-  const w = learnedWeights(PERSONALITY_WEIGHTS[persona.personality], persona.level, habits);
+  const base = PERSONALITY_WEIGHTS[persona.personality];
+  const w = { ...base, risk: base.risk * ctx.scale };
   const hand = seen.view.myHand;
   const std = hand.filter(isStandard);
   const jokerId = jokerOf(hand, legal);
@@ -146,7 +168,8 @@ function leadCard(
 
   const options = SUITS.filter((s) => std.some((c) => c.suit === s)).map((suit) => {
     const cards = byRankDesc(std.filter((c) => c.suit === suit));
-    return { cards, risk: leadRisk(m, seen, suit) * w.risk, unknown: unknownOfSuit(m, seen, suit), len: cards.length };
+    const chance = ctx.deals ? leadRiskW(m, seen, ctx.deals, suit) : leadRisk(m, seen, suit);
+    return { cards, risk: chance * w.risk, unknown: unknownOfSuit(m, seen, suit), len: cards.length };
   });
   options.sort((a, b) => a.risk - b.risk || b.unknown - a.unknown || b.len - a.len);
   const best = options[0];
@@ -162,9 +185,10 @@ function followCard(
   m: Memory,
   persona: Persona,
   legal: ReadonlySet<string>,
-  habits: Habits | null,
+  ctx: CardContext,
 ): string | undefined {
-  const w = learnedWeights(PERSONALITY_WEIGHTS[persona.personality], persona.level, habits);
+  const base = PERSONALITY_WEIGHTS[persona.personality];
+  const w = { ...base, risk: base.risk * ctx.scale };
   const led = seen.view.ledSuit;
   if (led === null) return undefined;
   const hand = seen.view.myHand;
@@ -172,9 +196,13 @@ function followCard(
   if (sameSuit.length === 0) return slapCard(seen, legal);
 
   const top = Math.max(...seen.view.trick.filter((t) => t.card.suit === led).map((t) => t.card.rank), 0);
-  const d = pSlapAfterMe(m, seen, led) * w.risk;
+  const chance = ctx.deals ? pSlapAfterMeW(m, seen, ctx.deals, led) : pSlapAfterMe(m, seen, led);
+  const d = chance * w.risk;
   const last = yetToPlay(m, seen).length === 0;
   if (d < 0.25 || last) return sameSuit[0]?.id;
+  // 9at.3 step 1: someone still to play is very likely to hold a higher card of the led suit, so the
+  // trick will be beaten: dump my highest card rather than go over a card that is about to be beaten.
+  if (ctx.deals && yetToPlay(m, seen).some((p) => pHigherW(ctx.deals!, p, led, top) > BEATEN_TUNING.sureAt)) return sameSuit[0]?.id;
   const under = sameSuit.find((c) => c.rank < top);
   if (under) return under.id;
   const jokerId = jokerOf(hand, legal);

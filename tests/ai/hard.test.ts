@@ -1,3 +1,5 @@
+import { weightedSample } from '../../src/ai/read.ts';
+import { NORMAL_SAMPLES } from '../../src/ai/moves.ts';
 // D2.3 (CODE.md 9m.9): Hard starts from Normal's card and only switches when
 // the search is clearly better (HARD_TUNING.switchMargin).
 
@@ -54,7 +56,10 @@ test('Hard plays the search\'s best card when the switch margin is 0', () => {
       onDecision: ({ seen, memory, persona }) => {
         if (seen.view.turn !== seen.me || seen.view.legalCardIds.length < 2) return;
         const hard = chooseCard(seen, memory, persona, seededRng(checked + 1));
-        const best = searchCard(seen, memory, seededRng(checked + 1));
+        // 3.4.0: Hard's rule card draws its weighted deals first (moves.ts chooseCard), then the search draws.
+        const searchRng = seededRng(checked + 1);
+        weightedSample(memory, seen, NORMAL_SAMPLES, searchRng, {});
+        const best = searchCard(seen, memory, searchRng);
         // 12r (9af.2): the one exception is a lead into a known missing suit, where Normal's safe lead is kept.
         const normal = chooseCard(seen, memory, { ...persona, level: 'normal' }, seededRng(checked + 1));
         const slapLead = (id: string | null | undefined): boolean => {
