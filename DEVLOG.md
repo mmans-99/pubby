@@ -2,6 +2,16 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-25 (Haiku 17:32 to 18:30, Opus 18:45 to 19:45) — 3.4.1 built and pushed: will-be-beaten fix (Hard only), trust starts at 1.0
+- **Built (CODE.md 9at.3 decisions):** `pAnyHigherW` in `eval.ts` (anyone still to play above my highest card of the led suit, one joint figure); `sureAt` 0.7; trust `start` 1.0 with `recoverTrust`; approximate-replay note in `trust.ts`. 4 new unit tests.
+- **First arena (rule on for Normal and Hard):** Normal lost on all three seeds, pooled 2.510 vs old 2.490. Haiku stopped as item 6 says.
+- **User 18:46:** the new-vs-old gap should not hold a build up, since the Classic / Like people switch (9az, 3.7.0) is coming and Like people will be tuned from recordings. Chose option 2: the dump rule is Hard only.
+- **Final arena (2000 games per run, seeds 1, 100001, 200001):** Normal 2.491 / 2.486 / 2.492 vs old 2.509 / 2.515 / 2.508, pooled **+0.021**. Hard 2.497 / 2.467 / 2.501 vs old 2.503 / 2.533 / 2.499, pooled **+0.023** (Hard is not affected by option 2, so its seeds 1 and 100001 are from the first run). Short of 0.03, accepted. Bluffer people (seed 1, computer seats): Normal 2.438 vs 2.514, Hard 2.432 vs 2.467 (pass). `--bars`: all pass (Normal beats random by 1.43, Easy by 0.602; Hard beats Normal by 0.199; 6400 of 6400 finished). 0 refused, 0 crashed. Speed p95: Normal 1.2 ms (budget 10), Hard 7.0 ms (budget 40).
+- **Checks:** `npm run check`, `npm test` 720 of 720, `npm run build` pass. No browser checks run (AI-only change; `react_check.py` already fails on 3.3.2).
+- **Decided:** new-vs-old arena bars are advisory from now on (CODE.md 9at.3 built notes). PROJECT.md and CLAUDE.md: no change needed.
+- **Version:** 3.4.1. `package-lock.json` not committed.
+- **Next:** 3.5.0 (9at.4 with 9ay.F), Haiku, fresh chat.
+
 ## 2026-11-25 (Opus, 17:25 to 17:40) — decisions on the failed 3.4.0 bars (docs only)
 - Found a bug: the "will be beaten" rule checks whether a later player beats the trick's current top card, then dumps my highest card, which may itself become the top. This hits Hard too, because Hard keeps the rule card unless search beats it by 0.3.
 - Found: trust could only fall from 0.8, so against honest bot seats Hard read 20% less than in 3.3.0. 3.3.0's +0.026 over old Hard was lost in 3.4.0.

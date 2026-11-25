@@ -11,6 +11,14 @@
  * suit a player has played, which this replay does not track; it still shapes the deals (read.ts).
  *
  * Fairness: the replay reads public events and the bot's own view (`seen`), like memory.ts does.
+ *
+ * Known limit (3.4.1, accepted in 9at.3 decisions 4): the replay passes the bot's CURRENT view (`seen`)
+ * for every past event, not the view it had at each old decision. So a log replayed later can give
+ * slightly different trust from what the bot had at the time. It is still fair (only the bot's own hand
+ * and public events feed it), and Live and Carry on agree because both replay the same log the same way.
+ *
+ * 3.4.1: trust starts at full (1.0), so honest players are not read as less trustworthy before any hint
+ * has been broken. Trust can still only fall through a broken hint, and it recovers toward 1.0.
  */
 
 import { isStandard, type Card } from '../rules/cards.ts';
@@ -22,8 +30,9 @@ import type { AiSeen } from './seen.ts';
 /** Trust per player; a missing player counts as trust 1 (weightOf in read.ts). */
 export type TrustMap = Readonly<Partial<Record<PlayerId, number>>>;
 
+/** 3.4.1: `start` is 1.0 (was 0.8 in 3.4.0). `recover` moves trust that fraction of the way back to `start`. */
 export const TRUST_TUNING = {
-  start: 0.8,
+  start: 1.0,
   broken: 0.7,
   recover: 0.2,
   floor: 0.2,
@@ -32,6 +41,11 @@ export const TRUST_TUNING = {
 
 function clampTrust(t: number): number {
   return Math.min(TRUST_TUNING.ceiling, Math.max(TRUST_TUNING.floor, t));
+}
+
+/** Trust after one round's recovery: `recover` of the way back to `start`, clamped. Used by trustFrom. */
+export function recoverTrust(t: number): number {
+  return clampTrust(t + TRUST_TUNING.recover * (TRUST_TUNING.start - t));
 }
 
 /**
@@ -53,8 +67,7 @@ export function trustFrom(
   for (const e of events) {
     if (e.type === 'roundStarted') {
       for (const p of order) {
-        const t = trust[p] ?? TRUST_TUNING.start;
-        trust[p] = clampTrust(t + TRUST_TUNING.recover * (TRUST_TUNING.start - t));
+        trust[p] = recoverTrust(trust[p] ?? TRUST_TUNING.start);
       }
     }
     if (e.type === 'cardPlayed' && e.player !== me && isStandard(e.card)) {

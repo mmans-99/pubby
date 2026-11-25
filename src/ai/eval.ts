@@ -168,6 +168,22 @@ export function pHigherW(w: Weighted, p: PlayerId, suit: Suit, above: number): n
 }
 
 /**
+ * 3.4.1 (9at.3 decisions, item 1): weighted chance that ANY of `players` holds a standard card of `suit`
+ * ranked above `above`. One joint figure over the deals, not one per player.
+ */
+export function pAnyHigherW(w: Weighted, players: readonly PlayerId[], suit: Suit, above: number): number {
+  let total = 0;
+  let higher = 0;
+  for (let i = 0; i < w.deals.length; i++) {
+    const weight = w.weights[i] ?? 0;
+    total += weight;
+    const hit = players.some((p) => (w.deals[i]?.[p] ?? []).some((c) => isStandard(c) && c.suit === suit && c.rank > above));
+    if (hit) higher += weight;
+  }
+  return total > 0 ? higher / total : 0;
+}
+
+/**
  * How bad a hand is to keep (higher is worse): the average rank of its standard
  * cards, a little worse for each suit longer than five, better for each
  * missing suit and each joker.

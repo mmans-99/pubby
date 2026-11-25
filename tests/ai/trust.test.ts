@@ -1,7 +1,7 @@
 // CODE.md 9at.3 step 2 (3.4.0): trust in each person's plays, replayed from the whole log.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trustFrom, TRUST_TUNING } from '../../src/ai/trust.ts';
+import { recoverTrust, trustFrom, TRUST_TUNING } from '../../src/ai/trust.ts';
 import { seenBy } from '../../src/ai/seen.ts';
 import { playBotGame } from './botgame.ts';
 
@@ -41,6 +41,19 @@ test('trust is the start value when nothing has been played yet', () => {
   const seen = seenBy(s, me, s.log.length);
   const none = trustFrom([], me, s.order, seen);
   for (const p of s.order) assert.equal(none[p], TRUST_TUNING.start);
+});
+
+test('3.4.1: trust starts at 1.0 and recovers toward 1.0 between rounds, never above it', () => {
+  assert.equal(TRUST_TUNING.start, 1.0);
+  assert.equal(TRUST_TUNING.ceiling, TRUST_TUNING.start);
+  // One round of recovery moves 20% of the way back to 1.0.
+  assert.ok(Math.abs(recoverTrust(0.7) - 0.76) < 1e-9);
+  assert.ok(Math.abs(recoverTrust(0.5) - 0.6) < 1e-9);
+  assert.equal(recoverTrust(1.0), 1.0);
+  // Repeated rounds bring a lowered trust back toward 1.0, and never past it.
+  let t = 0.2;
+  for (let r = 0; r < 40; r++) t = recoverTrust(t);
+  assert.ok(t > 0.99 && t <= 1.0, `trust after 40 rounds is ${t}`);
 });
 
 test('a broken hint lowers trust by the broken factor, and never below the floor', () => {

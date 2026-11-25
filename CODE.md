@@ -5105,6 +5105,13 @@ Gates for 3.2.1: `npm run check`, `npm test`, `tablet_check.py` (plain and `--sa
 6. **Pass rule (no more tuning loops):** vs old Normal and vs old Hard, pooled new better by ≥ 0.03 → pass. Pooled new better by at least 0.01 but under 0.03 → accept, mark it "short of the 0.03 bar, accepted by Opus" in the DEVLOG, carry on. New not better by 0.01 → stop and report with the Switch to Opus line (do not tune further). The bluffer bars (Normal and Hard, not worse than old by more than 0.01), `--bars`, the speed budget and the fair-play test must all still pass.
 7. Version **3.4.1** (3.4.0 is already on main as 8ce72ff). Commit locally, push only on "push". Then go on to 3.5.0 (9at.4 with 9ay.F).
 
+**9at.3 built notes (3.4.1, Haiku then Opus, 2026-11-25 17:35 to 19:45; pushed on the user's "push"):**
+- Built as decided: `eval.ts` `pAnyHigherW` (one joint figure over the players still to play, against my highest card of the led suit); `moves.ts` uses it, `BEATEN_TUNING.sureAt` 0.7; `trust.ts` `start` 1.0, `recoverTrust`, approximate-replay note. Tests: 3 in `tests/ai/normal_read.test.ts`, 1 in `tests/ai/trust.test.ts`.
+- With the fixed rule on for both levels, Normal still lost: pooled 2.510 vs old 2.490 (seeds 1, 100001, 200001: −0.026, −0.015, −0.018). Stop per item 6.
+- **User decision 18:46 (option 2):** the "will be beaten" dump rule is **Hard only** (`persona.level === 'hard'` in `followCard`). Normal never uses it.
+- Final arena (2000 games each, lower is better): Normal vs old Normal pooled **2.490 vs 2.511 (+0.021)**; Hard vs old Hard pooled **2.488 vs 2.512 (+0.023)** (seeds: +0.006, +0.066, −0.002). Both are in the accept band (0.01 to 0.03): **short of the 0.03 bar, accepted.** Bluffer people (seed 1, computer seats): Normal 2.438 vs 2.514, Hard 2.432 vs 2.467 (pass). 0 refused, 0 crashed. Speed p95: Normal about 1.2 ms, Hard about 7 ms.
+- **Bars from now on (user 18:46):** the user will switch between Classic and Like people (9az) and tune Like people from recordings, so a new-vs-old arena gap is **advisory**: report it in the DEVLOG, do not stop a build for it. Builds still stop on refused or crashed moves, the fair-play test, the speed budget and `--bars`. The 3.5.0 "grudges on vs off ≤ 0.02" bar stays (it measures one feature, not new vs old).
+
 ### 9at.6 Combined phone checklist (after all four builds)
 **3.2.2 (9as):**
 1. Single player, go out first, tap Watch and pick a computer: the sheet and the watched hand stay up while tricks fly to the waste pile.

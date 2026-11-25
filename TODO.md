@@ -652,7 +652,8 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] Recording size decided: 100 KB target dropped, ~190 KB accepted, ceiling 209,700 bytes (`CODE.md` 9aw.1)
 - [x] 3.3.1: fix sharing AI recordings on Android (`.txt`, share only counts when it opens), Save to phone, Delete keeps a 14-day Restore (`CODE.md` 9ax). Built and pushed to `main` on the user's "push"; phone test on GitHub Pages still to do (9ax.6). User lost 20 games to this bug on 3.3.0
 - [x] 3.4.0 built locally (Haiku 2026-11-25, not pushed): Normal reads the table (weighted deals), per-person trust (`trust.ts`), situation scale (`situation.ts`), 4k habits removed. **Arena bars failed:** Normal vs old Normal 2.514 vs 2.487 (needs 0.03 better); Hard vs old Hard 2.496 vs 2.504 (needs 0.03 better). Existing bars and the bluffer bars pass. See DEVLOG 3.4.0. Read sharpness kept at 0.75 (the plan's value) for the 30% unit test.
-- [ ] 3.4.1 (Opus decisions 2026-11-25 17:30, `CODE.md` 9at.3 decisions): fix the "will be beaten" rule (compare with my highest card), trust starts at 1.0, sharpness stays 0.75, bars over three far-apart seeds with the pass rule in item 6.
+- [x] 3.4.1 (Opus decisions 2026-11-25 17:30, `CODE.md` 9at.3 decisions and built notes): "will be beaten" rule fixed and made **Hard only** (user 18:46), trust starts at 1.0, sharpness stays 0.75. Arena pooled over three seeds: Normal +0.021, Hard +0.023 over old (accepted). Pushed to main.
+- [ ] Phone test of 3.4.1 (nothing new to see on screen: computers play a little differently; the ☰ "What they think" readout with `?learnlog=1` shows "Reads X: 100%" until someone breaks a hint).
 - [ ] 3.5.0: grudges and human timing (9at.4) (its refuse rule is replaced by `CODE.md` 9ay.F)
 
 ## Plan 9ay (3.3.2 and 3.6.0): pop-ups that never flash, hidden jokers, Ultimate Round, endgame computers (`CODE.md` 9ay, `PROJECT.md` 12ab; approved 2026-11-25 11:17)

@@ -12,7 +12,7 @@ import { betweenTricks, takeAllowed, type PlayState } from '../rules/play.ts';
 import type { Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
-import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pHigherW, pSlapAfterMe, pSlapAfterMeW, rankValue, yetToPlay } from './eval.ts';
+import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pSlapAfterMe, pSlapAfterMeW, rankValue, yetToPlay } from './eval.ts';
 import type { TrustMap } from './trust.ts';
 import { situationScale } from './situation.ts';
 import { unknownPool, type Memory } from './memory.ts';
@@ -93,8 +93,11 @@ interface CardContext {
 /** How many imagined deals Normal weighs for a card (9at.3 step 1: n = 40, used with their weights). */
 export const NORMAL_SAMPLES = 120;
 
-/** 9at.3 step 1 (3.4.0): the trick counts as beaten when someone still to play holds a higher card of the suit this often. */
-export const BEATEN_TUNING = { sureAt: 0.9 };
+/**
+ * 9at.3 step 1 (3.4.0), fixed in 3.4.1 (9at.3 decisions 1 and 6): the trick counts as beaten when anyone
+ * still to play holds a card of the led suit above MY highest card of that suit, in this share of deals.
+ */
+export const BEATEN_TUNING = { sureAt: 0.7 };
 
 /**
  * My card on my turn (not a final-two choice). `trust` is what I think of each person's plays (trust.ts);
@@ -202,7 +205,9 @@ function followCard(
   if (d < 0.25 || last) return sameSuit[0]?.id;
   // 9at.3 step 1: someone still to play is very likely to hold a higher card of the led suit, so the
   // trick will be beaten: dump my highest card rather than go over a card that is about to be beaten.
-  if (ctx.deals && yetToPlay(m, seen).some((p) => pHigherW(ctx.deals!, p, led, top) > BEATEN_TUNING.sureAt)) return sameSuit[0]?.id;
+  // 3.4.1: "beaten" = a later player holds a led-suit card above MY highest of the suit (not the current top).
+  // Hard only (user 2026-11-25 18:46, option 2): the arena showed this rule costs Normal about 0.02 places.
+  if (persona.level === 'hard' && ctx.deals && pAnyHigherW(ctx.deals, yetToPlay(m, seen), led, sameSuit[0]!.rank) > BEATEN_TUNING.sureAt) return sameSuit[0]?.id;
   const under = sameSuit.find((c) => c.rank < top);
   if (under) return under.id;
   const jokerId = jokerOf(hand, legal);
