@@ -974,6 +974,8 @@ No rule changes.
 
 ### 12ab. Pop-ups that never flash, hidden jokers, no Deal again in the Ultimate Round, smarter endgame computers (PLAN, user 2026-11-24 19:20 and 2026-11-25 11:00; build guide `CODE.md` 9ay; builds 3.3.2 and 3.6.0, with 3.4.0 and 3.5.0 between; APPROVED 2026-11-25 11:17)
 
+Status 2026-11-25: 3.3.2 built locally (pop-ups, hidden jokers, no Deal again or hidden swap in the Ultimate Round). Not pushed. Quick rules: one line under the Ultimate Round.
+
 1. **Pop-ups never flash or vanish** while cards are played or tricks end, on any phone, in any game mode. Every pop-up (take cards, Stats and its tabs, Watch, Last trick, target, voice, menu, rules, sound, pause, notes) stays exactly as it is until it is closed. New pop-ups follow the same rule (checked by a test).
 2. **Jokers held with the last normal card stay hidden.** The rule (section 7) is unchanged, but other players keep seeing those cards in the player's count and fan until it is settled whether the player goes out. Only the owner sees that the joker can't be played.
 3. **No Deal again in the Ultimate Round.** It is played with the cards dealt: no Deal again and, in 2 and 3 player games, no hidden swap (user 2026-11-25 11:13).

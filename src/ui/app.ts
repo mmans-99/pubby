@@ -12,6 +12,7 @@
  * slice 2.
  */
 
+import { beginLayers, endLayers, layer } from './layers.ts';
 import { noteLeft } from './recorder.ts';
 import { recordingSwitchOn } from './recordstore.ts';
 import quickRulesMd from '../content/quick-rules.md';
@@ -201,6 +202,8 @@ function setupScrollHold(): void {
 }
 
 function paint(): void {
+  // 3.3.2 (9ay.A): the pop-ups drawn in this paint are compared with the last one (layers.ts).
+  beginLayers();
   const st = getState();
   const screen =
     st.screen === 'profiles' ? profilesScreen()
@@ -219,14 +222,14 @@ function paint(): void {
     screen,
     h('button', { class: 'rules-btn', 'aria-label': 'Quick rules', onclick: () => update({ rulesOpen: true, rulesTopic: rulesTopicFor(st) }) }, icon('help')),
     st.screen === 'bye' ? null : soundButton(),
-    st.screen === 'game' ? popupLayer() : null,
-    st.screen === 'game' ? pauseLayer() : null,
+    st.screen === 'game' ? layer('popup', popupLayer()) : null,
+    st.screen === 'game' ? layer('pause-layer', pauseLayer()) : null,
     // 9al.5 (2.37.1): the 😂 button floats only when the screen has no inline one in its action row.
     ...(st.screen === 'game' && st.game ? reactionsLayer(screen.querySelector('.react-inline') !== null) : (hideMessageBar(), [])),
-    st.rulesOpen ? rulesOverlay() : null,
-    st.soundOpen ? soundOverlay() : null,
-    csvSheetLayer(),
-    st.exitAsk ? exitOverlay() : null,
+    st.rulesOpen ? layer('rules', rulesOverlay()) : null,
+    st.soundOpen ? layer('sound', soundOverlay()) : null,
+    layer('csv', csvSheetLayer()),
+    st.exitAsk ? layer('exit', exitOverlay()) : null,
     st.message ? h('div', { class: 'toast', role: 'status' }, st.message) : null,
   ];
   // 2.31 (CODE.md 9aa Part A): every redraw rebuilds the page, so each scrolling box would start at the top.
@@ -237,6 +240,7 @@ function paint(): void {
   const pageKey = screenKey(st);
   const pageY = window.scrollY;
   root.replaceChildren(...parts.filter((p): p is HTMLElement => p !== null));
+  endLayers();
   root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((el) => {
     const place = kept.get(el.dataset.scroll!);
     if (place) { el.scrollTop = place.top; el.scrollLeft = place.left; }

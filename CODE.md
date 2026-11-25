@@ -5354,6 +5354,16 @@ Reads a shared file and, for each full-view game: replays the log through the se
 6. Computers' take-cards asks don't always come on the same trick.
 
 
+**9ay built notes (3.3.2, Haiku, 2026-11-25; 9ay.D to 9ay.I are still to build, see the 3.6.0 entry):**
+- **Part C (no Deal again, no swap in the Ultimate Round): done.** `session.ts` refuses a reshuffle vote in an Ultimate Round and `afterReshuffleWindow` skips the swap phase; `view.ts` `canCallReshuffle` is false (computers read the same flag).
+- **Part B (joker held stays counted): done.** `view.ts` `cardCount` = hand + set-aside jokers; new `PlayerView.myAside` and `myCount`. The owner's fan shows the set-aside jokers last, dimmed and locked (`.card.locked`), never playable. `watch.ts`, `stats.ts` and the out-of-round block read `myCount`; `jokerGivesWin` counts the other player's set-aside jokers too.
+- **Part A (pop-ups never flash): done with one change from the plan.** `src/ui/layers.ts` (`layer`, `beginLayers`, `endLayers`): a pop-up drawn at the last paint gets the `seen` class (its entrance does not replay; containers only, so the SLAP! countdown still runs). Every in-game pop-up is drawn from `popupStack(g)` in `game.ts`, passed to every game frame (`framePopups` in `gameFrame`), and the Remove sheet joined the stack (it used to vanish at trick ends). Overlays in `app.ts` and `gameScreen` go through `layer()`.
+  - **Not done: DOM node reuse (plan item 2).** Nodes are rebuilt each paint, as before, and only the animation is suppressed. Reuse would need every pop-up handler checked for values captured at build time (the plan's own warning); not done in this build. The flash check therefore checks replays (a pop-up that comes back without `seen`) and animations on containers, not node identity.
+  - Tests: `tests/ui/layers.test.ts` (seen logic; every key is wired in `game.ts` and `app.ts`). The static scan is per key, not every `overlay`/`sheet` class in `src/ui`.
+  - Browser: `testbed/flash_check.py` (new, in `run_checks.py` for `src/ui/` changes). Pass on this build: 24 cards, menu held for 12 samples, 0 replays, 0 animating containers.
+- **Part D to I (9ay.D to 9ay.I): not built in this build.** Those are 3.6.0.
+- **Version 3.3.2** in `package.json` and `package-lock.json`. Screenshots (9ay.A item 7, identical before and after) not taken.
+
 ## 9az. Two kinds of computer player: Classic and Like people (from the recordings), with a switch in Settings (PLAN, Opus, user 2026-11-25 11:13 to 11:17; spec `PROJECT.md` 12ac; written for Haiku; target **3.7.0**, built after 9ay 3.6.0; APPROVED 11:17 "push all the plan")
 
 **User:** "Have two sets of AI. One that is as it is, and one more dynamic based on the recordings. Have a switch on settings to choose." **Opus reading:** "as it is" = the computer players as they will be after 3.6.0 (the fixes the user asked for in 9ay, such as pick-up, forfeit and refusals, are in both). If the user meant the computers exactly as in 3.3.1, the switch still works the same way: Classic simply leaves out the 9ay.D to 9ay.H parts too (one flag, `style === 'classic'`); ask before building only if the user says so.

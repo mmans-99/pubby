@@ -2,6 +2,19 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-25 (Haiku, 11:20 to ) — 3.3.2 built locally (not pushed): pop-up stack, joker held, no Deal again or hidden swap in the Ultimate Round (CODE.md 9ay.A to 9ay.C)
+
+- Build order from the user: all five builds at once (9ay 3.3.2 to 9az 3.7.0), one test link at the end, push only on "push". This entry is the first of the five.
+- **Part C (Ultimate Round):** `session.ts` refuses a reshuffle vote in the Ultimate Round; no swap phase after the deal; `view.ts` `canCallReshuffle` false.
+- **Part B (joker held):** `view.ts` `cardCount` and new `myAside` / `myCount` count set-aside jokers; the owner sees them dimmed and locked; `jokerGivesWin` counts them; the Watch, Stats and Fast forward gates use `myCount`.
+- **Part A (flash):** `src/ui/layers.ts` (new): a pop-up drawn at the last paint gets `seen` (no entrance replay). `popupStack(g)` in `game.ts` draws the take, watch, stats, Remove and pause-era pop-ups on every frame; `gameFrame` takes it in its extra slot (positions unchanged). Overlays in `app.ts` and `gameScreen` go through `layer()`. Remove sheet moved from `netscreens.ts`.
+- **Deviation from 9ay.A item 2:** no DOM node reuse; the `seen` class does the job. Reuse needs every pop-up handler audited for captured values; left for later.
+- **Numbers:** `npm run check` clean. `npm test` 728 of 728 (721 before, +7: `tests/session/aside-jokers.test.ts` 3, `tests/ui/layers.test.ts` 4). `npm run build` OK (3.3.2).
+- **Browser checks** (`run_checks.py --since e21fd38`, one run): solo 37/37, playthrough 53/53, drawer 9/9, back 14/14, offline 20/20, netvotes 31/31, netgame 97/97, lobby 73/73, online 71/71, sound 44/44, tablet 166/166, popups pass, landscape 24/24, results 8/8, lasttwo 16/16, ffstop 13/13. `lasttrick_check` 20/21 in the batch (21/21 on rerun: random game). `react_check` failed in 1 of 3 reruns on 3.3.2 and 1 of 3 on the unmodified 3.3.1 worktree (`/tmp/pubby-base`): flaky, not from this change.
+- **New check:** `testbed/flash_check.py`: 24 cards, menu held for 12 samples, 0 replays, 0 animating containers. Stats and Watch only show once a player is out, so they were not reached in this game.
+- **Version 3.3.2** in `package.json` and `package-lock.json`.
+- Clone at `/home/claude/mmans-99/pubby` (read access; `git` local commits only; the push needs `add_repo` with push access).
+
 ## 2026-11-25 (Opus, 11:00) — recordings analysed; plans 9ay (3.3.2, 3.6.0) and 9az (3.7.0), docs only
 
 - User 2026-11-24 19:20 (3.3.1, online recordings, 4 games, 37 rounds, 5 seats): pop-ups flash during tricks (recurring), a joker held with the last normal card shows at once, computers never pick up the waste pile or forfeit a lost last two, no Deal again in the Ultimate Round, computers should refuse asks out of grudge without losing places and flush out cards; asked for an analysis of how people and computers play. 11:00: asked for the plan for Haiku.

@@ -25,7 +25,7 @@ Path to script table (the first row that matches a path wins; a path can pick se
   src/audio/                                              sound_check
   src/ui/back.ts                                          back_check
   src/pwa/, any file named *offline* or sw.* / sw.ts      offline_check
-  other src/ui/ files                                     solo_check, playthrough, drawer_check,
+  other src/ui/ files                                     solo_check, playthrough, drawer_check, flash_check,
                                                           back_check
   testbed/<name>.py                                       that script (solo_check also runs drawer_check)
   anything else                                           all
@@ -64,6 +64,8 @@ ALL_ORDER = [
     # 9am.3 (2.37.2)
     'ffstop_check.py',
     'react_check.py',
+    # 3.3.2 (CODE.md 9ay.A): pop-ups are not replayed on a redraw
+    'flash_check.py',
 ]
 ALL = set(ALL_ORDER)
 PASS_LINE = re.compile(r'checks? (passed|pass)\b')
@@ -92,7 +94,7 @@ def scripts_for(path):
     if path.startswith('src/') and (path.startswith('src/pwa/') or 'offline' in name or stem == 'sw'):
         return {'offline_check.py'}, 'offline / service worker'
     if path.startswith('src/ui/'):
-        return {'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py'}, 'other screens'
+        return {'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'other screens'
     if path == 'testbed/relay_server.ts':
         return {'online_check.py'}, 'online relay stand-in'
     if path.startswith('server/') or path == '.github/workflows/server.yml':

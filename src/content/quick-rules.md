@@ -77,6 +77,7 @@ Type your own message in the box at the top of the reactions (tap 😂).
 
 ## {bolt} Ultimate Round
 One final round for glory, worth no points. The winner beats every score; the loser ranks below every score. The game ends after it.
+No Deal again and no hidden swap in this round: play the cards you are dealt.
 Draw for the top score when the game ends? Everyone votes on an Ultimate Round to settle it. Say no and you're called cowards and get one more chance. Say no again and you share the top score.
 
 ## Saved stats

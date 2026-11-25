@@ -22,7 +22,7 @@ const key = (s: Session): string => `stats:${s.round}`;
 
 /** Out of the round: the round is on and my hand is empty. */
 export function canShowStats(s: Session, v: PlayerView): boolean {
-  return s.phase === 'playing' && !!s.play && v.myHand.length === 0;
+  return s.phase === 'playing' && !!s.play && v.myCount === 0;
 }
 
 /** The Stats button, for the action row beside Watch. */

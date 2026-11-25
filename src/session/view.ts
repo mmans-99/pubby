@@ -40,6 +40,10 @@ export interface PlayerView {
   readonly jokerTotal: number;
   readonly players: readonly PlayerSummary[];
   readonly myHand: readonly Card[];
+  /** 3.3.2 (9ay.B): my jokers set aside with my last normal card: still mine until the trick settles. */
+  readonly myAside: readonly Card[];
+  /** 3.3.2: my hand plus my set-aside jokers (what the table counts for me). */
+  readonly myCount: number;
   readonly deal: { readonly remaining: number; readonly mode: DealMode; readonly nextSeat: PlayerId | null } | null;
   readonly canCallReshuffle: boolean;
   /** A target score vote can be proposed now. */
@@ -102,7 +106,8 @@ export function playerView(s: Session, me: PlayerId): PlayerView {
     id: p.id,
     sessionName: p.sessionName,
     profileName: p.profileName,
-    cardCount: handOf(s, p.id).length,
+    // 3.3.2 (9ay.B): a joker set aside with the last normal card still counts (the table sees the same number).
+    cardCount: handOf(s, p.id).length + (s.play?.asideJokers?.[p.id]?.length ?? 0),
     isHost: p.id === s.hostId,
     place: placeOf(p.id),
     score: s.scores[p.id] ?? 0,
@@ -121,11 +126,14 @@ export function playerView(s: Session, me: PlayerId): PlayerView {
     jokerTotal: s.jokerTotal,
     players,
     myHand: handOf(s, me).slice(),
+    // 3.3.2 (9ay.B): my jokers set aside with my last normal card (shown dimmed, never playable).
+    myAside: (s.play?.asideJokers?.[me] ?? []).slice(),
+    myCount: handOf(s, me).length + (s.play?.asideJokers?.[me]?.length ?? 0),
     deal:
       s.phase === 'dealing' && s.deal
         ? { remaining: s.deal.remaining.length, mode: s.deal.mode, nextSeat: s.deal.nextSeat }
         : null,
-    canCallReshuffle: s.phase === 'reshuffle' && !s.reshuffleUsed && !s.vote && !s.paused,
+    canCallReshuffle: s.phase === 'reshuffle' && !s.reshuffleUsed && !s.vote && !s.paused && !s.ultimateRound,
     canProposeTarget: targetVoteAllowed(s),
     canSwap: s.phase === 'swap' && swapAllowed(s.order.length) && !s.swapDone.includes(me),
     cardCheck: s.phase === 'cardCheck' ? { seen: s.handSeen } : null,

@@ -435,6 +435,9 @@ button.seat-chip .seat-host { color: #b8860b; }
 .card.tiny, .suit.tiny { font-size: 0.65rem; font-weight: 700; }
 .card.playable { cursor: pointer; outline: 2px solid rgba(242, 193, 78, 0.0); transition: transform 0.12s ease, box-shadow 0.12s; }
 .card.dim { opacity: 0.38; filter: grayscale(0.4); }
+/* 3.3.2 (9ay.B): a joker set aside with the last normal card: shown dimmed, with a small lock, not playable. */
+.card.locked { position: relative; }
+.card.locked::after { content: ''; position: absolute; right: 6%; bottom: 6%; width: 22%; height: 22%; border-radius: 3px; background: currentColor; opacity: 0.7; }
 .card.selected { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--gold), 0 10px 18px rgba(0, 0, 0, 0.45); }
 .play-bar { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; z-index: 5; }
 .choice { border-color: var(--gold); }
@@ -1693,6 +1696,9 @@ button.voice-mute.gold { border: 2px solid var(--gold); }
 .voice-volume { display: grid; gap: 6px; margin-top: 12px; }
 /* 9aq.12 item 1: an open sheet is not replayed on a redraw. */
 .overlay.seen, .overlay.seen .sheet { animation: none; }
+/* 3.3.2 (CODE.md 9ay.A): a pop-up still on screen at the last redraw (layers.ts) plays no entrance again. Only the
+   containers: the SLAP! countdown (.slap-timer span) keeps its own animation. */
+[data-layer].seen, [data-layer].seen .overlay, [data-layer].seen .sheet, [data-layer].seen .popup, [data-layer].seen .take-card { animation: none; }
 
 /* 9aq.11 (3.0.0): voice on the table. Badges sit on the seat disc, opposite the card count. */
 /* 9aq.16 Fix 3 (3.0.2): sized from --u like the card count (the disc's own unit), so it never covers the initial. */

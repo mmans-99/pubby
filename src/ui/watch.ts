@@ -21,7 +21,7 @@ import { viewSize } from './viewsize.ts';
 export function canAskToWatch(s: Session, v: PlayerView): boolean {
   if (s.phase !== 'playing' || !s.play || s.paused || !peeksOn(s)) return false;
   if (s.players.find((p) => p.id === v.me)?.computer) return false;
-  if (v.myHand.length > 0) return false;
+  if (v.myCount > 0) return false;
   if (v.myPeeks.some((p) => p.viewer === v.me)) return false;
   return v.players.some((p) => p.id !== v.me && p.cardCount > 0);
 }

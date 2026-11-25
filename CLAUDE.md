@@ -54,6 +54,10 @@ Name the exact next task (for example "build slice 4 from `CODE.md` 9m") so Haik
 | `TODO.md` | Task list by phase, with status | Any task starts, finishes, or is added |
 | `DEVLOG.md` | Dated log of what happened in each session | Every session, before each commit |
 
+## Pop-ups (3.3.2, CODE.md 9ay.A)
+
+Every new pop-up goes through `layer()` in `src/ui/layers.ts`, is drawn from `popupStack` (or `gameScreen` for page-level overlays), and is added to `testbed/flash_check.py`.
+
 ## Session checklist
 
 - [ ] Read `CLAUDE.md`, `PROJECT.md`, `TODO.md`, and the latest `DEVLOG.md` entry.

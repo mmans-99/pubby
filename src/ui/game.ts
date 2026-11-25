@@ -16,6 +16,8 @@
  * the hidden swap and Reaction Tap.
  */
 
+import { layer } from './layers.ts';
+import { removeSheet } from './removesheet.ts';
 import catchPhrasesMd from '../content/catch-phrases.md';
 import type { Card } from '../rules/cards.ts';
 import { defaultRng } from '../rules/rng.ts';
@@ -194,7 +196,8 @@ export function jokerGivesWin(s: Session, me: PlayerId): PlayerId | null {
   const t = play.trick;
   if (t.participants.length !== 2 || !t.participants.includes(me)) return null;
   const other = t.participants.find((p) => p !== me)!;
-  const count = play.hands[other]?.length ?? 0;
+  // 3.3.2 (9ay.B): jokers set aside still count as cards the other player holds (no reveal).
+  const count = (play.hands[other]?.length ?? 0) + (play.asideJokers?.[other]?.length ?? 0);
   const otherActed = t.acted.includes(other);
   if (!otherActed && t.acted.length === 0 && count === 1) return other;
   if (otherActed && t.plays.some((x) => x.player === other) && count === 0) return other;
@@ -774,6 +777,8 @@ export function gameScreen(g: SavedGame): HTMLElement {
   badboyCheck(g);
   const s = g.session;
   const st = getState();
+  const popups = popupStack(g);
+  framePopups = popups;
   let body: Child;
   const rs = trickAnim || ownSeat(g) ? null : roundStartScreen(g);
   if (trickAnim) {
@@ -791,6 +796,8 @@ export function gameScreen(g: SavedGame): HTMLElement {
   } else {
     body = tableStage(g);
   }
+  // The stack was for this frame only (it is read while the stage is built).
+  framePopups = [];
   const label: Child = s.phase === 'gameOver' ? 'End'
     : s.ultimateRound && s.phase !== 'results' ? icon('bolt')  // the word would widen the chip and squeeze the bar (2.10)
     : `R${s.round}`;
@@ -803,7 +810,8 @@ export function gameScreen(g: SavedGame): HTMLElement {
   const lastOpen = st.lastOpen === true && s.phase !== 'gameOver' && !!g.lastTrick;
   const lastSeen = sheetSeen('last', lastOpen);
   // 2.31 (CODE.md 9aa Part A): the scrolling box is named, so a redraw keeps its place (app.ts render).
-  const content: Child = framed ? body : h('div', { class: 'game-scroll', 'data-scroll': `game-${s.phase}-${s.round}` }, body);
+  // Screens that are not framed (results, game over, waiting) scroll; the pop-up stack goes in their box too.
+  const content: Child = framed ? body : h('div', { class: 'game-scroll', 'data-scroll': `game-${s.phase}-${s.round}` }, body, ...popups);
   // 9aq.15 A2 (3.0.1): every bar button, by key. In the rail the top group keeps what fits (railFit, in order of
   // importance), and the rest goes into the game menu as a shelf (menuShelf). Portrait and tablets keep every button.
   const slot: Record<BarKey, () => Child> = {
@@ -850,19 +858,19 @@ export function gameScreen(g: SavedGame): HTMLElement {
       ...fit.shown.map((k) => built.get(k) ?? null),
     ),
     // 9al.1 (2.37.1): the round note floats over the table; it never pushes the table down.
-    st.armed === 'roundinfo' ? noteLayer(s) : null,
+    layer('round-note', st.armed === 'roundinfo' ? noteLayer(s) : null),
     // 3.3.0 (9aw.3 step 1): the hidden "What they think" sheet, only with ?learnlog=1.
-    st.armed === 'thinking' ? thinkLayer(g) : null,
+    layer('think', st.armed === 'thinking' ? thinkLayer(g) : null),
     // 9ak.1 (2.37): the menu floats as a card over the table; a tap outside it closes it.
-    st.menuOpen ? menuLayer(withShelf(g.net ? netMenu(g) : gameMenu(g), shelf)) : null,
-    lastOpen && g.lastTrick ? lastSheet(s, g.lastTrick, lastSeen) : null,
-    targetSheet(s, { me: ownSeat(g) ?? undefined }),
-    seatCardLayer(),
-    voiceSheetOverlay(ownSeat(g) ? (voicePlayer(ownSeat(g)!)?.seat ?? '') : '', () => update({})),
+    layer('menu', st.menuOpen ? menuLayer(withShelf(g.net ? netMenu(g) : gameMenu(g), shelf)) : null),
+    layer('last', lastOpen && g.lastTrick ? lastSheet(s, g.lastTrick, lastSeen) : null),
+    layer('target', targetSheet(s, { me: ownSeat(g) ?? undefined })),
+    layer('seat-card', seatCardLayer()),
+    layer('voice', voiceSheetOverlay(ownSeat(g) ? (voicePlayer(ownSeat(g)!)?.seat ?? '') : '', () => update({}))),
     fastBanner(g),
-    pausePanel(g),
-    askPausePanel(g),
-    pauseRequestsBanner(g),
+    layer('pause', pausePanel(g)),
+    layer('pause-ask', askPausePanel(g)),
+    layer('pause-requests', pauseRequestsBanner(g)),
     content,
   );
 }
@@ -956,8 +964,6 @@ interface OutOfRound {
   /** Watch a hand and Stats (action row). */
   eye: HTMLElement | null;
   stats: HTMLElement | null;
-  /** The Watch sheet, Stats sheet, the ask card and the "is watching" pill. */
-  extra: Child[];
 }
 
 /**
@@ -965,7 +971,7 @@ interface OutOfRound {
  * waste pile. Each sheet is drawn on every redraw, so its `seen` state never resets. Only the parts that apply.
  */
 function outOfRoundParts(g: SavedGame, s: Session, v: PlayerView, lay: GameLayout): OutOfRound {
-  const fastItems = v.myHand.length === 0 ? handFastItems(g) : [];
+  const fastItems = v.myCount === 0 ? handFastItems(g) : [];
   const hand: Child | null = fastItems.length
     ? h('div', { class: 'hand-actions' }, ...fastItems)
     // 9an.3 (2.38, item 10): out and watching someone: their cards show where my hand was.
@@ -974,9 +980,34 @@ function outOfRoundParts(g: SavedGame, s: Session, v: PlayerView, lay: GameLayou
     hand,
     eye: watchEyeButton(s, v),
     stats: statsButton(s, v),
-    extra: [watchSheet(s, v), statsSheet(s, v), watchAskCard(s, v), watchPill(s, v)],
   };
 }
+
+/**
+ * 3.3.2 (CODE.md 9ay.A item 3): the in-game pop-ups, built once per paint in gameScreen and drawn by every
+ * game frame (the trick animation, my hand, the watch and out-of-round screens). A stage change can no longer
+ * drop one (Remove, take cards and the Watch and Stats sheets used to vanish at each trick end). Each one goes
+ * through layer(), so a redraw never replays its entrance.
+ */
+function popupStack(g: SavedGame): Child[] {
+  const s = g.session;
+  const who = ownSeat(g) ?? g.holder;
+  const v = playerView(s, who);
+  return [
+    layer('take-status', ownSeat(g) ? takeStatus(s, v.me) : null),
+    layer('take-prompts', takePrompts(s, v.me)),
+    layer('take-controls', takeControls(s, v.me)),
+    layer('watch-sheet', watchSheet(s, v)),
+    layer('stats-sheet', statsSheet(s, v)),
+    layer('watch-ask', watchAskCard(s, v)),
+    layer('watch-pill', watchPill(s, v)),
+    // CODE.md 9an.8: the host's "Remove from game" sheet (host only; it reads the armed state itself).
+    layer('remove', g.net ? removeSheet(g) : null),
+  ];
+}
+
+/** The pop-up stack for the frame being built: set by gameScreen before the stage runs, read by gameFrame. */
+let framePopups: Child[] = [];
 
 /**
  * 2.31 (CODE.md 9aa Part C item 3): the jokers chip and the hidden-deck chip, in the top bar while dealing.
@@ -1142,9 +1173,7 @@ function trickFinishStage(g: SavedGame, a: TrickAnim): Child {
     // (the animation stage used to leave it out, so it vanished until the trick ended).
     // 9as.1 (3.2.2): with my hand empty nothing of mine can be played, so there is nothing to protect: no block.
     extra: [
-      getState().armed === 'take' ? takeControls(s, who) : null,
-      ...out.extra,
-      tapToGo || pv.myHand.length === 0 || (g.bots && botsOnlyFor(g)) ? null : h('div', { class: 'anim-block', 'aria-hidden': 'true' }),
+      tapToGo || pv.myCount === 0 || (g.bots && botsOnlyFor(g)) ? null : h('div', { class: 'anim-block', 'aria-hidden': 'true' }),
     ],
   });
 }
@@ -1296,7 +1325,8 @@ export function gameFrame(lay: GameLayout, parts: { table: Child; hand?: Child; 
   scheduleTableFit();
   return h('div', { class: 'game-frame', style: `--hand-h:${lay.handH.toFixed(1)}px;--bar-h:${lay.barH.toFixed(1)}px;--side-w:${lay.sideW.toFixed(1)}px` },
     h('div', { class: 'game-table-slot' }, parts.table,
-      parts.extra ? h('div', { class: parts.extraAt === 'top' ? 'game-extra at-top' : 'game-extra', 'data-scroll': 'extra' }, parts.extra) : null),
+      // 3.3.2 (9ay.A): the pop-up stack goes after the stage's own panels, so it is on top and never left out.
+      parts.extra || framePopups.length ? h('div', { class: parts.extraAt === 'top' ? 'game-extra at-top' : 'game-extra', 'data-scroll': 'extra' }, parts.extra, ...framePopups) : null),
     h('div', { class: 'game-hand-slot' }, parts.hand ?? null),
     // 9al.5 (2.37.1): 😂 is the first item of the action row (portrait, tablet); the rail keeps its own floating one.
     // 2.32.2: while Fast forward is on, the one Stop button sits here on every screen (pop-ups and tricks don't hide it).
@@ -1585,7 +1615,9 @@ export function handBlock(
   onTap: ((c: Card) => void) | null,
   opts: { picked?: ReadonlySet<string>; all?: boolean; mark?: boolean; head?: boolean; fit?: number; width?: number; yourTurn?: boolean } = {},
 ): HTMLElement {
-  const hand = sortHand(v.myHand);
+  // 3.3.2 (9ay.B): my set-aside jokers come last, dimmed and locked (they still count, never playable).
+  const aside = new Set(v.myAside.map((c) => c.id));
+  const hand = [...sortHand(v.myHand), ...v.myAside];
   // The fanned hand (CODE.md 9u Part D): card size and place from the phone's width (portrait only).
   // CODE.md 9w.5: the hand uses the window's width (not the 520 px menu column); in landscape the cards fit the shorter hand area.
   const landscape = viewSize().w > viewSize().h;
@@ -1611,7 +1643,7 @@ export function handBlock(
     hand.length
       ? h('div', { class: fresh ? 'hand fan fresh' : 'hand fan', style: `--card-w:${fan.cardW.toFixed(1)}px;--fan-h:${fan.height.toFixed(1)}px` }, fanCards(hand, fan.spots, (c) => {
         const playable = onTap !== null && legal.has(c.id);
-        const el = cardFace(c, [onTap && !playable ? 'dim' : '', raised(c.id) ? 'selected' : '', playable ? 'playable' : '', opts.mark && opts.picked?.has(c.id) ? 'new-card' : ''].join(' '));
+        const el = cardFace(c, [onTap && !playable ? 'dim' : '', aside.has(c.id) ? 'dim locked' : '', raised(c.id) ? 'selected' : '', playable ? 'playable' : '', opts.mark && opts.picked?.has(c.id) ? 'new-card' : ''].join(' '));
         if (onTap && !playable) el.addEventListener('click', () => sfx('notAllowed'));
         if (playable) {
           el.setAttribute('role', 'button');
@@ -1670,17 +1702,15 @@ export function playHandStage(g: SavedGame): Child {
     : null;
   // Panels that come and go float over the table (2.29), so the rows never move.
   const extra: Child[] = [
-    ownSeat(g) ? takeStatus(s, v.me) : null,
     notesPanel(g, v.me),
-    takePrompts(s, v.me),
-    choosing
+    layer('pick-up', choosing
       ? h('section', { class: 'panel choice' },
         h('h2', null, 'Pick up or forfeit'),
         h('button', { class: 'big', onclick: () => send([{ type: 'pickUpWastePile', by: v.me }]) },
           `Pick up the waste pile (${v.wastePileCount} cards) and lead`),
         forfeitBtn,
       )
-      : null,
+      : null),
     // 9ar.2 (K): in the last two, once the one pick-up is used, say so on the felt.
     s.play && s.play.finalTwoPickUpUsed && !s.play.over && !choosing && s.play.order.filter((p) => !s.play!.finished.includes(p)).length === 2
       ? h('p', { class: 'note center' }, 'No pick-up left this round')
@@ -1693,10 +1723,8 @@ export function playHandStage(g: SavedGame): Child {
       : null,
     myTurn && selCard?.kind === 'joker' && jokerGivesWin(s, v.me)
       ? h('p', { class: 'note warn' }, `Careful: if you play this joker, ${nameOf(s, jokerGivesWin(s, v.me))} ${
-        (s.play?.hands[jokerGivesWin(s, v.me)!]?.length ?? 0) === 0 ? 'goes out with their last card unopposed and wins' : 'can play their last card unopposed and win'} the round.`)
+        (s.play?.hands[jokerGivesWin(s, v.me)!]?.length ?? 0) + (s.play?.asideJokers?.[jokerGivesWin(s, v.me)!]?.length ?? 0) === 0 ? 'goes out with their last card unopposed and wins' : 'can play their last card unopposed and win'} the round.`)
       : null,
-    takeControls(s, v.me),
-    ...out.extra,
     !ownSeat(g) && !myTurn && !choosing && !s.takeRequests.some((r) => r.target === v.me && !r.agreed)
       ? passOnButton(g)
       : null,

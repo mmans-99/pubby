@@ -28,7 +28,7 @@ import { ultimateConfirm } from './ultimateconfirm.ts';
 import { playerView } from '../session/view.ts';
 import { netSeats } from './netlobby.ts';
 import { voiceMenuItem } from './voicetable.ts';
-import { removeSheet, clockText } from './removesheet.ts';
+import { clockText } from './removesheet.ts';
 import { HINT_AWAY_MS, HINT_TURN_MS, hostClock, linkIdOf, playerOfLink, turnIdleMs } from './netplay.ts';
 import { roundTable, wastePile } from './table.ts';
 import { seatName } from '../net/lobby.ts';
@@ -59,12 +59,11 @@ export function netGameBody(g: SavedGame): Child {
   }
   // 9ad.2 (2.34): on a game screen the notice floats inside the table area, so it never pushes the rows.
   const notice = connectionNotice(g);
-  const sheet = removeSheet(g); // CODE.md 9an.8: the host's "Remove from game" sheet
+  // 3.3.2 (9ay.A): the host's "Remove from game" sheet is in the pop-up stack (game.ts popupStack), so it stays up at trick ends.
   const frame = body instanceof HTMLElement && body.classList.contains('game-frame') ? body : null;
   const slot = frame?.querySelector('.game-table-slot');
-  if (sheet && frame) frame.appendChild(sheet);
   if (notice && slot) { slot.appendChild(notice); return body; }
-  return sheet && !frame ? [notice, body, sheet] : [notice, body]; // screens that scroll (results, waiting) keep it on top
+  return [notice, body]; // screens that scroll (results, waiting) keep it on top
 }
 
 /**

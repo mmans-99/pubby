@@ -638,6 +638,8 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] Found and fixed: the random-level seat in the arena driver refused every dealer choice (`chooseDealer`), so bars failed (0 refused now; see DEVLOG 3.2.2)
 - [ ] Phone test 3.2.2 (`CODE.md` 9as.5 and 9at.6 items 1 to 5)
 
+- [x] 3.3.2 (built locally, Haiku 2026-11-25): pop-ups keep their `seen` state across redraws (`src/ui/layers.ts`, `popupStack`), joker held stays counted, no Deal again or hidden swap in the Ultimate Round (`CODE.md` 9ay.A to 9ay.C). Not yet pushed. Still to build: 9ay.D to 9ay.I (3.6.0), 9at.3 (3.4.0), 9at.4 (3.5.0), 9az (3.7.0).
+
 ## Plan 9at (3.3.0 to 3.5.0), computers read the table, adapt, hold grudges, think like people
 
 - [x] User answers 9at.5 (09:11): replace the 4k counters, always on for Normal and Hard, readout hidden test tool only

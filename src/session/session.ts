@@ -564,6 +564,8 @@ function callVote(
   if (kind === 'reshuffle') {
     if (s.phase !== 'reshuffle') fail('A reshuffle vote can only be called after the deal, before the round begins');
     if (s.reshuffleUsed) fail('Only one reshuffle vote per round');
+    // 3.3.2 (9ay.C): no Deal again in the Ultimate Round; the cards dealt are played.
+    if (s.ultimateRound) fail('No Deal again in the Ultimate Round');
     value = null;
   } else if (kind === 'target') {
     if (!targetVoteAllowed(s)) {
@@ -683,7 +685,8 @@ function checkTarget(s: Session, out: Out): Session {
 // ---------------------------------------------------------------------------
 
 function afterReshuffleWindow(s: Session, out: Out): Session {
-  if (swapAllowed(s.order.length)) return { ...s, phase: 'swap', swapDone: [], handSeen: [] };
+  // 3.3.2 (9ay.C): no hidden swap in the Ultimate Round either (the hidden decks are still dealt).
+  if (swapAllowed(s.order.length) && !s.ultimateRound) return { ...s, phase: 'swap', swapDone: [], handSeen: [] };
   return decideLeaderStep(s, out);
 }
 
