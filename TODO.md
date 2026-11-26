@@ -690,12 +690,12 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [ ] One test build for all five, combined checklist 9at.6 + 9au.6, push on "push"
 - [ ] User shares recordings (aim 30 to 50 games); Opus studies them and retunes 9at
 
-## Plan 9bb (3.7.1): Like people closer to the recordings, clear style switch (`CODE.md` 9bb, `PROJECT.md` 12ad; written 2026-11-26 14:53, waiting for "push")
-- [ ] A Settings switch: chosen style filled green with a check, other outlined, line under it follows the choice
-- [ ] B Like people asks later (trick gate + 4) and only with 6 or fewer cards
-- [ ] C Like people attack leads: lowest card into a known missing suit when a later player likely goes higher (about 12%)
-- [ ] D Middle leads 0.27 from trick 8 on (Chancer 0.35)
-- [ ] E `testbed/recording_stats.py` and arena `--people-from`, using `testbed/recordings/2026-11-26.json`
-- [ ] F Tests, golden (Classic = 3.7.0), arena bars
-- [ ] G Version 3.7.1, MD files, test build, push on "push"
-- [ ] H Phone checklist 9bb.H
+## Plan 9bb (3.7.1): Like people closer to the recordings, clear style switch (`CODE.md` 9bb, `PROJECT.md` 12ad; built 2026-11-26, waiting for "push")
+- [x] A Settings switch: chosen style filled green with a check, other outlined, line under it follows the choice
+- [x] B Like people asks later (trick gate + 4) and only with 6 or fewer cards
+- [x] C Like people attack leads (built; rate 2.7 per 100 leads on Normal, below the ~10 target, see DEVLOG 3.7.1): lowest card into a known missing suit when a later player likely goes higher (about 12%)
+- [x] D Middle leads 0.27 (built; rates below the recorded 27 to 30%, see DEVLOG 3.7.1) from trick 8 on (Chancer 0.35)
+- [ ] E `testbed/recording_stats.py` (NOT built: hand rebuild needs a design choice, Opus) and arena `--people-from`, using `testbed/recordings/2026-11-26.json`
+- [x] F Tests, golden (Classic = HEAD), arena bars (Normal −0.001, Hard −0.004, both pass; people seats = 2 bot-code people)
+- [x] G Version 3.7.1, MD files, test build (https://claude.ai/artifact/UL277MVj4cmJZG6RRcg7jG); push on "push" still waiting
+- [ ] H Phone checklist 9bb.H (user to test on the test build)

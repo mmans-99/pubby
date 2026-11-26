@@ -57,18 +57,27 @@ export function soundButton(): HTMLElement {
 }
 
 /** 9az.1: Settings › Computer players, Classic or Like people. The choice is kept on this phone. */
+/** 9bb.A: the line under the title says what the chosen style does. */
+export function styleLine(style: AiStyle): string {
+  return style === 'people'
+    ? 'Like people: plays like the people in your recorded games.'
+    : 'Classic: steady, the same as before.';
+}
+
 function styleRow(): HTMLElement {
   const current = aiStyle();
-  const choice = (value: AiStyle, label: string): HTMLElement =>
-    h('button', {
-      class: current === value ? 'seg-btn on' : 'seg-btn',
-      'aria-pressed': current === value ? 'true' : 'false',
+  const choice = (value: AiStyle, label: string): HTMLElement => {
+    const on = current === value;
+    return h('button', {
+      class: on ? 'seg-btn on' : 'seg-btn',
+      'aria-pressed': on ? 'true' : 'false',
       onclick: () => { setAiStyle(value); update({}); },
-    }, label);
+    }, on ? icon('check') : null, label);
+  };
   return h('div', { class: 'sound-row style-row' },
     h('div', { class: 'grow' },
       'Computer players',
-      h('span', { class: 'muted small block' }, 'Like people: plays like the people in your recorded games.'),
+      h('span', { class: 'muted small block', 'data-style-line': current }, styleLine(current)),
     ),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Computer players' }, choice('classic', 'Classic'), choice('people', 'Like people')),
   );

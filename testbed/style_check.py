@@ -1,6 +1,7 @@
 """9az.1 check (CODE.md 9az.6 item 1, 3.7.0): Settings › Computer players in the built app (dist/index.html).
 
 - the sound sheet has a "Computer players" row with Classic and Like people, Classic chosen by default;
+- 9bb.A (3.7.1): the chosen choice is filled green, the other is an outline, and the line under the title follows it;
 - Like people can be chosen, and the choice is still there after a reload (kept on the phone).
 
 Usage: npm run build && python3 testbed/style_check.py
@@ -59,6 +60,21 @@ def main():
         page.locator('.style-row button:text-is("Classic")').click()
         page.wait_for_timeout(200)
         check('Classic can be chosen again', pressed(page, 'Classic') == 'true')
+
+        # 9bb.A (3.7.1): the chosen button is filled green (not the sheet colour), the other is an outline, and the
+        # line under the title follows the choice.
+        def bg(label):
+            return page.evaluate("(l) => getComputedStyle([...document.querySelectorAll('.style-row button')].find(b => b.textContent.trim().endsWith(l))).backgroundColor", label)
+        sheet_bg = page.evaluate("getComputedStyle(document.querySelector('.sound-sheet')).backgroundColor")
+        check('the chosen Classic is filled and not the sheet colour', bg('Classic') != sheet_bg and bg('Classic') != bg('Like people'), f'{bg("Classic")} vs {sheet_bg}')
+        check('the other choice is an outline (no fill)', bg('Like people') in ('rgba(0, 0, 0, 0)', 'transparent'), bg('Like people'))
+        check('the line under the title says Classic', 'Classic: steady' in page.locator('.style-row').inner_text())
+        page.locator('.style-row button:text-is("Like people")').click()
+        page.wait_for_timeout(200)
+        check('the line under the title follows Like people', 'Like people: plays like' in page.locator('.style-row').inner_text())
+        check('the chosen Like people is filled and the other is not', bg('Like people') != sheet_bg and bg('Classic') in ('rgba(0, 0, 0, 0)', 'transparent'))
+        page.locator('.style-row button:text-is("Classic")').click()
+        page.wait_for_timeout(200)
         check('no page errors', not errors, '; '.join(errors[:3]))
         browser.close()
     failed = results.count(False)

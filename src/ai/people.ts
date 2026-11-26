@@ -60,6 +60,22 @@ export const PEOPLE_TUNING = {
   tailKnee: 2000,
   tailStretch: 2.4,
   thinkCapMs: 6000,
+  /** 9bb.B: recorded people ask at a median of 5 cards in hand (computers 9). Asks only with this many cards or fewer. */
+  askMaxCards: 6,
+  /** 9bb.B: ...and only this many tricks after the ask gate (people ask at trick 18, computers 12.5). */
+  askLateBy: 4,
+  /** 9bb.C: an attack lead needs a player still to play who is likely (this share of deals) to hold a higher card of the suit. */
+  attackHigherChance: 0.5,
+  /** 9bb.C: chance of an attack lead when every condition holds (Chancer and Bold have their own). */
+  attackLead: 0.12,
+  attackLeadChancer: 0.2,
+  attackLeadBold: 0.15,
+  /** 9bb.C: the attacker holds at least this many cards (never the last two). */
+  attackMinCards: 3,
+  /** 9bb.D: from this trick on, lead from the middle more often (27 to 30% of later leads with 3+ of the suit). */
+  midLateFrom: 8,
+  midLeadLate: 0.27,
+  midLeadLateChancer: 0.35,
 } as const;
 
 /** handDanger's 75th percentile for a hand of 1 to 27 cards (index n - 1). Made by testbed/danger_table.ts. */
@@ -78,11 +94,32 @@ export function dangerAverage(n: number): number {
   return DANGER_AVG[Math.min(Math.max(n, 1), DANGER_AVG.length) - 1] ?? 0;
 }
 
-/** 9az.2 item 1: lead from the middle of a safe suit? `roll` is this decision's random draw. */
-export function leadsFromMiddle(personality: Personality, risk: number, cards: number, roll: number): boolean {
+/**
+ * 9az.2 item 1: lead from the middle of a safe suit? `roll` is this decision's random draw.
+ * 9bb.D: `trick` is the trick number this round (1 for the first); from midLateFrom on the chance is higher.
+ */
+export function leadsFromMiddle(personality: Personality, risk: number, cards: number, roll: number, trick = 0): boolean {
   if (risk >= PEOPLE_TUNING.midLeadRisk || cards < PEOPLE_TUNING.midLeadMinCards) return false;
-  const chance = personality === 'chancer' ? PEOPLE_TUNING.midLeadChancer : PEOPLE_TUNING.midLead;
+  const late = trick >= PEOPLE_TUNING.midLateFrom;
+  const chance = personality === 'chancer'
+    ? (late ? PEOPLE_TUNING.midLeadLateChancer : PEOPLE_TUNING.midLeadChancer)
+    : (late ? PEOPLE_TUNING.midLeadLate : PEOPLE_TUNING.midLead);
   return roll < chance;
+}
+
+/**
+ * 9bb.B item 1: Like people asks for cards only with a small hand (askMaxCards or fewer) and late enough after
+ * the ask gate (askLateBy tricks). It only ever makes asks rarer and later.
+ */
+export function peopleAskReady(handLen: number, trick: number, gate: number): boolean {
+  return handLen <= PEOPLE_TUNING.askMaxCards && trick >= gate + PEOPLE_TUNING.askLateBy;
+}
+
+/** 9bb.C: the chance of an attack lead for this personality (see attackLead in moves.ts). */
+export function attackLeadChance(personality: Personality): number {
+  if (personality === 'chancer') return PEOPLE_TUNING.attackLeadChancer;
+  if (personality === 'bold') return PEOPLE_TUNING.attackLeadBold;
+  return PEOPLE_TUNING.attackLead;
 }
 
 /** 9az.2 item 4: Bold leads its highest card while the lead risk is low. */

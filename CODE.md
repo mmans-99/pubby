@@ -5602,6 +5602,8 @@ The user's anonymous recordings (players are P1 to P5, no names) are now kept in
 ### 9bb.G Version, docs, test build
 3.7.1. `PROJECT.md` 12ad. Five MD files. Test build (single player is enough: both styles) before the push; push to `main` only on "push".
 
+**9bb built notes (2026-11-26, Haiku, 3.7.1):** A to D built; golden (Classic = HEAD on 200 games) matches. Bars with two people seats (bot code, `--people 2 --people-style mixed`, 2000 games, rotated): Normal Like people − Classic = −0.001, Hard −0.004; both pass (0.03). Rates not reached: middle leads 3.6% early and 7.8% later (Normal); attack leads 2.7 and 1.2 per 100 leads (Normal, Hard); Hard asks 0.055 per computer round vs 0.326 Classic. E (`recording_stats.py`) not built. Deviations: sheet CSS scoped to `.sheet .style-row`; the people-seat runs use bot code, not the recordings file. See DEVLOG 3.7.1.
+
 ### 9bb.H Phone checklist
 1. Settings › Computer players: the chosen one is clearly filled green with a check; the other is an outline. The line under it changes with the choice.
 2. Like people, 3 Normal or Hard computers, a few rounds: computers ask for cards later and with smaller hands than before; now and then one leads a low card into a suit someone is known to be missing.

@@ -1007,6 +1007,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Like people** (Normal and Hard) gets three more habits from the recorded games: asks for cards later and only with a smaller hand; now and then leads a low card into a suit someone is known to be missing, hoping a later player goes higher and takes the slap; mixes in more middle leads later in a round.
 - **Classic** does not change. Easy stays a beginner.
 - The anonymous recordings are kept in the repo (`testbed/recordings/`) so the stats script can run in any build chat.
+- **Built (3.7.1, not pushed):** the switch, the ask rule, the attack lead and the later middle leads are in. The average-place bars pass on both Normal and Hard (within 0.03 of Classic). The rates are below the recorded ones (middle leads, attack leads, Hard asks). The stats script is not built yet.
 
 ## 13. Quick rules (in-game help)
 

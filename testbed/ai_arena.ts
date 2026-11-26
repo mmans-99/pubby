@@ -24,6 +24,10 @@ import { fileURLToPath } from 'node:url';
 import { playBotGame, type BotGameResult, type PeopleSetup, type SeatLevel } from '../tests/ai/botgame.ts';
 import type { Decision } from '../src/ai/decide.ts';
 import type { AiSeen } from '../src/ai/seen.ts';
+import type { Memory } from '../src/ai/memory.ts';
+import { takeLeadTag } from '../src/ai/moves.ts';
+import type { PlayerId } from '../src/session/types.ts';
+import { isStandard } from '../src/rules/cards.ts';
 import { decide as oldDecide } from './ai_old/decide.ts';
 import { decide as prevDecide } from './ai_prev/decide.ts';
 
@@ -164,11 +168,33 @@ export interface Tally {
   forfeits: Record<string, number>;
   answers: Record<string, number>;
   refusals: Record<string, number>;
+  /** 9bb (3.7.1): computer card leads, and the Like people leads from the middle and attacks (by level). */
+  leads: Record<string, number>;
+  attackLeads: Record<string, number>;
+  attackSlaps: Record<string, number>;
+  attackSlapsOther: Record<string, number>;
+  /** Middle leads and leads, early (trick 1 to 7) and later (trick 8 on) with 3+ of the suit. */
+  leadsEarly: Record<string, number>;
+  middleEarly: Record<string, number>;
+  leadsLate3: Record<string, number>;
+  middleLate3: Record<string, number>;
+  /** Computer take-cards asks, as histograms keyed `level:value` (hand size, trick, target's cards). */
+  askHand: Record<string, number>;
+  askTrick: Record<string, number>;
+  askTarget: Record<string, number>;
 }
 
 function emptyTally(): Tally {
-  return { finalTwo: {}, finalTwoPickUps: {}, forfeits: {}, answers: {}, refusals: {} };
+  return {
+    finalTwo: {}, finalTwoPickUps: {}, forfeits: {}, answers: {}, refusals: {},
+    leads: {}, attackLeads: {}, attackSlaps: {}, attackSlapsOther: {},
+    leadsEarly: {}, middleEarly: {}, leadsLate3: {}, middleLate3: {},
+    askHand: {}, askTrick: {}, askTarget: {},
+  };
 }
+
+/** 9bb: per game, the attack lead waiting for its trick to end (its slap, or a clean trick end). */
+interface GameWatch { attacker: PlayerId | null; level: string; scanned: number }
 
 function bump(map: Record<string, number>, key: string, by = 1): void {
   map[key] = (map[key] ?? 0) + by;
@@ -242,8 +268,46 @@ function report(t: Totals, extra: Record<string, unknown> = {}): Record<string, 
     asksPerComputerRound: Object.fromEntries([...t.seatRounds].map(([k, rounds]) => [k, Math.round(((t.asks.get(k) ?? 0) / rounds) * 1000) / 1000])),
     // 3.6.0 (9ay.I): the endgame numbers, by seat level (computer seats). Rates are rounded to 3 places.
     endgame: endgameReport(t),
+    // 9bb (3.7.1): Like people's asks, attack leads and middle leads (computer seats).
+    people9bb: nineReport(t),
     ...extra,
   };
+}
+
+/** 9bb (3.7.1): the Like people numbers the plan asks for, per computer level: asks (B.5), attack leads (C.4), middle leads (D.2). */
+function nineReport(t: Totals): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const rate = (n: number, d: number | undefined): number | null => (d && d > 0 ? Math.round((n / d) * 1000) / 1000 : null);
+  const median = (hist: Record<string, number>, level: string): number | null => {
+    const vals: number[] = [];
+    for (const [k, n] of Object.entries(hist)) {
+      const [lv, v] = k.split(':');
+      if (lv === level) for (let i = 0; i < n; i++) vals.push(Number(v));
+    }
+    if (vals.length === 0) return null;
+    vals.sort((a, b) => a - b);
+    const mid = vals.length >> 1;
+    return vals.length % 2 ? (vals[mid] ?? null) : ((vals[mid - 1] ?? 0) + (vals[mid] ?? 0)) / 2;
+  };
+  for (const level of new Set([...Object.keys(t.tally.leads)])) {
+    const leads = t.tally.leads[level];
+    const attacks = t.tally.attackLeads[level] ?? 0;
+    const slaps = t.tally.attackSlaps[level] ?? 0;
+    const asks = Object.entries(t.tally.askHand).filter(([k]) => k.startsWith(`${level}:`)).reduce((a, [, n]) => a + n, 0);
+    out[level] = {
+      leads,
+      attackLeadsPer100Leads: rate(attacks * 100, leads),
+      attackSlaps: slaps,
+      attackSlapsOnOthersShare: rate(t.tally.attackSlapsOther[level] ?? 0, slaps),
+      middleShareEarly: rate(t.tally.middleEarly[level] ?? 0, t.tally.leadsEarly[level]),
+      middleShareLaterWith3Plus: rate(t.tally.middleLate3[level] ?? 0, t.tally.leadsLate3[level]),
+      asks,
+      askMedianHandSize: median(t.tally.askHand, level),
+      askMedianTrick: median(t.tally.askTrick, level),
+      askMedianTargetCards: median(t.tally.askTarget, level),
+    };
+  }
+  return out;
 }
 
 function endgameReport(t: Totals): Record<string, unknown> {
@@ -291,13 +355,66 @@ function levelsFor(job: Job, g: number): SeatLevel[] {
 }
 
 /** The arena's computer seats, by level, from one game's own decisions (not the people seats). */
-function tallyDecision(tally: Tally, job: Job, levels: readonly SeatLevel[], seen: AiSeen, decision: Decision): void {
+function tallyDecision(
+  tally: Tally,
+  job: Job,
+  levels: readonly SeatLevel[],
+  seen: AiSeen,
+  decision: Decision,
+  memory: Memory,
+  watch: GameWatch,
+  log: readonly { event: { type: string; slapped?: string } }[],
+): void {
+  // 9bb: the tag is read for every decision, so a stale one never reaches the next card.
+  const tag = takeLeadTag();
   const order = seen.session.order;
   const seat = order.indexOf(seen.me);
   const people = job.setup?.people?.count ?? 0;
+  // 9bb: where the slaps of attack leads landed (scanned from the game log, every computer decision).
+  for (; watch.scanned < log.length; watch.scanned++) {
+    const ev = (log[watch.scanned] as { event: { type: string; slapped?: string } }).event;
+    if (watch.attacker !== null && ev.type === 'slapped') {
+      bump(tally.attackSlaps, watch.level);
+      if (ev.slapped !== watch.attacker) bump(tally.attackSlapsOther, watch.level);
+      watch.attacker = null;
+    } else if (watch.attacker !== null && ev.type === 'trickResolved') {
+      watch.attacker = null;
+    }
+  }
   if (seat < 0 || seat < people) return;
   const level = levels[seat] ?? 'normal';
   if (level === 'random' || level === 'easy') return;
+  const trick = memory.trickCount + 1;
+  const cardOf = (id: string) => seen.view.myHand.find((c) => c.id === id);
+  if (seen.view.ledSuit === null) {
+    const play = decision.actions.find((a) => a.type === 'playCard');
+    if (play && play.type === 'playCard') {
+      bump(tally.leads, level);
+      const card = cardOf(play.cardId);
+      const sameSuit = card && isStandard(card) ? seen.view.myHand.filter((c) => isStandard(c) && c.suit === card.suit).length : 0;
+      // Early middle share is over leads holding 2+ of the suit, as in the recordings (project doc section 3).
+      if (trick < 8 && sameSuit >= 2) bump(tally.leadsEarly, level);
+      if (trick >= 8 && sameSuit >= 3) bump(tally.leadsLate3, level);
+      if (tag && tag.cardId === play.cardId) {
+        if (tag.kind === 'attack') {
+          bump(tally.attackLeads, level);
+          watch.attacker = seen.me;
+          watch.level = level;
+        } else {
+          if (trick < 8 && sameSuit >= 2) bump(tally.middleEarly, level);
+          if (trick >= 8 && sameSuit >= 3) bump(tally.middleLate3, level);
+        }
+      }
+    }
+  }
+  for (const a of decision.actions) {
+    if (a.type === 'requestTake' && a.by === seen.me) {
+      bump(tally.askHand, `${level}:${seen.view.myHand.length}`);
+      bump(tally.askTrick, `${level}:${trick}`);
+      const target = seen.view.players.find((p) => p.id === a.target);
+      bump(tally.askTarget, `${level}:${target?.cardCount ?? 0}`);
+    }
+  }
   if (seen.view.pendingFinalTwo === seen.me) {
     bump(tally.finalTwo, level);
     if (decision.actions.some((a) => a.type === 'pickUpWastePile')) bump(tally.finalTwoPickUps, level);
@@ -317,6 +434,7 @@ function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
   const tally = emptyTally();
   for (let g = job.from; g < job.to; g++) {
     const levels = levelsFor(job, g);
+    const watch: GameWatch = { attacker: null, level: '', scanned: 0 };
     out.push(
       playBotGame({
         players: job.players,
@@ -332,7 +450,7 @@ function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
         prevDecide: prevDecide,
         // 3.5.0: --no-grudges sets PUBBY_NO_GRUDGES for this run and its child processes (the grudge bar).
         noGrudges: process.env['PUBBY_NO_GRUDGES'] === '1',
-        onDecision: ({ seen, decision }) => tallyDecision(tally, job, levels, seen, decision),
+        onDecision: ({ seen, memory, decision, session }) => tallyDecision(tally, job, levels, seen, decision, memory, watch, session.log),
       }),
     );
   }

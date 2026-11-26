@@ -12,8 +12,8 @@ import { betweenTricks, canForfeit, takeAllowed, type PlayState } from '../rules
 import { seededRng, type Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
-import { boldLeadsHigh, dangerAverage, dangerTop, isPeoplePlay, jokerEscapes, leadsFromMiddle, PEOPLE_TUNING } from './people.ts';
-import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, pVoid, rankValue, yetToPlay } from './eval.ts';
+import { attackLeadChance, boldLeadsHigh, dangerAverage, dangerTop, isPeoplePlay, jokerEscapes, leadsFromMiddle, peopleAskReady, PEOPLE_TUNING } from './people.ts';
+import { activeOthers, handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, pVoid, rankValue, yetToPlay } from './eval.ts';
 import type { TrustMap } from './trust.ts';
 import { situationScale } from './situation.ts';
 import { unknownPool, type Memory } from './memory.ts';
@@ -183,6 +183,7 @@ export function chooseCardDetail(
   grudges: GrudgeMap = {},
 ): CardChoice {
   const v = seen.view;
+  lastLeadTag = null;
   if (v.turn !== seen.me || v.pendingFinalTwo !== null) return { action: null, effort: 0, stakes: false };
   const legal = v.legalCardIds;
   if (legal.length === 0) return { action: null, effort: 0, stakes: false };
@@ -217,6 +218,18 @@ export function chooseCardDetail(
   const chosen = cardId !== undefined && legalSet.has(cardId) ? cardId : legal[0];
   const action: SessionAction | null = chosen === undefined ? null : { type: 'playCard', by: seen.me, cardId: chosen };
   return { action, effort: cardEffort(persona, ctx), stakes: cardStakes(seen, m, v.ledSuit === null) };
+}
+
+/**
+ * 9bb (testbed only, does not change any choice): why the last card decision was a Like people lead, read by
+ * testbed/ai_arena.ts through takeLeadTag() right after the decision. Cleared at the start of each card decision.
+ */
+export interface LeadTag { readonly cardId: string; readonly kind: 'attack' | 'middle' }
+let lastLeadTag: LeadTag | null = null;
+export function takeLeadTag(): LeadTag | null {
+  const t = lastLeadTag;
+  lastLeadTag = null;
+  return t;
 }
 
 /**
@@ -280,6 +293,14 @@ function leadCard(
   // 9az.2 item 3 (Like people): with 3+ cards and every lead risky, play the joker now as the escape.
   const people = isPeoplePlay(persona.style, persona.level);
   if (people && jokerId && jokerEscapes(hand.length, options.map((o) => o.chance))) return jokerId;
+  // 9bb.C (Like people): before the normal lead, attack a suit someone still holding cards is known to be missing.
+  if (people) {
+    const attack = attackLead(seen, m, persona, options, ctx);
+    if (attack !== undefined) {
+      lastLeadTag = { cardId: attack, kind: 'attack' };
+      return attack;
+    }
+  }
   // 3.5.0 (9at.4 step 1): Normal, between suits that are about equally safe, leads the suit the rival holds high in.
   if (persona.level === 'normal' && ctx.rival !== null && ctx.deals && !people) {
     const rival = ctx.rival;
@@ -309,13 +330,52 @@ function leadCard(
     return best.cards[0]?.id;
   }
   // 9az.2 item 1 (Like people): with a safe suit of 3+ cards, sometimes lead from the middle (hides what I hold).
-  if (people && leadsFromMiddle(persona.personality, best.risk, best.cards.length, ctx.rng())) {
+  if (people && leadsFromMiddle(persona.personality, best.risk, best.cards.length, ctx.rng(), m.trickCount + 1)) {
     ctx.risk = best.risk;
-    return best.cards[Math.floor(best.cards.length / 2)]?.id;
+    const middle = best.cards[Math.floor(best.cards.length / 2)]?.id;
+    if (middle !== undefined) lastLeadTag = { cardId: middle, kind: 'middle' };
+    return middle;
   }
   ctx.risk = best.risk;
   // Low risk: lead my highest card of the suit. Otherwise my lowest.
   return best.risk < 0.15 ? best.cards[0]?.id : lowestOf(best.cards)?.id;
+}
+
+/**
+ * 9bb.C (Like people, Normal and Hard): lead my lowest card of a suit that a player still holding cards (Z) is known to
+ * be missing, when someone who plays after me and before Z is likely to hold a higher card of that suit. Only from the
+ * deals I can see (ctx.deals). Never in the last two, never with 3 cards or fewer, and never a joker (a standard card
+ * is always chosen). Undefined when it does not apply or the chance does not come up.
+ */
+function attackLead(
+  seen: AiSeen,
+  m: Memory,
+  persona: Persona,
+  options: readonly { suit: Suit; cards: readonly StandardCard[] }[],
+  ctx: CardContext,
+): string | undefined {
+  const deals = ctx.deals;
+  if (!deals || seen.view.myHand.length < PEOPLE_TUNING.attackMinCards) return undefined;
+  if (seen.view.players.filter((p) => p.cardCount > 0).length < 3) return undefined;
+  const myIdx = m.order.indexOf(m.me);
+  if (myIdx < 0) return undefined;
+  for (const o of options) {
+    const low = lowestOf(o.cards);
+    if (!low) continue;
+    const z = activeOthers(m, seen).find((p) => pVoid(m, seen, p, o.suit) === 1);
+    if (z === undefined) continue;
+    // The players who play after me and before Z in this trick (Z itself is the one who would be slapped).
+    const between: PlayerId[] = [];
+    for (let step = 1; step < m.order.length; step++) {
+      const p = m.order[(myIdx + step) % m.order.length] as PlayerId;
+      if (p === z) break;
+      if ((seen.view.players.find((x) => x.id === p)?.cardCount ?? 0) > 0) between.push(p);
+    }
+    const higher = between.some((p) => pHigherW(deals, p, o.suit, low.rank) >= PEOPLE_TUNING.attackHigherChance);
+    if (!higher) return undefined;
+    return ctx.rng() < attackLeadChance(persona.personality) ? low.id : undefined;
+  }
+  return undefined;
 }
 
 /** 9az.2 item 2: the other player still holding cards with the fewest of them (public counts), or null. */
@@ -842,7 +902,11 @@ export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng, persona?: Perso
 
   // Stuck test (all levels): three pick-ups, and slapped twice by someone or far behind (2 × average, 8+ cards).
   const slappedTwice = m.order.some((p) => (m.slappedMe[p] ?? 0) >= 2);
-  const stuck = m.pickups >= 3 && (slappedTwice || (mine.cardCount >= 2 * avg && mine.cardCount >= 8));
+  // 9bb.B (Like people): the stuck test is the slapped-twice branch only, and the hand must be small (peopleAskReady).
+  const peopleAsk = persona !== undefined && isPeoplePlay(persona.style, persona.level);
+  const stuck = peopleAsk
+    ? m.pickups >= 3 && slappedTwice && peopleAskReady(mine.cardCount, m.trickCount, takeGateTrick(m.me, m.round, m.level))
+    : m.pickups >= 3 && (slappedTwice || (mine.cardCount >= 2 * avg && mine.cardCount >= 8));
   if (!stuck) return null;
   // Gap between asks: 5 tricks since the last ask, and after an earlier ask this round, 2 more pick-ups.
   if (m.trickCount - m.lastAskTrick < 5) return null;

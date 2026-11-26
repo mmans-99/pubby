@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seededRng } from '../../src/rules/rng.ts';
 import { chooseCard, choosePeekAnswer, chooseCallVote, chooseTakeAnswer } from '../../src/ai/moves.ts';
-import { PEOPLE_PERSONALITIES, PEOPLE_TUNING, boldLeadsHigh, dangerTop, jokerEscapes, leadsFromMiddle, normalizeStyle, isPeoplePlay } from '../../src/ai/people.ts';
+import { PEOPLE_PERSONALITIES, PEOPLE_TUNING, attackLeadChance, boldLeadsHigh, dangerTop, jokerEscapes, leadsFromMiddle, normalizeStyle, isPeoplePlay, peopleAskReady } from '../../src/ai/people.ts';
 import { PERSONALITIES, randomPersona, thinkMs } from '../../src/ai/persona.ts';
 import { aiStyle, setAiStyle } from '../../src/ai/style.ts';
 import type { Persona, Personality } from '../../src/ai/persona.ts';
@@ -239,4 +239,29 @@ test('a Bold computer refuses a person it has slapped twice, while it holds 3+ c
   pos.memory.iSlapped.p2 = PEOPLE_TUNING.boldRefuseSlaps;
   const refuse = chooseTakeAnswer(pos.seen, pos.memory, pos.persona, () => 0);
   assert.ok(refuse && refuse.type === 'answerTake' && refuse.accept === false);
+});
+
+// CODE.md 9bb (3.7.1): the rules added to Like people (asks later, attack leads, middle leads later in a round).
+
+test('9bb.B: Like people asks only with a small hand and late enough after the gate', () => {
+  assert.equal(peopleAskReady(PEOPLE_TUNING.askMaxCards, 10, 6), true, 'at the hand limit, 4 tricks after the gate');
+  assert.equal(peopleAskReady(PEOPLE_TUNING.askMaxCards + 1, 10, 6), false, 'one card too many');
+  assert.equal(peopleAskReady(3, 9, 6), false, 'not yet 4 tricks after the gate');
+  assert.equal(peopleAskReady(2, 14, 14), false, 'the gate is per round, so late gates push asks later too');
+});
+
+test('9bb.C: attack lead chance by personality (Chancer and Bold have their own)', () => {
+  assert.equal(attackLeadChance('counter'), PEOPLE_TUNING.attackLead);
+  assert.equal(attackLeadChance('chancer'), PEOPLE_TUNING.attackLeadChancer);
+  assert.equal(attackLeadChance('bold'), PEOPLE_TUNING.attackLeadBold);
+});
+
+test('9bb.D: middle leads are more frequent from trick 8 on, and unchanged before it', () => {
+  // A roll of 0.2 lands between the early chance (0.15) and the late chance (0.27).
+  assert.equal(leadsFromMiddle('counter', 0.1, 3, 0.2, 7), false, 'early in the round: 0.15');
+  assert.equal(leadsFromMiddle('counter', 0.1, 3, 0.2, 8), true, 'trick 8 on: 0.27');
+  assert.equal(leadsFromMiddle('counter', 0.1, 3, 0.3, 12), false, 'late but over 0.27');
+  assert.equal(leadsFromMiddle('chancer', 0.1, 3, 0.3, 12), true, 'Chancer late: 0.35');
+  assert.equal(leadsFromMiddle('chancer', 0.1, 3, 0.3, 7), false, 'Chancer early: 0.25');
+  assert.equal(leadsFromMiddle('counter', 0.1, 3, 0.2), false, 'no trick given keeps the early chance');
 });

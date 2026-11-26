@@ -2,6 +2,29 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-26 (Haiku, 14:58 to 16:58) — 3.7.1 BUILT locally, NOT pushed (plan 9bb, CODE.md 9bb)
+- Built plan 9bb from `CODE.md` in `/home/claude/pubby` (fresh shallow clone of `mmans-99/pubby` at ff03dae). Uncommitted working tree; no push until the user says "push".
+- **9bb.A (done):** Settings › Computer players: the chosen style is filled green with a check, the other is an outline, both equal width, `aria-pressed` on each, and the line under the title follows the choice (`src/ui/sound.ts` `styleLine`, `src/ui/styles.css`). Checked in `testbed/style_check.py` (11 of 11).
+  - Deviation: the CSS is scoped to `.sheet .style-row` (not every `.sheet .seg-btn`), so other sheets' seg buttons keep their look.
+- **9bb.B (done):** `peopleAskReady` (hand 6 or fewer, 4 tricks after the ask gate); Like people's stuck test is "slapped twice and 3+ pick-ups" only (`src/ai/moves.ts` `chooseTakeAsk`).
+- **9bb.C (done):** `attackLead` in `src/ai/moves.ts`, tried before the normal lead for Like people (Normal and Hard only). Never with 3 cards or fewer, never in the last two. Chance 0.12 (Chancer 0.2, Bold 0.15).
+- **9bb.D (done):** `leadsFromMiddle` takes the trick number; from trick 8 on the chance is 0.27 (Chancer 0.35). Early chance unchanged.
+- Unit tests for all of the above in `tests/ai/people.test.ts` (3 new tests). `npm test` 792 of 792.
+- **Classic golden:** 200 games, rotated, Normal and Hard, same seeds: every result key equals the HEAD commit exactly.
+- **9bb.F bars (2000 games each, 5 seats, rotated, two people seats = bot code with `--people-style mixed`):**
+  - Normal: Classic 2.996, Like people 2.995, difference −0.001. Pass (bar 0.03).
+  - Hard: Classic 3.013, Like people 3.009, difference −0.004. Pass.
+  - 0 refused and 0 crashed moves in all four runs.
+- **Rate targets not reached (reported, not bars):**
+  - Middle leads (Normal): 3.6% early, 7.8% later with 3+ of the suit. Recordings: 14 to 18% and 27 to 30%. The rule needs risk under 0.2 and 3+ cards, so it rarely fires.
+  - Attack leads: 2.7 per 100 leads (Normal) and 1.2 per 100 (Hard). Target about 10. Of the slaps that followed, 48% (Normal) and 58% (Hard) landed on someone other than the attacker (target: well above 10%, met).
+  - Asks: Hard asks 0.055 per computer round with Like people against 0.326 for Classic. Median hand 5, median trick 21, median target 3 cards (recordings: hand 5, trick 18, target 2). Normal asks almost never in either style (1 ask in 2000 games), so its numbers say nothing.
+  - No tuning was done after the first pass: the place bars pass, and getting the rates up looks like a design question. Suggest Opus reviews the middle-lead and attack gates before any retune.
+- **9bb.E (NOT built):** `testbed/recording_stats.py` and arena `--people-from` are not written. The seat recordings have no hands, so hands must be rebuilt from takes, slaps and voids (a solver with ambiguity to resolve), and the acceptance (97% placed, 62 rounds matching) is not checked. This needs a design choice: Opus.
+- **Arena instrumentation (testbed only):** `takeLeadTag()` in `src/ai/moves.ts` tells the arena why a lead was made. Read-only; it does not change any choice. `testbed/ai_arena.ts` prints a `people9bb` block per level.
+- **Note on the first bar attempt:** with five computer seats, average place is 3 by definition, so the bar cannot fail. The two-people-seat runs are the real check.
+- **9bb.G:** version 3.7.1 in `package.json`. `npm run check`, `npm test`, `npm run build`, `testbed/style_check.py`, `testbed/flash_check.py` all pass. Test build (self-contained `dist/index.html`) published as a private artifact: https://claude.ai/artifact/UL277MVj4cmJZG6RRcg7jG . Not `solo_check.py` over http (not run this session).
+
 ## 2026-11-26 (Opus, 14:47 to 15:05) — plan 9bb (3.7.1) written; recordings added to the repo (docs and data only)
 - 3.7.0 is on `main` as dbcb0c7 (pushed 14:41); the "not pushed" notes in CODE.md 9az, PROJECT.md 12ac and TODO are corrected.
 - The user's two recordings files hold no new games: `2026-11-26` has all 7 (the 4 from 2026-11-24 plus 3 from 2026-11-25), already rebuilt backwards in the project doc. Added as `testbed/recordings/2026-11-26.json` (anonymous: P1 to P5) so build chats can run the stats script.
