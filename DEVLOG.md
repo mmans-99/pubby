@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-26 (Opus, 11:57 to 12:30) — plan 9ba (3.6.1): computers that don't keep people waiting (docs only)
+- Studied 3 new recordings (3.5.0 x2, 3.4.1). Project doc `claude/pubby-recordings-analysis-2026-11-26.md`. Computer lead after a slap or someone going out: median 4.9 s, p90 9.1 s on 3.5.0 (3.3.1: 3.2 s, 5.7 s; people 3.6 s, 11.7 s).
+- Causes: the pop-up wait and the thinking time add up (`botsTick` throws the timer away while `canMove` is false); any log entry restarts the thinking; a stuck busy phone holds the game with no limit. 3.6.0 doesn't touch timing.
+- Plan `CODE.md` 9ba written and approved by the user ("put the fix in for Haiku to code"). No version change (docs only). Not pushed.
+
 ## 2026-11-26 (Haiku, 09:30 to 12:00) — 3.6.0 FINISHED AND PUSHED to main (9910a61; arena: Normal a known miss)
 - Built to the approved 9ay plan, with the user's amendments: E forfeits only a locked last two (no joker in hand; chance 0.7); the rollout Hard forfeit was removed. G and H as planned (Easy unchanged). Bug fixes: `roundWins` opponent and loser-listing bugs (see CODE.md 9ay built notes).
 - Gates: `npm run check` OK; `npm test` 756 of 756; `npm run build` OK at 3.6.0; `run_checks.py` (split across runs, see CODE.md). react_check fails on origin/main too.

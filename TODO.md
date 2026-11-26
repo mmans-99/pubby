@@ -670,6 +670,15 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [ ] 3.6.0, after 3.5.0: Part D final-two pick-up by rollouts; Part E forfeit a lost last two; Part G flush out; Part H less predictable asks; arena bars 9ay.I
 - [ ] Phone checklist 9ay.J
 
+## Plan 9ba (3.6.1): computers don't keep people waiting (`CODE.md` 9ba; approved 2026-11-26 12:07; built before 9az)
+- [x] User approves 9ba (2026-11-26 12:07)
+- [ ] A think during the wait (settle gap, 1.2 s leftover cap, reactions held until pop-ups close)
+- [ ] B quiet events don't restart the thinking
+- [ ] C a phone busy over 8 s no longer holds the game
+- [ ] D `testbed/recording_gaps.py`, numbers in DEVLOG
+- [ ] E tests; F version 3.6.1, MD files, test build; push on "push"
+- [ ] Phone checklist 9ba.G; user shares new recordings to check the targets in 9ba.D
+
 ## Plan 9az (3.7.0): Classic and Like people computer players, Settings switch (`CODE.md` 9az, `PROJECT.md` 12ac; approved 2026-11-25 11:17)
 - [ ] Settings switch, saved style per game, host's style in network games
 - [ ] Like people rules 9az.2 items 1 to 7 (`src/ai/people.ts`, `PEOPLE_TUNING`)
