@@ -681,10 +681,11 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [ ] Phone checklist 9ba.G (items 1 to 5 need an online room; item 6 and 7 in the test build); push on "push"
 - [ ] User shares new recordings to check the targets in 9ba.D (computer after slap/out median under 4.0 s, p90 under 5.5 s)
 
-## Plan 9az (3.7.0): Classic and Like people computer players, Settings switch (`CODE.md` 9az, `PROJECT.md` 12ac; approved 2026-11-25 11:17)
-- [ ] Settings switch, saved style per game, host's style in network games
-- [ ] Like people rules 9az.2 items 1 to 7 (`src/ai/people.ts`, `PEOPLE_TUNING`)
-- [ ] `testbed/recording_stats.py` and arena `--people-from`
-- [ ] Tests and bars 9az.4; phone checklist 9az.6
+## Plan 9az (3.7.0): Classic and Like people computer players, Settings switch (built locally 2026-11-26, not pushed; `CODE.md` 9az, `PROJECT.md` 12ac; approved 2026-11-25 11:17)
+- [x] Settings switch, saved style per game, host's style in network games
+- [x] Like people rules 9az.2 items 1 to 7 (`src/ai/people.ts`, `PEOPLE_TUNING`)
+- [ ] `testbed/recording_stats.py` and arena `--people-from` (deferred: needs the 2026-11-24 recordings file, not on this machine)
+- [x] Tests and bars 9az.4 (789 of 789; arena and golden bars met)
+- [ ] Phone checklist 9az.6 (not yet run on a phone)
 - [ ] One test build for all five, combined checklist 9at.6 + 9au.6, push on "push"
 - [ ] User shares recordings (aim 30 to 50 games); Opus studies them and retunes 9at

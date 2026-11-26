@@ -34,6 +34,7 @@ import { setAwayPlayers } from '../net/away.ts';
 import { onMyBusyChange, setBusyPlayers } from '../net/busy.ts';
 import { BOT_NAME_MAX, botNamesProblem, pickNames } from '../ai/names.ts';
 import { randomPersona, type Level, type Personality, type Speed } from '../ai/persona.ts';
+import { aiStyle } from '../ai/style.ts';
 import type { BotsInfo } from './storage.ts';
 import { roomFormView, roomListView, roomPassView } from './online.ts';
 import { lobbyLink } from '../net/signal.ts';
@@ -628,7 +629,7 @@ function seatSub(seat: LobbySeat): HTMLElement | null {
 function settingsSummary(l: Lobby): HTMLElement {
   const pause = PAUSE_LIMITS.find((p) => p.sec === l.pauseLimit)?.label ?? `${l.pauseLimit} s`;
   const bots = l.seats.some((s) => s.bot)
-    ? ` · Computer speed: ${BOT_SPEEDS.find((o) => o.value === (l.botSpeed ?? 'normal'))?.label ?? 'Normal'} · Computer reactions ${l.botReactions === false ? 'off' : 'on'}`
+    ? ` · Computer speed: ${BOT_SPEEDS.find((o) => o.value === (l.botSpeed ?? 'normal'))?.label ?? 'Normal'} · Computer reactions ${l.botReactions === false ? 'off' : 'on'} · Computers: ${(l === lobby ? aiStyle() : (l.aiStyle ?? 'classic')) === 'people' ? 'Like people' : 'Classic'}`
     : '';
   const rec = l.recording ? h('span', { class: 'record-chip' }, 'Recorded (anonymous)') : null;
   return h('p', { class: 'muted small' }, `${jokerLine(l)} · Pause limit: ${pause}${bots}`, rec ? ' · ' : null, rec);
@@ -813,12 +814,14 @@ function setBotOption(change: Partial<Pick<Lobby, 'botSpeed' | 'botReactions'>>)
 
 /** CODE.md 9u C3: the computer players of a game, with a personality each. They live on this phone only. */
 function botsForGame(l: Lobby): BotsInfo | undefined {
+  // 9az.1: the host's phone runs the computer players, so the host's setting is the one used.
+  const style = aiStyle();
   const seats: Record<string, { level: Level; personality: Personality }> = {};
   l.seats.forEach((s, i) => {
-    if (s.bot) seats[`p${i + 1}`] = { level: s.bot.level, personality: randomPersona(s.bot.level, defaultRng()).personality };
+    if (s.bot) seats[`p${i + 1}`] = { level: s.bot.level, personality: randomPersona(s.bot.level, defaultRng(), style).personality };
   });
   if (Object.keys(seats).length === 0) return undefined;
-  return { seats, speed: l.botSpeed ?? 'normal', reactions: l.botReactions !== false };
+  return { seats, speed: l.botSpeed ?? 'normal', reactions: l.botReactions !== false, style };
 }
 
 function setOption(change: Partial<Pick<Lobby, 'jokers' | 'pauseLimit'>>): void {
@@ -982,7 +985,7 @@ export function micState(): { on: boolean; blocked: boolean; running: boolean } 
 function broadcast(): void {
   if (!lobby) return;
   // 2.4: the other phones see when the host is adding a player.
-  const out: Lobby = { ...lobby, adding: adding !== null, recording: recordingSwitchOn() };
+  const out: Lobby = { ...lobby, adding: adding !== null, recording: recordingSwitchOn(), aiStyle: aiStyle() };
   for (const [id, l] of links) {
     if (l.seated) l.peer.send({ t: 'lobby', you: id, lobby: out } satisfies ToJoiner);
   }

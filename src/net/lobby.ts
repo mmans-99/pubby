@@ -11,6 +11,7 @@ import { jokerCount, MAX_PLAYERS, MIN_PLAYERS } from '../rules/cards.ts';
 import { readGameUpdate, type GameRefused, type GameUpdate } from './netgame.ts';
 import { joinNames } from '../session/names.ts';
 import type { Level, Speed } from '../ai/persona.ts';
+import { normalizeStyle, type AiStyle } from '../ai/people.ts';
 
 /** Bumped when the messages change, so mixed phones refuse each other. 2: game messages (slice 2). 3: reactions, host adding (2.4). 4: online rooms (2.18). 5: ready at the table (2.19). 6: cards seen after the swap (2.20). 7: away seats and the away/back messages (2.25). 8: computer players in the lobby (2.26). 9: typed messages (2.34). 10: busy, a pop-up open (2.36). 11: un-ready on the results screen (2.37). 12: peeks, keep cards, update seq, remove player, rejoin (2.38). */
 export const LOBBY_PROTOCOL = 15; // 15: the lobby says when games are recorded for AI tuning (3.2.3, 9au). 14: the dealer pick (chooseDealer, dealerChosen) (3.1.0). 13: voice chat, mic state, voice signals (3.0.0). 12: peeks, keep cards, update seq, remove player, rejoin (2.38).
@@ -55,6 +56,8 @@ export interface Lobby {
   /** CODE.md 9u C2: the computer players' speed and reactions (host options; shown on every phone). */
   botSpeed?: Speed;
   botReactions?: boolean;
+  /** 9az.1: the host's computer-player style (Classic or Like people), shown as "Computers: …" on every phone. */
+  aiStyle?: AiStyle;
   /** 3.2.3 (9au.1): the host records this game for AI tuning (shown as "Recorded (anonymous)"). */
   recording?: boolean;
 }
@@ -181,6 +184,7 @@ export function readToJoiner(raw: unknown): ToJoiner | null {
           seats, jokers: l['jokers'] !== false, pauseLimit: typeof pl === 'number' ? pl : null, started: l['started'] === true, adding: l['adding'] === true,
           botSpeed: l['botSpeed'] === 'relaxed' || l['botSpeed'] === 'fast' ? l['botSpeed'] : 'normal',
           botReactions: l['botReactions'] !== false,
+          aiStyle: normalizeStyle(l['aiStyle']),
           ...(l['recording'] === true ? { recording: true } : {}),
         },
       };
@@ -231,6 +235,7 @@ export function newLobby(hostProfile: string): Lobby {
     started: false,
     botSpeed: 'normal',
     botReactions: true,
+    aiStyle: 'classic',
   };
 }
 

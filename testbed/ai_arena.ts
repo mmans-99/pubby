@@ -1,6 +1,6 @@
 // The arena (CODE.md 9m.4): plays whole games with computer players only and
 // prints how well each level plays. Run with:
-//   npx tsx testbed/ai_arena.ts [--games N] [--players 2..8] [--levels normal,easy,random]
+//   npx tsx testbed/ai_arena.ts [--games N] [--players 2..8] [--levels normal,easy,random] [--style classic|people]
 //                               [--rounds R] [--seed S]
 //   npx tsx testbed/ai_arena.ts --bars     (the pass bars in CODE.md 9m.4, 2000 games each)
 //   add --workers N (default: the number of CPU cores). Games are split into N chunks, each run
@@ -42,6 +42,8 @@ interface Args {
 /** The arena setup from the command line. Empty people = the arena as before (all computer seats). */
 export interface ArenaSetup {
   readonly people?: PeopleSetup;
+  /** 9az.4 (3.7.0): the computer-player style for every computer seat (`--style classic|people`, default classic). */
+  readonly style?: 'classic' | 'people';
 }
 
 /** One chunk of games: game numbers from `from` (inclusive) to `to` (exclusive). */
@@ -68,8 +70,11 @@ function parseArgs(argv: string[]): Args {
   const style = (get('people-style') ?? 'bot') as PeopleSetup['style'];
   if (!STYLES.includes(style)) throw new Error(`--people-style must be one of ${STYLES.join(', ')}`);
   const count = Number(get('people') ?? 0);
+  const aiStyleArg = get('style') ?? 'classic';
+  if (aiStyleArg !== 'classic' && aiStyleArg !== 'people') throw new Error('--style must be classic or people');
   const setup: ArenaSetup = {
     ...(count > 0 ? { people: { count, style } } : {}),
+    ...(aiStyleArg === 'people' ? { style: 'people' as const } : {}),
   };
   return {
     games: Number(get('games') ?? 200),
@@ -319,6 +324,8 @@ function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
         rounds: job.rounds,
         seed: job.seedBase + g,
         ...(job.setup?.people ? { people: job.setup.people } : {}),
+        // 9az.4 (3.7.0): Like people for every computer seat when --style people.
+        ...(job.setup?.style ? { style: job.setup.style } : {}),
         // 9as.3 (3.2.2): the frozen AI for old-normal / old-hard seats (testbed/ai_old, see its README).
         oldDecide: oldDecide,
         // 3.6.0 (9ay.I): the 3.5.0 AI for prev-normal / prev-hard seats (testbed/ai_prev).

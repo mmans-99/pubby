@@ -48,6 +48,8 @@ export interface PositionOptions {
   readonly level?: Level;
   readonly personality?: Persona['personality'];
   readonly pendingFinalTwo?: PlayerId | null;
+  /** 9az: the computer-player style for this bot ('people' = Like people). Undefined is Classic. */
+  readonly style?: 'classic' | 'people';
 }
 
 export interface Position {
@@ -103,7 +105,7 @@ export function position(o: PositionOptions): Position {
     log: [],
   };
 
-  const persona: Persona = { level: o.level ?? 'normal', personality: o.personality ?? 'counter' };
+  const persona: Persona = { level: o.level ?? 'normal', personality: o.personality ?? 'counter', ...(o.style === 'people' ? { style: 'people' as const } : {}) };
   const memory = newMemory(o.me, persona.level, o.order);
   remember(memory, o.events ?? [], seededRng(7));
   const seen = seenBy(session, o.me, 0);

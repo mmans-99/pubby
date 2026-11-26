@@ -2,6 +2,17 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-26 (Haiku) — 3.7.0 BUILT locally, NOT pushed (plan 9az, CODE.md 9az)
+- Built plan 9az from `CODE.md` in `/home/claude/mmans-99/pubby` (read-only clone; commit local only, no push until the user says "push").
+- **Built:** Settings row Classic / Like people (`src/ui/sound.ts`); style in `src/ai/style.ts`, saved per game, sent in the lobby; Like people rules in `src/ai/people.ts`; personalities bold, chancer, quitter (`src/ai/persona.ts`); think-time stretch for Like people. Easy stays a beginner in both styles.
+- **Deviation:** the style change applies from the next game, not the next round.
+- **Checks:** `npm run check` OK; `npm test` 789 of 789; `style_check.py` 6 of 6 (earlier run); `solo_check.py` 37 of 37 for Classic and for Like people over http.
+- **Arena** (2000 games each, Classic vs Like people, 5 players, Normal and Hard, seed 1): average place Normal −0.008, Hard +0.013, inside the 0.03 bar. Last-place and forfeit rates unchanged. 0 refused or crashed moves. Like people think time: Normal 2.57 s average, Hard 2.39 s; Classic 1.42 s and 1.32 s. The averages run above the calibration target of a median near 2 s, so the phone check decides the pace.
+- **Golden check:** Classic vs 3.6.1 (200 games, seed 1): identical except measured `decisionTime`.
+- **Harness:** `solo_check.py` gained `PUBBY_URL` and a 10 s wait for Carry on. Over `file://` the reload step failed intermittently (saved data gone after reload; cause not confirmed); over http every run passed. A background arena on this 2-core machine also made real-time browser checks time out, so run them on an idle machine.
+- **Deferred:** `recording_stats.py` and arena `--people-from` (need the 2026-11-24 recordings file). Phone checklist 9az.6 not yet run. Combined test build for all five plans not made (only 9az).
+- CLAUDE.md checked: no rule change needed.
+
 ## 2026-11-26 (Haiku, 12:20 to 12:45) — 3.6.1 BUILT, test build published, PUSHED to main (2941229; plan 9ba, CODE.md 9ba)
 - Built plan 9ba as approved. Clone at `/home/claude/pubby` (main at 8a30d6b, docs only before this build). `npm install --no-package-lock`.
 - **A (think during the wait):** `src/ui/bots.ts` no longer stops for a pop-up, animation, shuffle or busy phone. The move is decided and its thinking runs; the wait holds the move; a leftover after the wait is capped at 1.2 s (`afterWaitMs`), with a 300 to 600 ms settle gap. Reactions wait until the table is free (own cursor `reactUpTo`).

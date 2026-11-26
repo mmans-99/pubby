@@ -4,14 +4,18 @@
  */
 
 import type { Rng } from '../rules/rng.ts';
+import { isPeoplePlay, PEOPLE_PERSONALITIES, PEOPLE_TUNING, type AiStyle } from './people.ts';
 
 export type Level = 'easy' | 'normal' | 'hard';
-export type Personality = 'careful' | 'reckless' | 'counter' | 'windup';
+/** The first four are Classic's; bold, chancer and quitter come only with the Like people style (9az.2 item 4). */
+export type Personality = 'careful' | 'reckless' | 'counter' | 'windup' | 'bold' | 'chancer' | 'quitter';
 export type Speed = 'relaxed' | 'normal' | 'fast';
 
 export interface Persona {
   readonly level: Level;
   readonly personality: Personality;
+  /** 9az: the computer-player style. Undefined or 'classic' is the 3.6.1 play. */
+  readonly style?: AiStyle;
 }
 
 export const PERSONALITIES: readonly Personality[] = ['careful', 'reckless', 'counter', 'windup'];
@@ -32,11 +36,20 @@ export const PERSONALITY_WEIGHTS: Record<Personality, { risk: number; jokerSave:
   reckless: { risk: 1.4, jokerSave: 0.7, reactRate: 0.9, reshuffleBar: 1.1 },
   counter: { risk: 1.0, jokerSave: 1.0, reactRate: 0.8, reshuffleBar: 1.0 },
   windup: { risk: 1.0, jokerSave: 1.0, reactRate: 1.0, reshuffleBar: 1.0 },
+  // 9az.2 item 4 (Like people only): bold plays high and often, chancer asks and mixes more, quitter gives up sooner.
+  bold: { risk: 1.25, jokerSave: 0.9, reactRate: 1.0, reshuffleBar: 1.0 },
+  chancer: { risk: 1.1, jokerSave: 1.0, reactRate: 0.9, reshuffleBar: 1.0 },
+  quitter: { risk: 0.9, jokerSave: 1.1, reactRate: 0.8, reshuffleBar: 0.9 },
 };
 
-export function randomPersona(level: Level, rng: Rng): Persona {
-  const personality = PERSONALITIES[Math.floor(rng() * PERSONALITIES.length)] ?? 'counter';
-  return { level, personality };
+/**
+ * One random personality. Classic (and Easy in both styles) draws from the four old ones, as before. Like people
+ * Normal and Hard draw from all seven (9az.2 item 4). `style` is kept on the persona only for Like people.
+ */
+export function randomPersona(level: Level, rng: Rng, style: AiStyle = 'classic'): Persona {
+  const pool: readonly Personality[] = isPeoplePlay(style, level) ? [...PERSONALITIES, ...PEOPLE_PERSONALITIES] : PERSONALITIES;
+  const personality = pool[Math.floor(rng() * pool.length)] ?? 'counter';
+  return style === 'people' ? { level, personality, style } : { level, personality };
 }
 
 /** Kinds of decision, from how much there is to think about. */
@@ -58,8 +71,8 @@ export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng): number;
  * an ask, a pick-up choice) add 600 ms, and a hard stake with effort over 0.7 sometimes gives a long "hmm" of
  * 3 to 4 s. Capped at 4 s after the speed setting.
  */
-export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort: number, stakes: boolean): number;
-export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort?: number, stakes?: boolean): number {
+export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort: number, stakes: boolean, people?: boolean): number;
+export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort?: number, stakes?: boolean, people = false): number {
   if (effort === undefined) {
     const [lo, hi] = THINK_MS[kind];
     return Math.round((lo + rng() * (hi - lo)) * SPEED_FACTOR[speed]);
@@ -73,6 +86,13 @@ export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort?: number
       ms += 600;
       if (effort > 0.7 && rng() < 0.25) ms = Math.max(ms, 3000 + rng() * 1000);
     }
+  }
+  if (people && kind !== 'forced') {
+    // 9az.2 item 7 (Like people): the think time is scaled to the people's median, and anything above the knee is
+    // stretched, so the slow tail is longer than the median suggests (the people's 90th percentile is about 2.9 times the median).
+    let t = Math.min(TIMING_CAP_MS, ms * SPEED_FACTOR[speed]) * PEOPLE_TUNING.thinkScale;
+    if (t > PEOPLE_TUNING.tailKnee) t = PEOPLE_TUNING.tailKnee + (t - PEOPLE_TUNING.tailKnee) * PEOPLE_TUNING.tailStretch;
+    return Math.min(PEOPLE_TUNING.thinkCapMs, Math.round(t));
   }
   return Math.min(TIMING_CAP_MS, Math.round(ms * SPEED_FACTOR[speed]));
 }

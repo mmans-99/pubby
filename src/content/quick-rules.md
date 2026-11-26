@@ -17,7 +17,7 @@ The same icons you see in the game.
 | {vote} | Vote | A vote (reshuffle, target, Ultimate Round). |
 | {target} | Target | The target score. |
 | {check} | Ready | On the results screen: you're ready for the next round. |
-| {bot} | Computer player | Plays like a person and never sees anyone's cards. |
+| {bot} | Computer player | Plays like a person and never sees anyone's cards. Settings › Computer players: Classic or Like people. |
 
 On the table: **bright** cards are the ones you can play. The **faint** big suit is the suit that was led. The **glowing** name is whose turn it is. The small cards at the bottom are the last trick.
 

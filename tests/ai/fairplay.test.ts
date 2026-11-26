@@ -81,6 +81,34 @@ test('the bot makes the same move whatever the hidden cards are (at least 500 po
   assert.equal(changed, 0, `${changed} of ${positions} decisions changed when hidden cards moved`);
 });
 
+// CODE.md 9az.4 (3.7.0): the same check for Like people. Its new rules read only public facts (counts, grudges,
+// the log, my hand), so hidden cards must not change a move there either.
+test('Like people: the move is the same whatever the hidden cards are (at least 500 positions)', () => {
+  let positions = 0;
+  let changed = 0;
+  for (const n of [2, 3, 5, 8]) {
+    for (let g = 0; g < 4; g++) {
+      playBotGame({
+        players: n,
+        levels: ['normal', 'hard', 'easy'],
+        rounds: 2,
+        seed: 12000 + n * 10 + g,
+        style: 'people',
+        onDecision: ({ seen, memory, persona, session }) => {
+          const seenAfter = scrambled(session, seen.me, 5151 + positions);
+          const seenFake = seenBy(seenAfter, seen.me, session.log.length - seen.events.length);
+          const real = decide(seen, memory, persona, seededRng(99), {}, {});
+          const fake = decide(seenFake, memory, persona, seededRng(99), {}, {});
+          if (JSON.stringify(real) !== JSON.stringify(fake)) changed++;
+          positions++;
+        },
+      });
+    }
+  }
+  assert.ok(positions >= 500, `only ${positions} positions checked`);
+  assert.equal(changed, 0, `${changed} of ${positions} decisions changed when hidden cards moved`);
+});
+
 // CODE.md 9at.3 (3.4.0): the same check with trust on. Trust is replayed from the public log and the
 // bot's own view, so hidden cards must still not change a move. Trust must change some moves, or the check
 // would prove nothing.

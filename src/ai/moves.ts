@@ -12,6 +12,7 @@ import { betweenTricks, canForfeit, takeAllowed, type PlayState } from '../rules
 import { seededRng, type Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
+import { boldLeadsHigh, dangerAverage, dangerTop, isPeoplePlay, jokerEscapes, leadsFromMiddle, PEOPLE_TUNING } from './people.ts';
 import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, pVoid, rankValue, yetToPlay } from './eval.ts';
 import type { TrustMap } from './trust.ts';
 import { situationScale } from './situation.ts';
@@ -127,6 +128,8 @@ interface CardContext {
   readonly deals: Weighted | null;
   /** The situation multiplier on the risk weight (situation.ts; 1 for Easy). */
   readonly scale: number;
+  /** 9az: the random draws of the Like people rules (the same generator as the decision). */
+  readonly rng: Rng;
   /** 3.5.0: the rival (grudge.ts), or null. Never set for Easy. */
   readonly rival: PlayerId | null;
   /** Set by the rule that decides: Normal's risk for the card it chose (for the timing effort). */
@@ -192,6 +195,7 @@ export function chooseCardDetail(
   const ctx: CardContext = {
     deals: normalDeals,
     scale: persona.level === 'easy' ? 1 : situationScale(seen),
+    rng,
     rival,
     risk: null,
     gap: null,
@@ -267,14 +271,17 @@ function leadCard(
   const options = SUITS.filter((s) => std.some((c) => c.suit === s)).map((suit) => {
     const cards = byRankDesc(std.filter((c) => c.suit === suit));
     const chance = ctx.deals ? leadRiskW(m, seen, ctx.deals, suit) : leadRisk(m, seen, suit);
-    return { suit, cards, risk: chance * w.risk, unknown: unknownOfSuit(m, seen, suit), len: cards.length };
+    return { suit, cards, risk: chance * w.risk, chance, unknown: unknownOfSuit(m, seen, suit), len: cards.length };
   });
   options.sort((a, b) => a.risk - b.risk || b.unknown - a.unknown || b.len - a.len);
   let best = options[0];
   if (!best) return jokerId;
   if (jokerId && options.every((o) => o.risk > 0.7)) return jokerId;
+  // 9az.2 item 3 (Like people): with 3+ cards and every lead risky, play the joker now as the escape.
+  const people = isPeoplePlay(persona.style, persona.level);
+  if (people && jokerId && jokerEscapes(hand.length, options.map((o) => o.chance))) return jokerId;
   // 3.5.0 (9at.4 step 1): Normal, between suits that are about equally safe, leads the suit the rival holds high in.
-  if (persona.level === 'normal' && ctx.rival !== null && ctx.deals) {
+  if (persona.level === 'normal' && ctx.rival !== null && ctx.deals && !people) {
     const rival = ctx.rival;
     const close = options.filter((o) => o.risk <= best!.risk + GRUDGE_TUNING.closeMargin);
     if (close.length > 1) {
@@ -283,9 +290,39 @@ function leadCard(
       if (hurt(pick) > 0) best = pick;
     }
   }
+  // 9az.2 item 2 (Like people, Normal): between close suits, hurt the rival and the player with the fewest cards.
+  if (people && persona.level === 'normal' && ctx.deals) {
+    const rival = ctx.rival;
+    const leader = fewestCardsOther(seen);
+    const close = options.filter((o) => o.risk <= best!.risk + GRUDGE_TUNING.closeMargin);
+    if (close.length > 1) {
+      const hurt = (o: { suit: Suit }): number =>
+        (rival !== null ? pHigherW(ctx.deals!, rival, o.suit, GRUDGE_TUNING.highAbove) : 0) +
+        (leader !== null && leader !== rival ? PEOPLE_TUNING.leaderWeight * pHigherW(ctx.deals!, leader, o.suit, GRUDGE_TUNING.highAbove) : 0);
+      const pick = close.reduce((a, b) => (hurt(b) > hurt(a) + 1e-9 ? b : a));
+      if (hurt(pick) > 0) best = pick;
+    }
+  }
+  // 9az.2 item 4 (Like people): Bold leads its highest card while the lead risk is low.
+  if (people && boldLeadsHigh(persona.personality, best.risk)) {
+    ctx.risk = best.risk;
+    return best.cards[0]?.id;
+  }
+  // 9az.2 item 1 (Like people): with a safe suit of 3+ cards, sometimes lead from the middle (hides what I hold).
+  if (people && leadsFromMiddle(persona.personality, best.risk, best.cards.length, ctx.rng())) {
+    ctx.risk = best.risk;
+    return best.cards[Math.floor(best.cards.length / 2)]?.id;
+  }
   ctx.risk = best.risk;
   // Low risk: lead my highest card of the suit. Otherwise my lowest.
   return best.risk < 0.15 ? best.cards[0]?.id : lowestOf(best.cards)?.id;
+}
+
+/** 9az.2 item 2: the other player still holding cards with the fewest of them (public counts), or null. */
+function fewestCardsOther(seen: AiSeen): PlayerId | null {
+  const others = seen.view.players.filter((p) => p.id !== seen.me && p.cardCount > 0);
+  if (others.length === 0) return null;
+  return others.reduce((a, b) => (b.cardCount < a.cardCount ? b : a)).id;
 }
 
 /** Following the led suit, or slapping when I have none of it. */
@@ -374,7 +411,7 @@ export const FINAL_TWO_TUNING = {
   normalSamples: 30,
   hardSamples: 60,
   pickUp: { normal: 0.4, hard: 0.35 },
-  shift: { careful: 0.05, reckless: -0.08, counter: 0, windup: 0 } as Record<Personality, number>,
+  shift: { careful: 0.05, reckless: -0.08, counter: 0, windup: 0, bold: -0.04, chancer: 0, quitter: 0.04 } as Record<Personality, number>,
 };
 
 /**
@@ -418,7 +455,11 @@ export function chooseLastTwoForfeit(seen: AiSeen, m: Memory, persona: Persona, 
   if (!s || s.over || s.pendingFinalTwo !== null || !canForfeit(s, seen.me)) return null;
   // 9ay.E: checked after each trick (and slap) only, so between tricks, not at every move.
   if (!betweenTricks(s)) return null;
-  return lockedLastTwo(seen, m) && rng() < LAST_TWO_TUNING.chance ? { type: 'forfeit', by: seen.me } : null;
+  // 9az.2 item 4 (Like people): a quick quitter gives up a locked last two more often (capped at certain).
+  const chance = isPeoplePlay(persona.style, persona.level) && persona.personality === 'quitter'
+    ? Math.min(1, LAST_TWO_TUNING.chance * PEOPLE_TUNING.quitterChanceMult)
+    : LAST_TWO_TUNING.chance;
+  return lockedLastTwo(seen, m) && rng() < chance ? { type: 'forfeit', by: seen.me } : null;
 }
 
 /** 9ay.E (a): I lead, hold no joker, and the other player is known to be void in every suit I hold. Public facts only. */
@@ -476,6 +517,8 @@ export function chooseVote(seen: AiSeen, persona: Persona, rng: Rng): SessionAct
   if (vote.kind === 'reshuffle') {
     // 9ap.D item 2 (2.38.2): yes for a worse-than-average hand (was above 0.35 × the bar, which nearly never passed).
     yes = handBadness(v.myHand) > 0;
+    // 9az.2 item 5 (Like people, every level): a hand below average says yes to a call, most of the time.
+    if (!yes && persona.style === 'people' && handDanger(v.myHand) > dangerAverage(v.myHand.length) && rng() < PEOPLE_TUNING.dealAgainYes) yes = true;
   } else if (vote.kind === 'target') {
     // Yes if my score is in the top half of the table.
     const place = 1 + v.players.filter((p) => p.id !== me && p.score > myScore).length;
@@ -504,6 +547,10 @@ export function chooseCallVote(seen: AiSeen, persona: Persona, rng: Rng): Sessio
     if (persona.level === 'easy' && rng() >= 0.5) return null;
     return { type: 'callVote', by: seen.me, kind: 'reshuffle' };
   }
+  // 9az.2 item 5 (Like people, every level): a weak hand (top quarter of deals) calls it, sometimes.
+  if (persona.style === 'people' && handDanger(seen.view.myHand) > dangerTop(seen.view.myHand.length) && rng() < PEOPLE_TUNING.dealAgainCall) {
+    return { type: 'callVote', by: seen.me, kind: 'reshuffle' };
+  }
   return null;
 }
 
@@ -525,7 +572,7 @@ export function chooseKeep(seen: AiSeen): SessionAction | null {
  * 9an.2 (2.38): how often a computer player says no, just to annoy a person who keeps slapping it.
  * Only for a person (never a computer), after they have slapped me twice, and only while I still hold 3 cards.
  */
-export const REFUSE_RATE: Record<Personality, number> = { windup: 0.7, reckless: 0.5, counter: 0.4, careful: 0.25 };
+export const REFUSE_RATE: Record<Personality, number> = { windup: 0.7, reckless: 0.5, counter: 0.4, careful: 0.25, bold: 0.6, chancer: 0.4, quitter: 0.4 };
 
 /**
  * 9an.2 (2.38), 9ap.C (2.38.2): the score a player must reach before a computer player asks for their cards
@@ -603,6 +650,10 @@ export function chooseTakeAnswer(
   // 3.5.0 (9ay.F, replaces the 9an.2 rule for Normal and Hard): refuse only a person, only with a reason, and only
   // when refusing costs me nothing. Computers accept every computer's ask.
   if (!askerIsPerson) return yes;
+  // 9az.2 item 4 (Like people): a Bold computer refuses a person it has slapped twice, while it holds 3+ cards.
+  if (isPeoplePlay(persona.style, persona.level) && persona.personality === 'bold' && (m.iSlapped[requester] ?? 0) >= PEOPLE_TUNING.boldRefuseSlaps && myCards >= 3 && rng() < PEOPLE_TUNING.boldRefuseChance) {
+    return { type: 'answerTake', by: seen.me, requester, accept: false };
+  }
   if (!refuseHasReason(seen, m, requester, grudges)) return yes;
   if (!refuseCostsNothing(seen, m, persona, requester, rng, trust)) return yes;
   if (rng() < REFUSE_CHANCE[persona.personality]) return { type: 'answerTake', by: seen.me, requester, accept: false };
@@ -610,7 +661,7 @@ export function chooseTakeAnswer(
 }
 
 /** 9ay.F (3.5.0): a refusal chance by personality (Normal and Hard). Windup refuses most often, careful least. */
-export const REFUSE_CHANCE: Record<Personality, number> = { windup: 0.8, reckless: 0.6, counter: 0.6, careful: 0.4 };
+export const REFUSE_CHANCE: Record<Personality, number> = { windup: 0.8, reckless: 0.6, counter: 0.6, careful: 0.4, bold: 0.7, chancer: 0.5, quitter: 0.6 };
 
 /** 9ay.F (3.5.0): Hard's refusal may cost at most `slack` search score over going out now; `samples` imagined deals. */
 export const REFUSE_TUNING = { slack: 0.15, samples: 20 };
@@ -690,9 +741,14 @@ function refuseCostsNothing(seen: AiSeen, m: Memory, persona: Persona, requester
  * 9an.3 item 7 (2.38): a person asks to watch my hand (I am out). Usually I agree (chance 0.75; windup 0.5).
  * Computer players never ask, so this is only ever answered for a person.
  */
-export function choosePeekAnswer(seen: AiSeen, persona: Persona, rng: Rng): SessionAction | null {
+export function choosePeekAnswer(seen: AiSeen, persona: Persona, rng: Rng, grudges: GrudgeMap = {}): SessionAction | null {
   const peek = seen.session.peeks.find((p) => p.target === seen.me && !p.showing);
   if (!peek) return null;
+  // 9az.2 item 6 (Like people, every level): agree to every watch request, except a rival, who is refused half the time.
+  if (persona.style === 'people') {
+    const rival = (grudges[peek.viewer] ?? 0) >= PEOPLE_TUNING.watchRivalGrudge;
+    return { type: 'answerPeek', by: seen.me, viewer: peek.viewer, accept: !rival || rng() >= PEOPLE_TUNING.watchRefuse };
+  }
   const agree = persona.personality === 'windup' ? 0.5 : 0.75;
   return { type: 'answerPeek', by: seen.me, viewer: peek.viewer, accept: rng() < agree };
 }
@@ -769,7 +825,7 @@ function askForHelp(seen: AiSeen, m: Memory, play: PlayState, others: readonly {
  * so a refused computer never asks a second player straight away. The target is the player they can't get past
  * (or whose hand is missing suits), using only what anyone at the table could know.
  */
-export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng): SessionAction | null {
+export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng, persona?: Persona): SessionAction | null {
   const play = seen.session.play;
   if (!play || !betweenTricks(play)) return null;
   if (seen.view.turn !== seen.me) return null;
@@ -792,7 +848,11 @@ export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng): SessionAction 
   if (m.trickCount - m.lastAskTrick < 5) return null;
   if (m.asks > 0 && m.pickupsSinceAsk < 2) return null;
   // Not every chance: when everything above passes, the computer asks with its chance for its level.
-  if (rng() >= ASK_CHANCE[m.level]) return null;
+  // 9az.2 item 4 (Like people): a Chancer asks 1.5 times as often.
+  const askChance = persona && isPeoplePlay(persona.style, persona.level) && persona.personality === 'chancer'
+    ? Math.min(1, ASK_CHANCE[m.level] * PEOPLE_TUNING.askChanceMult)
+    : ASK_CHANCE[m.level];
+  if (rng() >= askChance) return null;
 
   // 9as.3 (3.2.2): Normal and Hard ask only when the player's cards would help me (askForHelp).
   if (m.level !== 'easy') return askForHelp(seen, m, play, others, rng);

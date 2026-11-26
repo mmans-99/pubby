@@ -6,6 +6,8 @@
  */
 
 import { recordingSwitch } from './recordings.ts';
+import type { AiStyle } from '../ai/people.ts';
+import { aiStyle, setAiStyle } from '../ai/style.ts';
 import { setupVisibility, unlockAudio } from '../audio/engine.ts';
 import { currentTrack, setTrack, type Track } from '../audio/music.ts';
 import { allMuted, setSound, soundSettings } from '../audio/settings.ts';
@@ -54,6 +56,24 @@ export function soundButton(): HTMLElement {
   }, icon(muted ? 'mute' : 'vol'));
 }
 
+/** 9az.1: Settings › Computer players, Classic or Like people. The choice is kept on this phone. */
+function styleRow(): HTMLElement {
+  const current = aiStyle();
+  const choice = (value: AiStyle, label: string): HTMLElement =>
+    h('button', {
+      class: current === value ? 'seg-btn on' : 'seg-btn',
+      'aria-pressed': current === value ? 'true' : 'false',
+      onclick: () => { setAiStyle(value); update({}); },
+    }, label);
+  return h('div', { class: 'sound-row style-row' },
+    h('div', { class: 'grow' },
+      'Computer players',
+      h('span', { class: 'muted small block' }, 'Like people: plays like the people in your recorded games.'),
+    ),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Computer players' }, choice('classic', 'Classic'), choice('people', 'Like people')),
+  );
+}
+
 export function soundOverlay(): HTMLElement {
   const close = (): void => update({ soundOpen: false });
   const s = soundSettings();
@@ -96,6 +116,7 @@ export function soundOverlay(): HTMLElement {
       row('Music', s.musicOn, s.musicVol, 'musicOn', 'musicVol'),
       row('Sound effects', s.sfxOn, s.sfxVol, 'sfxOn', 'sfxVol'),
       recordingSwitch(),
+      styleRow(),
       h('p', { class: 'small sound-note' }, 'Only this phone changes. The game carries on while this is open.'),
       h('p', { class: 'small sound-note' }, 'iPhone: turn the silent switch off to hear Pubby.'),
     ),

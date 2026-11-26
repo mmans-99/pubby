@@ -10,6 +10,7 @@
 
 import { botNamesProblem, pickNames } from '../ai/names.ts';
 import { mixedLevel, randomPersona, type SetupLevel, type Speed } from '../ai/persona.ts';
+import { aiStyle } from '../ai/style.ts';
 import { MAX_PLAYERS, MIN_PLAYERS } from '../rules/cards.ts';
 import { defaultRng } from '../rules/rng.ts';
 import { createSession } from '../session/session.ts';
@@ -263,16 +264,18 @@ export function startSoloGame(): void {
       waitForAll: true, // 2.20: the person and the computer players all see their cards first
     }, rng);
     const seats: Record<PlayerId, BotInfo> = {};
+    // 9az.1: the style chosen in Settings is kept with this game (Carry on plays the same way).
+    const style = aiStyle();
     bots.forEach((b, i) => {
       const id = ids[i + 1] as PlayerId;
-      const p = randomPersona(b.level, rng);
+      const p = randomPersona(b.level, rng, style);
       seats[id] = { level: p.level, personality: p.personality };
     });
     startShuffle();
     update({
       game: {
         session, stage: 'hand', holder: 'p1', trickLog: [], lastTrick: null,
-        bots: { seats, speed: solo.speed, reactions: solo.reactions, me: 'p1' },
+        bots: { seats, speed: solo.speed, reactions: solo.reactions, me: 'p1', style },
       },
       screen: 'game', menuOpen: false, armed: null, popups: [],
     });

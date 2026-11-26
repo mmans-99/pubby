@@ -18,6 +18,7 @@ Checks:
 Usage: npm run build && python3 testbed/solo_check.py
 """
 import json
+import os
 import pathlib
 import re
 import sys
@@ -26,7 +27,7 @@ import time
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-APP = (ROOT / 'dist' / 'index.html').as_uri()
+APP = os.environ.get('PUBBY_URL') or (ROOT / 'dist' / 'index.html').as_uri()  # PUBBY_URL: serve dist over http (see DEVLOG 3.7.0)
 BOT = (ROOT / 'testbed' / 'bot.js').read_text()
 
 checks = []
@@ -77,6 +78,9 @@ def advance(page, ms=TICK_MS):
 
 def new_page(browser):
     ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    # 9az.4 (3.7.0): PUBBY_STYLE=people runs every check with the Like people style chosen in Settings.
+    if os.environ.get('PUBBY_STYLE'):
+        ctx.add_init_script(f"try {{ localStorage.setItem('pubby.ai.style.v1', {json.dumps(os.environ['PUBBY_STYLE'])}); }} catch (e) {{}}")
     page = ctx.new_page()
     page.errors = []
     page.on('pageerror', lambda e: page.errors.append(str(e)))
@@ -370,6 +374,11 @@ def main():
         before_close = log_len(page)
         page.reload()
         page.wait_for_selector('h1:has-text("Pubby")')
+        # Wait for the button to be drawn (an instant count can run before the home screen settles).
+        try:
+            page.get_by_role('button', name=re.compile('Carry on game')).first.wait_for(timeout=10000)
+        except Exception:
+            pass
         check(page.get_by_role('button', name=re.compile('Carry on game')).count() == 1, 'closing mid-game keeps the game (Carry on)')
         page.get_by_role('button', name=re.compile('Carry on game')).click()
         page.wait_for_selector('.round-table')

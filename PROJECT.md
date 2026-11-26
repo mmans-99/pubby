@@ -533,6 +533,8 @@ Built after single player works (`CODE.md` 9m slices E and F):
 6. Order: single player (this whole section) is built **before** network slice 4 and the multiplayer release.
 7. Version numbers: the user doesn't mind which number; every pushed code change gets a new version and the user is told the new number (`CLAUDE.md` rule 8).
 
+- **Computer players, two styles (3.7.0, section 12ac, CODE.md 9az):** Settings › Computer players shows **Classic** (the default: the computer players as in 3.6.1) and **Like people**. Like people changes Normal and Hard (and Easy's manners on Deal again and watching) toward the recorded games: they sometimes lead from the middle of a safe suit, gang up on the player who is winning, use a joker to escape a bad lead, call Deal again with a weak hand, refuse watch requests only from rivals, and take about as long as a person to play. Easy stays a beginner. The style is kept with each game (Carry on plays the same way) and sent to every phone in a network game (the host's choice).
+
 ## 12d. Online play: rooms over the internet (PLAN, user 2026-11-13; build guide `CODE.md` 9r; slice O1, the server, pushed as 2.17.0 and fixed in 2.17.1, deployed; slice O2, the screens, on main as 2.18.0; Cloudflare set up and `/health` checked by the user 2026-11-15; phone test on two networks still to do)
 
 **User 2026-11-13:** wants to play with people who aren't on the same network, free to run if possible, and "something like: click multiplayer, then host makes a room with a name and code, other people click join, find the room and pass and then start together."
@@ -991,12 +993,13 @@ Status 2026-11-25: 3.3.2 built locally (pop-ups, hidden jokers, no Deal again or
 ### 12ad. Computer players don't keep people waiting (PLAN, user 2026-11-26 12:07; build guide `CODE.md` 9ba; target 3.6.1, before 12ac; APPROVED 12:07)
 No rule change. In multiplayer a computer thinks while pop-ups are up, so it plays soon after they close (at most about 1.2 s later). Watch asks and ready taps don't make it start thinking again. A phone that keeps a pop-up open for more than 8 s no longer holds the game for everyone.
 
-### 12ac. Two kinds of computer player: Classic and Like people (PLAN, user 2026-11-25 11:17; build guide `CODE.md` 9az; target 3.7.0, after 12ab)
+### 12ac. Two kinds of computer player: Classic and Like people (BUILT 3.7.0 on 2026-11-26, not pushed; plan approved by the user 2026-11-25 11:17; build guide `CODE.md` 9az; after 12ab)
 
 - **Settings → Computer players:** Classic (default) or Like people. The phone remembers the choice. In network games the host's choice is used and shown in the lobby. A saved game keeps the style it started with.
 - **Classic:** the computer players as they are after 12ab (3.6.0).
 - **Like people:** Normal and Hard computers play more like the people in the recorded games: they mix their leads, gang up on whoever is winning, use a joker to escape a bad lead, get one of three new personalities (Bold, Chancer, Quick quitter), call Deal again more with bad cards, refuse watch requests only from rivals, and take about as long as a person to play. Easy stays a beginner.
 - New recordings can be run through a stats script to keep tuning Like people to how the group plays.
+- **Built (3.7.0):** the plan said the style change applies from the next round. The build applies it from the next game; a game in progress keeps the style it started with. The recording stats script and the arena's people-seat option are deferred until the 2026-11-24 recordings file is on the build machine.
 
 ## 13. Quick rules (in-game help)
 

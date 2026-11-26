@@ -9,6 +9,7 @@ import { normaliseProfiles, type Profiles } from '../session/backup.ts';
 import type { NetInfo } from '../net/netgame.ts';
 import type { PlayerId, Session } from '../session/types.ts';
 import type { Level, Personality, Speed } from '../ai/persona.ts';
+import type { AiStyle } from '../ai/people.ts';
 
 const PROFILES_KEY = 'pubby.profiles';
 const VS_PROFILES_KEY = 'pubby.profiles.vsComputer';
@@ -137,6 +138,8 @@ export interface BotsInfo {
   readonly seats: Readonly<Record<PlayerId, BotInfo>>;
   readonly speed: Speed;
   readonly reactions: boolean;
+  /** 9az.1: the computer-player style, kept with the game (old saves read as Classic). */
+  readonly style?: AiStyle;
   /** Set in single player: the one person on this phone, who sees their own seat. */
   readonly me?: PlayerId;
 }

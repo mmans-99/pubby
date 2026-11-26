@@ -101,7 +101,7 @@ export function decide(
     const answer = chooseTakeAnswer(seen, m, persona, rng, trust, grudges);
     if (answer) return one(answer, 'easy', 0.2);
     // 9an.3 (2.38): a person out of the round asked to watch my hand.
-    const peekAnswer = choosePeekAnswer(seen, persona, rng);
+    const peekAnswer = choosePeekAnswer(seen, persona, rng, grudges);
     if (peekAnswer) return one(peekAnswer, 'easy', 0.2);
   }
 
@@ -118,7 +118,7 @@ export function decide(
     if (s.takeRequests.some((r) => !r.agreed)) return null;
     // 9an.2 (2.38): the player about to lead may ask instead of playing their first card.
     if (s.play && betweenTricks(s.play)) {
-      const ask = chooseTakeAsk(seen, m, rng);
+      const ask = chooseTakeAsk(seen, m, rng, persona);
       if (ask) return one(ask, 'hard', 0.5, true);
     }
     const choice = chooseCardDetail(seen, m, persona, rng, trust, grudges);

@@ -15,6 +15,7 @@ import { decide, type Decision } from '../../src/ai/decide.ts';
 import { isStandard, type StandardCard } from '../../src/rules/cards.ts';
 import { remember, newMemory, type Memory } from '../../src/ai/memory.ts';
 import { randomPersona, type Level, type Persona, type Personality } from '../../src/ai/persona.ts';
+import { isPeoplePlay } from '../../src/ai/people.ts';
 import { seenBy, type AiSeen } from '../../src/ai/seen.ts';
 import { trustFrom } from '../../src/ai/trust.ts';
 import { grudgesFrom, type GrudgeMap } from '../../src/ai/grudge.ts';
@@ -61,6 +62,8 @@ export interface BotGameOptions {
   readonly onDecision?: (info: { seen: AiSeen; memory: Memory; persona: Persona; decision: Decision; session: Session }) => void;
   /** 3.5.0: the grudges are off (every computer player's grudges are empty). For the 0.02 grudge bar (9at.4 step 4). */
   readonly noGrudges?: boolean;
+  /** 9az (3.7.0): the computer-player style for every computer seat (default Classic). */
+  readonly style?: 'classic' | 'people';
   /** Called when the session refuses a move (should never happen). */
   readonly onRefused?: (info: { action: SessionAction | null; error: string; session: Session }) => void;
   /** 9av.B: called after every action is applied (one batch of log entries, as a phone sees it). */
@@ -210,7 +213,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
   const personas = new Map<PlayerId, Persona>();
   ids.forEach((id, i) => {
     const level = seatLevels[i] ?? 'normal';
-    const drawn = randomPersona(baseLevel(level) === 'random' ? 'normal' : baseLevel(level) as Level, rng);
+    const drawn = randomPersona(baseLevel(level) === 'random' ? 'normal' : baseLevel(level) as Level, rng, opts.style ?? 'classic');
     const isPerson = i < people && opts.people !== undefined;
     personas.set(
       id,
@@ -318,7 +321,9 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       if (!decision) continue;
       // Computer seats only (people seats are the bot code too, but they are not what the app times as a computer).
       if (seat >= people && (level === 'normal' || level === 'hard')) {
-        thinkTimes.push({ level, ms: thinkMs(decision.think, 'normal', timeRng, decision.effort ?? 0, decision.stakes ?? false) });
+        // 9az.4 (3.7.0): Like people's think time is the one the app would show for this seat's style.
+        const people = isPeoplePlay(personas.get(id)?.style, level);
+        thinkTimes.push({ level, ms: thinkMs(decision.think, 'normal', timeRng, decision.effort ?? 0, decision.stakes ?? false, people) });
       }
 
       opts.onDecision?.({ seen, memory, persona, decision, session: s });
