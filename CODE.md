@@ -5410,7 +5410,7 @@ Reads a shared file and, for each full-view game: replays the log through the se
 - **Part D to I (9ay.D to 9ay.I): not built in this build.** Those are 3.6.0.
 - **Version 3.3.2** in `package.json` and `package-lock.json`. Screenshots (9ay.A item 7, identical before and after) not taken.
 
-**9ay built notes (3.6.0, Haiku, 2026-11-26; local commit, not pushed; Part I done with the amended E):**
+**9ay built notes (3.6.0, Haiku, 2026-11-26; pushed to main as 9910a61 on the user's "push"; Part I done with the amended E):**
 - **Built:** D: `src/ai/search.ts` (`roundWins`, `pickUpWins`, `pickUpShare`, `shareOverDeals`); `src/ai/moves.ts` (`chooseFinalTwo` with `FINAL_TWO_TUNING`: Normal 30 deals, Hard 60, bars 0.40 and 0.35, persona shift careful +0.05 and reckless -0.08; Easy keeps the pile rule); taunt "Not done yet!!" in `src/ai/react.ts` and `src/content/catch-phrases.md`. E (amended): `chooseLastTwoForfeit` and `lockedLastTwo` in `moves.ts` (`LAST_TWO_TUNING.chance` 0.7); hook in `src/ai/decide.ts`, between tricks only; Easy never. G: `flushOutCard` in `moves.ts` (Normal only, not in its last check). H: `takeGateTrick` (seeded from my id and the round number, Easy fixed at 6), `TAKE_TUNING.gateFrom/gateTo/leadBonus` in `moves.ts`.
 - **Bugs found on the way:** `roundWins` took the first other seat as the opponent (often already out), and it counted a round as lost when the loser was not in `finished`. Both fixed; regression test in `tests/ai/finaltwo.test.ts`.
 - **Amendments (user 2026-11-26):** E forfeits only a locked last two ("only truly lost"). The rollout-based Hard forfeit was removed: its simple rollout policy lost rounds that real play wins. Checked on 615 locked last twos (computers that never forfeit): the locked player still won 1.

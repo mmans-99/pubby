@@ -2,11 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
-## 2026-11-26 (Haiku, 09:30 to 12:00) — 3.6.0 FINISHED LOCALLY, NOT PUSHED (arena: Normal a known miss)
+## 2026-11-26 (Haiku, 09:30 to 12:00) — 3.6.0 FINISHED AND PUSHED to main (9910a61; arena: Normal a known miss)
 - Built to the approved 9ay plan, with the user's amendments: E forfeits only a locked last two (no joker in hand; chance 0.7); the rollout Hard forfeit was removed. G and H as planned (Easy unchanged). Bug fixes: `roundWins` opponent and loser-listing bugs (see CODE.md 9ay built notes).
 - Gates: `npm run check` OK; `npm test` 756 of 756; `npm run build` OK at 3.6.0; `run_checks.py` (split across runs, see CODE.md). react_check fails on origin/main too.
 - Arena (fair, `--rotate`, 2000 games at 4 and 5 seats): Hard better than 3.5.0 at both sizes (by 0.02 and 0.07). Normal 0.013 to 0.025 behind 3.5.0, which is over the 0.01 bar. The A/A control (all new parts off) differs by 0.008, so most of the gap is noise; no single part is responsible. Recorded as a known miss; the user accepts or changes it before push.
-- Version 3.6.0. Nothing pushed.
+- Version 3.6.0. Pushed to `main` on the user's word ("push", 11:54): `7d66535..9910a61`. The push needed `add_repo` with push access first (the first push was refused with 403). Phone test: not yet done when pushed; a fix would be a new commit.
 
 ## 2026-11-26 (Opus, 00:23 to about 02:00) — 3.6.0 diagnosis: two bugs fixed, arena made fair, Part E is what fails the bars (NOT COMMITTED)
 - **Haiku's diagnosis below was wrong.** The rollout rule is fine: from the true hands at the start of the last two it predicts 50% wins, and the 3.5.0 Hard won 50% (153 positions).
@@ -48,7 +48,7 @@ Newest entries at the top. One entry per session, added before each commit.
 - **Checks:** `python3 testbed/run_checks.py --since origin/main`: 14 of 19 pass in the batch. Failing in the batch: `react_check.py` (fails the same way on 3.4.1, the copy at `dc4bb15`, so not new); `lasttrick_check.py` (20 of 21 on 3.4.1 in two of three runs, 21 of 21 once: flaky before this build, not new); `landscape_check.py`, `lasttwo_check.py`, `ffstop_check.py` (click timeouts in the batch; all three pass when rerun on 3.5.0: 24 of 24, 16 of 16, 13 of 13). `flash_check.py` and the others pass.
 - **Decided / noted:** refusal rules and rival choice are computer behaviour, not game rules, so PROJECT.md and CLAUDE.md got only the spec lines in 12ab (items 8 and 9, status). CLAUDE.md: no change needed.
 - **Version:** 3.5.0 in `package.json`. `package-lock.json` is not in the repo and was not created.
-- **Git:** this clone is read-only for the session (push access was denied, and I did not try to get around that). Local commit only. Nothing pushed.
+- **Git:** this clone was read-only for the session until the push access was added (later, for the 3.6.0 push). Local commit only at 3.5.0; pushed with 3.6.0.
 - **Next:** a playable test build with a checklist (CLAUDE.md rule 5) before any push. Then 3.6.0 (9ay Parts D, E, G, H, I), waiting for the user.
 
 ## 2026-11-25 (Haiku 17:32 to 18:30, Opus 18:45 to 19:45) — 3.4.1 built and pushed: will-be-beaten fix (Hard only), trust starts at 1.0
