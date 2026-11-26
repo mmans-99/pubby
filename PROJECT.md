@@ -464,6 +464,8 @@ Chosen from a sample page the user listens to on their phone: **Pubby sound samp
 
 **Goal:** one person plays Pubby on their own phone against computer players that play like real people: they think for a moment, make human-sized mistakes on easier levels, react to slaps, and **never cheat**. A computer player only ever knows what a person in its seat could know.
 
+In multiplayer a computer thinks while pop-ups are up, so it plays soon after they close (3.6.1, CODE.md 9ba).
+
 ### What a computer player may know (the "fair play" rule)
 A computer player knows exactly what a person sitting in its seat could see or remember, and nothing else:
 - **Its own hand.** Never anyone else's, never the deck still to deal, never the hidden decks, never the waste pile order beyond what it saw.

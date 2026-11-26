@@ -2,6 +2,18 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-26 (Haiku, 12:20 to 12:45) — 3.6.1 BUILT, test build published, NOT PUSHED (plan 9ba, CODE.md 9ba)
+- Built plan 9ba as approved. Clone at `/home/claude/pubby` (main at 8a30d6b, docs only before this build). `npm install --no-package-lock`.
+- **A (think during the wait):** `src/ui/bots.ts` no longer stops for a pop-up, animation, shuffle or busy phone. The move is decided and its thinking runs; the wait holds the move; a leftover after the wait is capped at 1.2 s (`afterWaitMs`), with a 300 to 600 ms settle gap. Reactions wait until the table is free (own cursor `reactUpTo`).
+- **B (quiet events):** `onlyQuiet` keeps a pending move through quiet events (not a watch ask to that computer).
+- **C (stuck phone):** `src/net/busy.ts` tracks when each phone became busy; after 8 s it no longer holds the game for anyone; its hourglass stays. The game redraws when it goes stuck. One console warning per spell.
+- **D (measuring):** new `testbed/recording_gaps.py`. Tested on a synthetic file only; the 2026-11-26 file is not on this machine, so no new numbers here. Analysis numbers are in `claude/pubby-recordings-analysis-2026-11-26.md`.
+- **E (tests):** `tests/ai/timing.test.ts` (8), `tests/net/busy.test.ts` (5). Full suite 769 of 769.
+- **Checks:** `npm run check` OK; `npm run build` OK (3.6.1, dist 483 KB); `testbed/flash_check.py` PASS; `testbed/online_check.py --only a` 28 of 28.
+- **Version:** 3.6.1 in `package.json`. No version bump in docs.
+- **Test build:** https://claude.ai/artifact/HLZEMw3hfh7yXjPjpmAdx1 (single player). The page sandbox blocks WebSocket and WebRTC, so online and Nearby rooms can't run in it; checklist 9ba.G items 1 to 5 need the live app after the push. Share recordings and the Pages download don't work in the page.
+- **Not committed or pushed.** Waiting for the user to test and say "push".
+
 ## 2026-11-26 (Opus, 11:57 to 12:30) — plan 9ba (3.6.1): computers that don't keep people waiting (docs only)
 - Studied 3 new recordings (3.5.0 x2, 3.4.1). Project doc `claude/pubby-recordings-analysis-2026-11-26.md`. Computer lead after a slap or someone going out: median 4.9 s, p90 9.1 s on 3.5.0 (3.3.1: 3.2 s, 5.7 s; people 3.6 s, 11.7 s).
 - Causes: the pop-up wait and the thinking time add up (`botsTick` throws the timer away while `canMove` is false); any log entry restarts the thinking; a stuck busy phone holds the game with no limit. 3.6.0 doesn't touch timing.

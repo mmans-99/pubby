@@ -79,3 +79,32 @@ export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort?: number
 
 /** 3.5.0: the longest a computer player is shown thinking (after the speed setting). */
 export const TIMING_CAP_MS = 4000;
+
+/** 3.6.1 (CODE.md 9ba.A.4): after a wait, the time still to go on a thinking move is capped at this. */
+export const AFTER_WAIT_MAX_MS = 1200;
+
+/**
+ * 3.6.1 (9ba.A.4): the delay before a computer move that was ready (or still thinking) when the table
+ * stopped waiting. `leftMs` is the thinking time still to go (already after the speed setting); the
+ * delay is capped at AFTER_WAIT_MAX_MS, and never shorter than the settle gap, so a move never
+ * lands on the same frame the pop-up closes.
+ */
+export function afterWaitMs(leftMs: number, settleMs: number): number {
+  return Math.max(settleMs, Math.min(Math.max(0, leftMs), AFTER_WAIT_MAX_MS));
+}
+
+/**
+ * 3.6.1 (9ba.B.1): events that don't change a computer player's move. A pending move stays when
+ * only these happen, unless one is a watch ask to that computer player (it must answer the ask first).
+ */
+const QUIET_EVENTS: ReadonlySet<string> = new Set([
+  'peekRequested', 'peekAnswered', 'peekStopped', 'playerReady', 'playerUnready', 'pauseTimeLimitSet', 'dealModeChanged',
+]);
+
+/** 3.6.1 (9ba.B.3): true when every event is quiet for the computer player `botId`. */
+export function onlyQuiet(events: readonly { readonly type: string; readonly target?: unknown }[], botId: string): boolean {
+  return events.every((e) => {
+    if (e.type === 'peekRequested' && e.target === botId) return false;
+    return QUIET_EVENTS.has(e.type);
+  });
+}

@@ -5519,6 +5519,15 @@ No game rule changes. `PROJECT.md`: one line in 12c (computer players): "In mult
 ### 9ba.F Version, docs, push
 3.6.1. Update the five MD files (TODO: tick 9ba; DEVLOG numbers from 9ba.D). Test build before the push (CLAUDE.md rule 5). Push to `main` only on "push".
 
+**9ba built notes (2026-11-26, Haiku):**
+- Built as written, with these implementation choices: the move's timer is `step()` in `bots.ts`; during a wait it polls every 100 ms (`WAIT_POLL_MS`) and keeps the thinking due time (`dueAt`). `botsTick` starts the watch when a wait is seen, so the 1.2 s cap (A.4) also applies when a pop-up opens and closes before the thinking time ends. The settle gap is 300 to 600 ms from `rng`.
+- A.5 reactions: a separate cursor `reactUpTo` in the driver. It does not move while a wait is on, so the held reactions show once the table is free. Skipping moves it on silently.
+- C.4: `isBusyPlayer` is unchanged, so a stuck phone keeps its hourglass (as C.4 says). Only `anyoneBusy(now)` ignores a phone busy for over `BUSY_STUCK_MS`. `setBusyPlayers` and `anyoneBusy` take an optional `now` (tests pass one in). The stuck timer redraws the game through `onBusyStuck` in `bots.ts` (C.3).
+- D: `testbed/recording_gaps.py` (usage in its header). Tested on a synthetic file only: the 2026-11-26 recordings file is not on the build machine, so its numbers are not in the DEVLOG yet; the project doc table has the analysis numbers.
+- Pure helpers: `afterWaitMs`, `AFTER_WAIT_MAX_MS`, `onlyQuiet` in `src/ai/persona.ts`. `QUIET_EVENTS` lists `peekRequested` (except to the pending computer), `peekAnswered`, `peekStopped`, `playerReady`, `playerUnready`, `pauseTimeLimitSet`, `dealModeChanged`.
+- Checks: `npm run check` OK; `npm test` 769 of 769; `npm run build` OK at 3.6.1; `testbed/flash_check.py` PASS; `testbed/online_check.py --only a` 28 of 28.
+- Test build: https://claude.ai/artifact/HLZEMw3hfh7yXjPjpmAdx1 (single player only: the published page can't open WebSocket or WebRTC, so online and Nearby rooms can't run inside it; checklist items 1 to 5 need the live app after the push).
+
 ### 9ba.G Phone checklist (online room, at least 2 phones and 2 computers)
 1. Slap a computer's lead. The SLAP pop-up shows. A computer that leads next plays about half a second after the pop-up closes, not several seconds later.
 2. Tap the pop-up away early on every phone: the computer still plays within about 1.5 s.

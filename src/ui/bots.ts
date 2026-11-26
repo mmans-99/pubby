@@ -25,9 +25,9 @@ import { decide, type Decision } from '../ai/decide.ts';
 import { reactionFor, rivalReactionFor } from '../ai/react.ts';
 import { grudgesFrom, rivalOf, type GrudgeMap } from '../ai/grudge.ts';
 import { rebuild, remember, type Memory } from '../ai/memory.ts';
-import { thinkMs, type Level, type Persona } from '../ai/persona.ts';
+import { afterWaitMs, onlyQuiet, thinkMs, type Level, type Persona } from '../ai/persona.ts';
 import { seenBy, type AiSeen } from '../ai/seen.ts';
-import { anyoneBusy } from '../net/busy.ts';
+import { anyoneBusy, onBusyStuck } from '../net/busy.ts';
 import {
   botsOnlyNow, fastForwardMs, fastForwardOn, personsOut, resetFastForward, setFastForward,
   setInstantSkipping, setSkipNote, setSkipping, skipping,
@@ -56,10 +56,15 @@ const SKIP_WAIT_MS = 60;
 
 interface Pending {
   bot: PlayerId;
-  /** The log length when the move was decided: if it changed, the move is stale. */
+  /** The log length when the move was decided: if it changed (other than by quiet events, 9ba.B), the move is stale. */
   logLen: number;
   actions: SessionAction[];
-  timer: number;
+  /** 9ba.A: the timer that runs the thinking time, then the wait checks. */
+  timer: ReturnType<typeof window.setTimeout> | null;
+  /** 9ba.A: when the thinking time is over (ms since the epoch). */
+  dueAt: number;
+  /** 9ba.A.2: the table was waiting (pop-up, animation, shuffle, busy phone) the last time it was checked. */
+  waiting: boolean;
 }
 
 /** Driver state for one saved game (keyed by the game's `bots` object). */
@@ -68,6 +73,8 @@ interface Driver {
   readonly memory: Map<PlayerId, Memory>;
   /** Log events below this index have been learnt by every computer player. */
   seenUpTo: number;
+  /** 9ba.A.5: log events below this index have been reacted to (reactions wait for the table to be free). */
+  reactUpTo: number;
   /** A player whose move was refused waits until the log changes again. */
   readonly skipAt: Map<PlayerId, number>;
   last: PlayerId | null;
@@ -87,14 +94,29 @@ function isBot(s: Session, id: PlayerId): boolean {
   return s.players.find((p) => p.id === id)?.computer === true;
 }
 
-/** True when a move may be made now (nothing on screen is waiting for the person). */
-function canMove(g: SavedGame): boolean {
+/**
+ * 9ba.A.1: the hard stops. No move is made at all (not on the game screen, paused, ended, won, or an
+ * auto deal still dealing). The driver then stops and forgets its move.
+ */
+function hardStop(g: SavedGame): boolean {
   const st = getState();
   const s = g.session;
-  if (st.screen !== 'game' || s.paused || s.ended || s.phase === 'gameOver') return false;
-  if (st.popups.length || trickAnimating() || shuffling() || anyoneBusy()) return false;
-  if (s.phase === 'dealing' && s.deal?.mode === 'auto' && s.deal.nextSeat !== null) return false;
-  return true;
+  if (st.screen !== 'game' || s.paused || s.ended || s.phase === 'gameOver') return true;
+  if (s.phase === 'dealing' && s.deal?.mode === 'auto' && s.deal.nextSeat !== null) return true;
+  return false;
+}
+
+/**
+ * 9ba.A.1: the waits. The move is decided and its thinking time runs, but it is played only when
+ * nothing is waiting: a pop-up on this phone, the trick animation, the shuffle, or a busy phone.
+ */
+function waitingToMove(): boolean {
+  return getState().popups.length > 0 || trickAnimating() || shuffling() || anyoneBusy();
+}
+
+/** 9ba.A.3: the settle gap after a wait ends, so a move never lands on the frame the pop-up closes. */
+function settleMs(): number {
+  return 300 + rng() * 300;
 }
 
 /** Something on screen (or a request) is waiting for a person (CODE.md 9v.2). 9ai.3: a busy phone counts too. */
@@ -143,7 +165,7 @@ function mustAct(g: SavedGame): boolean {
 
 function stop(): void {
   if (pending) {
-    window.clearTimeout(pending.timer);
+    if (pending.timer !== null) window.clearTimeout(pending.timer);
     pending = null;
   }
   setThinking(null);
@@ -169,6 +191,7 @@ function driverFor(g: SavedGame): Driver {
     key: info,
     memory,
     seenUpTo: s.log.length,
+    reactUpTo: s.log.length,
     skipAt: new Map(),
     last: null,
     lastReact: new Map(),
@@ -247,9 +270,14 @@ function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; 
     remember(d.memory.get(id)!, seen.events, rng, seen);
     seens.set(id, seen);
   }
-  const fresh = bots.length ? seens.get(bots[0]!)!.events : [];
   d.seenUpTo = s.log.length;
-  if (react && g.bots!.reactions) reactTo(d, s, fresh, bots, g.bots!.seats);
+  // 9ba.A.5: reactions wait for the table to be free (no bubble over a pop-up). The cursor stays put
+  // while they wait; skipping (react false) moves it on without showing anything.
+  const hold = react && waitingToMove();
+  if (react && !hold && bots.length && g.bots!.reactions) {
+    reactTo(d, s, seenBy(s, bots[0]!, d.reactUpTo).events, bots, g.bots!.seats);
+  }
+  if (!hold) d.reactUpTo = s.log.length;
 
   // The first computer player in seat order (after the last one that moved) with a move.
   const start = d.last ? (bots.indexOf(d.last) + 1) % Math.max(1, bots.length) : 0;
@@ -282,16 +310,28 @@ export function botsTick(): void {
     stop();
     return;
   }
-  if (!runsSession(g) || !canMove(g)) {
+  if (!runsSession(g) || hardStop(g)) {
     stop();
     return;
   }
   if (mustAct(g)) resetFastForward();
   const s = g.session;
   if (pending) {
-    if (pending.logLen === s.log.length) return; // the move already waiting is still right
-    stop();
+    // 9ba.B.2: quiet events keep the move's timer; anything else makes the move stale.
+    if (pending.logLen !== s.log.length) {
+      if (movedOn(pending, s)) stop();
+      else pending.logLen = s.log.length;
+    }
+    if (pending) {
+      // 9ba.A.2: a wait that started since the last look is watched, so its end can be capped (A.4).
+      if (!pending.waiting && waitingToMove()) {
+        pending.waiting = true;
+        arm(pending, WAIT_POLL_MS);
+      }
+      return;
+    }
   }
+  // 9ba.A.2: a wait does not stop the decision: it is made and its thinking time runs.
   const d = driverFor(g);
   const found = learnAndPick(g, d, !skipping());
   if (!found) {
@@ -303,28 +343,73 @@ export function botsTick(): void {
   schedule(d, found.id, found.decision, s.log.length, g.bots.speed, found.level);
 }
 
+function arm(p: Pending, ms: number): void {
+  if (p.timer !== null) window.clearTimeout(p.timer);
+  p.timer = window.setTimeout(() => step(p), ms);
+}
+
 function schedule(d: Driver, id: PlayerId, decision: Decision, logLen: number, speed: BotsInfo['speed'], level: Level): void {
   // 3.5.0: Normal and Hard think like people (effort and stakes); Easy and the reaction tap keep their times.
   const ms = level !== 'easy' && decision.effort !== undefined
     ? thinkMs(decision.think, speed, rng, decision.effort, decision.stakes ?? false)
     : thinkMs(decision.think, speed, rng);
-  const timer = window.setTimeout(fire, fastForwardMs(ms, fastForwardOn()));
-  pending = { bot: id, logLen, actions: decision.actions, timer };
+  const wait = fastForwardMs(ms, fastForwardOn());
+  const p: Pending = { bot: id, logLen, actions: decision.actions, timer: null, dueAt: Date.now() + wait, waiting: false };
+  pending = p;
   d.last = id;
   setThinking(id);
+  arm(p, wait);
 }
 
-/** The thinking time is up: send the move, unless the game has moved on or can't take it now. */
-function fire(): void {
-  const p = pending;
-  pending = null;
-  setThinking(null);
+/** 9ba.A.2 (poll while waiting, ms). */
+const WAIT_POLL_MS = 100;
+
+/**
+ * The move's timer. The thinking time runs even during a wait. When the table is waiting, the
+ * move is held (9ba.A.2); when the wait ends with the thinking time still to go, the time left is
+ * capped (9ba.A.4) and a settle gap is added (9ba.A.3). Otherwise the move is played.
+ */
+function step(p: Pending): void {
+  if (pending !== p) return;
   const g = getState().game;
-  if (!p || !g?.bots || !driver) return;
-  if (g.session.log.length !== p.logLen || !canMove(g)) {
+  if (!g?.bots || !driver || movedOn(p, g.session) || hardStop(g)) {
+    pending = null;
+    setThinking(null);
     botsTick();
     return;
   }
+  const now = Date.now();
+  if (waitingToMove()) {
+    p.waiting = true;
+    p.timer = window.setTimeout(() => step(p), WAIT_POLL_MS);
+    return;
+  }
+  if (p.waiting) {
+    // 9ba.A.4: the wait just ended. Thinking time still to go is capped; a settle gap is added.
+    p.waiting = false;
+    const delay = afterWaitMs(p.dueAt - now, settleMs());
+    p.dueAt = now + delay;
+    arm(p, delay);
+    return;
+  }
+  if (now < p.dueAt) {
+    arm(p, p.dueAt - now);
+    return;
+  }
+  play(p);
+}
+
+/** 9ba.B: the game moved on in a way that changes the pending move (anything but quiet events). */
+function movedOn(p: Pending, s: Session): boolean {
+  return !onlyQuiet(s.log.slice(p.logLen).map((entry) => entry.event), p.bot);
+}
+
+/** Sends the move, unless the game has moved on in a way that changes it (then the driver decides again). */
+function play(p: Pending): void {
+  pending = null;
+  setThinking(null);
+  const g = getState().game;
+  if (!g?.bots || !driver) return;
   const err = runActions(p.actions);
   if (err) {
     // Should never happen (decide() only returns legal moves): skip that player until the log changes.
@@ -334,6 +419,11 @@ function fire(): void {
   }
   // A move that worked redraws the game, which calls botsTick for the next one.
 }
+
+// 9ba.C.3: a busy phone that is now stuck no longer holds the game; redraw so the computers carry on.
+onBusyStuck(() => {
+  if (getState().screen === 'game') update({});
+});
 
 // ---------------------------------------------------------------------------
 // CODE.md 9v (2.27): Fast forward and Skip to end of round

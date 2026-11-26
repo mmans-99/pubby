@@ -672,12 +672,14 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 ## Plan 9ba (3.6.1): computers don't keep people waiting (`CODE.md` 9ba; approved 2026-11-26 12:07; built before 9az)
 - [x] User approves 9ba (2026-11-26 12:07)
-- [ ] A think during the wait (settle gap, 1.2 s leftover cap, reactions held until pop-ups close)
-- [ ] B quiet events don't restart the thinking
-- [ ] C a phone busy over 8 s no longer holds the game
-- [ ] D `testbed/recording_gaps.py`, numbers in DEVLOG
-- [ ] E tests; F version 3.6.1, MD files, test build; push on "push"
-- [ ] Phone checklist 9ba.G; user shares new recordings to check the targets in 9ba.D
+- [x] A think during the wait (settle gap, 1.2 s leftover cap, reactions held until pop-ups close) — built 2026-11-26 (`src/ui/bots.ts`, `src/ai/persona.ts`)
+- [x] B quiet events don't restart the thinking — built 2026-11-26
+- [x] C a phone busy over 8 s no longer holds the game (hourglass stays) — built 2026-11-26 (`src/net/busy.ts`)
+- [x] D `testbed/recording_gaps.py` built; numbers in DEVLOG (the 2026-11-26 file itself was not on disk, see DEVLOG)
+- [x] E tests (`tests/ai/timing.test.ts`, `tests/net/busy.test.ts`); 769 of 769 pass
+- [x] F version 3.6.1, MD files, test build (single-player build published; online items need the live app)
+- [ ] Phone checklist 9ba.G (items 1 to 5 need an online room; item 6 and 7 in the test build); push on "push"
+- [ ] User shares new recordings to check the targets in 9ba.D (computer after slap/out median under 4.0 s, p90 under 5.5 s)
 
 ## Plan 9az (3.7.0): Classic and Like people computer players, Settings switch (`CODE.md` 9az, `PROJECT.md` 12ac; approved 2026-11-25 11:17)
 - [ ] Settings switch, saved style per game, host's style in network games
