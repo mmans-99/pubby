@@ -202,3 +202,76 @@ export function searchCard(seen: AiSeen, m: Memory, rng: Rng, samples = HARD_SAM
   if (scores.length === 0) return seen.view.legalCardIds[0] ?? null;
   return scores.reduce((a, b) => (b.avg > a.avg ? b : a)).id;
 }
+
+/**
+ * 3.6.0 (CODE.md 9ay.D): from `state` (my move or my pick-up already applied), play the round on with the
+ * rollout rule (the same rule as scoreRound) and say whether I go out before the other player. A rollout cut off at
+ * MAX_STEPS does not count as a win.
+ */
+export function roundWins(state: PlayState, me: PlayerId): boolean {
+  // The other player still in the round at the start (not the first other seat, who may be out already).
+  const opp = state.order.find((p) => p !== me && !state.finished.includes(p));
+  if (opp === undefined) return false;
+  let s = state;
+  try {
+    for (let step = 0; step < MAX_STEPS && !s.over; step++) {
+      if (s.pendingFinalTwo !== null) {
+        s = pickUpWastePile(s, s.pendingFinalTwo).state;
+        continue;
+      }
+      const p = s.turn;
+      if (p === null) break;
+      const card = _rolloutCard(s, p);
+      if (!card) break;
+      s = playCard(s, p, card.id).state;
+    }
+  } catch {
+    return false;
+  }
+  if (!s.over) return false;
+  // The round's loser is not always listed in `finished` (the last player keeps their cards), so a player
+  // who is not listed at all came last. I win when I am listed and they are not, or I am listed first.
+  const mine = s.finished.indexOf(me);
+  const theirs = s.finished.indexOf(opp);
+  return mine >= 0 && (theirs < 0 || mine < theirs);
+}
+
+/**
+ * 3.6.0 (CODE.md 9ay.D): in the final two, do I go out first if I pick up the waste pile now?
+ */
+export function pickUpWins(state: PlayState, me: PlayerId): boolean {
+  try {
+    return roundWins(pickUpWastePile(state, me).state, me);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 3.6.0 (CODE.md 9ay.D): my share of imagined deals in which picking up the waste pile now wins the round.
+ * `samples` deals are kept from a pool of three times as many (weightedDeals, the same weighting as Hard's
+ * search). Null when there are no deals to imagine, so the caller can keep the old rule.
+ */
+export function pickUpShare(seen: AiSeen, m: Memory, rng: Rng, samples: number, trust: TrustMap = {}): number | null {
+  const state = seen.session.play;
+  if (!state || state.pendingFinalTwo !== seen.me) return null;
+  return shareOverDeals(seen, m, rng, samples, trust, (start) => pickUpWins(start, seen.me));
+}
+
+function shareOverDeals(
+  seen: AiSeen,
+  m: Memory,
+  rng: Rng,
+  samples: number,
+  trust: TrustMap,
+  wins: (start: PlayState) => boolean,
+): number | null {
+  const state = seen.session.play;
+  if (!state) return null;
+  const deals = weightedDeals(m, seen, samples * 3, samples, rng, trust);
+  if (deals.length === 0) return null;
+  const pile = wastePileFrom(m);
+  let won = 0;
+  for (const deal of deals) if (wins(imagine(state, deal, pile, seen.me))) won++;
+  return won / deals.length;
+}

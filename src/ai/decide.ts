@@ -28,6 +28,7 @@ import {
   chooseCardDetail,
   chooseDeal,
   chooseFinalTwo,
+  chooseLastTwoForfeit,
   chooseLeader,
   chooseDealer,
   choosePeekAnswer,
@@ -104,7 +105,13 @@ export function decide(
     if (peekAnswer) return one(peekAnswer, 'easy', 0.2);
   }
 
-  if (v.pendingFinalTwo === me) return one(chooseFinalTwo(seen, persona, rng), 'hard', 0.6, true);
+  if (v.pendingFinalTwo === me) return one(chooseFinalTwo(seen, persona, rng, m, trust), 'hard', 0.6, true);
+
+  // 3.6.0 (CODE.md 9ay.E): the last two may forfeit at any time; a computer does so only when it cannot win.
+  if (v.phase === 'playing' && s.play && !s.takeRequests.some((r) => !r.agreed)) {
+    const forfeit = chooseLastTwoForfeit(seen, m, persona, rng);
+    if (forfeit) return one(forfeit, 'hard', 0.9, true);
+  }
 
   if (v.turn === me) {
     // A take-cards request is waiting: the trick waits for it.

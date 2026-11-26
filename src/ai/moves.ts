@@ -8,15 +8,15 @@
  */
 
 import { isJoker, isStandard, type Card, type StandardCard, type Suit, SUITS } from '../rules/cards.ts';
-import { betweenTricks, takeAllowed, type PlayState } from '../rules/play.ts';
-import type { Rng } from '../rules/rng.ts';
+import { betweenTricks, canForfeit, takeAllowed, type PlayState } from '../rules/play.ts';
+import { seededRng, type Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
-import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, rankValue, yetToPlay } from './eval.ts';
+import { handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, pVoid, rankValue, yetToPlay } from './eval.ts';
 import type { TrustMap } from './trust.ts';
 import { situationScale } from './situation.ts';
 import { unknownPool, type Memory } from './memory.ts';
-import { HARD_POOL, HARD_SAMPLES, imagine, scoreRound, searchScores, wastePileFrom } from './search.ts';
+import { HARD_POOL, HARD_SAMPLES, imagine, pickUpShare, scoreRound, searchScores, wastePileFrom } from './search.ts';
 import { sampleDeals } from './sample.ts';
 import { weightedDeals, weightedSample, type Weighted } from './read.ts';
 import { GRUDGE_TUNING, rivalOf, type GrudgeMap } from './grudge.ts';
@@ -309,6 +309,12 @@ function followCard(
   const d = chance * w.risk;
   ctx.risk = d;
   const last = yetToPlay(m, seen).length === 0;
+  // 3.6.0 (CODE.md 9ay.G): Normal flushes a card out when the next player is known to hold a higher card of the
+  // suit and the player after is a known void. Hard's search already sees this (checked in the unit tests).
+  if (persona.level === 'normal' && !last) {
+    const flush = flushOutCard(seen, m, top, sameSuit);
+    if (flush !== undefined) return flush;
+  }
   if (d < 0.25 || last) return sameSuit[0]?.id;
   // 9at.3 step 1: someone still to play is very likely to hold a higher card of the led suit, so the
   // trick will be beaten: dump my highest card rather than go over a card that is about to be beaten.
@@ -320,6 +326,29 @@ function followCard(
   const jokerId = jokerOf(hand, legal);
   if (jokerId && d > 0.6 / w.jokerSave) return jokerId;
   return lowestOf(sameSuit)?.id;
+}
+
+/**
+ * 3.6.0 (CODE.md 9ay.G): the next player to play is known to hold a led-suit card above the top card, and the one
+ * after is a known void in the suit: play my highest card still under their lowest known higher card, so they
+ * must go over it and get slapped. If every card I hold is over it, play my lowest. Null when the spot does not apply.
+ * Only public facts (known cards from pick-ups, void from slaps) and my own hand are read.
+ */
+export function flushOutCard(seen: AiSeen, m: Memory, top: number, sameSuit: readonly StandardCard[]): string | undefined {
+  const led = seen.view.ledSuit;
+  if (led === null || sameSuit.length === 0) return undefined;
+  const after = yetToPlay(m, seen);
+  const next = after[0];
+  const following = after[1];
+  if (next === undefined || following === undefined) return undefined;
+  const higher = [...(m.known[next]?.values() ?? [])]
+    .filter((c): c is StandardCard => isStandard(c) && c.suit === led && c.rank > top)
+    .map((c) => c.rank);
+  if (higher.length === 0) return undefined;
+  const followingVoid = m.voids[following]?.has(led) === true || pVoid(m, seen, following, led) === 1;
+  if (!followingVoid) return undefined;
+  const cap = Math.min(...higher);
+  return (sameSuit.find((c) => c.rank < cap) ?? lowestOf(sameSuit))?.id;
 }
 
 /** A slap: the card I most want rid of. Never a joker while I have a standard card. */
@@ -336,8 +365,32 @@ function slapCard(seen: AiSeen, legal: ReadonlySet<string>): string | undefined 
   return best?.id;
 }
 
-/** Final two, when I must pick up the waste pile or forfeit. */
-export function chooseFinalTwo(seen: AiSeen, persona: Persona, rng: Rng): SessionAction {
+/**
+ * 3.6.0 (CODE.md 9ay.D): Normal and Hard pick up the waste pile when they go out first in at least this share of
+ * imagined rounds. `shift` is added to the bar for each personality (careful waits longer, reckless goes sooner).
+ * Easy keeps the pile-size rule.
+ */
+export const FINAL_TWO_TUNING = {
+  normalSamples: 30,
+  hardSamples: 60,
+  pickUp: { normal: 0.4, hard: 0.35 },
+  shift: { careful: 0.05, reckless: -0.08, counter: 0, windup: 0 } as Record<Personality, number>,
+};
+
+/**
+ * Final two, when I must pick up the waste pile or forfeit. With `m` (Normal and Hard, 9ay.D) the choice comes from
+ * rollouts over imagined hands of the other player; without it, or for Easy, or when no deals can be imagined, the
+ * old pile-size rule applies.
+ */
+export function chooseFinalTwo(seen: AiSeen, persona: Persona, rng: Rng, m?: Memory, trust: TrustMap = {}): SessionAction {
+  if (m && persona.level !== 'easy') {
+    const hard = persona.level === 'hard';
+    const share = pickUpShare(seen, m, rng, hard ? FINAL_TWO_TUNING.hardSamples : FINAL_TWO_TUNING.normalSamples, trust);
+    if (share !== null) {
+      const bar = (hard ? FINAL_TWO_TUNING.pickUp.hard : FINAL_TWO_TUNING.pickUp.normal) + FINAL_TWO_TUNING.shift[persona.personality];
+      return share > bar ? { type: 'pickUpWastePile', by: seen.me } : { type: 'forfeit', by: seen.me };
+    }
+  }
   const pile = seen.view.wastePileCount;
   let pickUp: boolean;
   if (pile < 12) pickUp = true;
@@ -347,6 +400,37 @@ export function chooseFinalTwo(seen: AiSeen, persona: Persona, rng: Rng): Sessio
     pickUp = rng() < Math.min(1, ((25 - pile) / 13) * mult);
   }
   return pickUp ? { type: 'pickUpWastePile', by: seen.me } : { type: 'forfeit', by: seen.me };
+}
+
+/**
+ * 3.6.0 (CODE.md 9ay.E, amended by the user 2026-11-26 "only truly lost"): the last two may forfeit at any time
+ * (PROJECT.md 6, 12s). A forfeit is last place for sure, so it can only lose places: computers forfeit only a last
+ * two that is lost for certain from public facts, the lock (see lockedLastTwo). Checked between tricks only (after a
+ * trick or a slap). Normal and Hard: on the lock, with chance `chance` (not every time). Easy never forfeits.
+ * Rollouts are not used here: their simple rule plays high cards in the last two, so they lose rounds real play wins
+ * (fair arena: Hard forfeited 61% of its last twos with "no win in 120 rollouts").
+ */
+export const LAST_TWO_TUNING = { chance: 0.7 };
+
+export function chooseLastTwoForfeit(seen: AiSeen, m: Memory, persona: Persona, rng: Rng): SessionAction | null {
+  if (persona.level === 'easy') return null;
+  const s = seen.session.play;
+  if (!s || s.over || s.pendingFinalTwo !== null || !canForfeit(s, seen.me)) return null;
+  // 9ay.E: checked after each trick (and slap) only, so between tricks, not at every move.
+  if (!betweenTricks(s)) return null;
+  return lockedLastTwo(seen, m) && rng() < LAST_TWO_TUNING.chance ? { type: 'forfeit', by: seen.me } : null;
+}
+
+/** 9ay.E (a): I lead, hold no joker, and the other player is known to be void in every suit I hold. Public facts only. */
+export function lockedLastTwo(seen: AiSeen, m: Memory): boolean {
+  const s = seen.session.play;
+  if (!s || s.turn !== seen.me || !betweenTricks(s)) return false;
+  const opp = s.order.find((p) => p !== seen.me && !s.finished.includes(p));
+  if (opp === undefined) return false;
+  const hand = s.hands[seen.me] ?? [];
+  if (hand.length === 0 || hand.some(isJoker)) return false;
+  const suits = [...new Set(hand.filter(isStandard).map((c) => c.suit))];
+  return suits.every((suit) => m.voids[opp]?.has(suit) || pVoid(m, seen, opp, suit) === 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -469,7 +553,25 @@ export const TAKE_TUNING = {
   hardSamples: HARD_SAMPLES,
   /** Hard: the best gain must be above this to ask at all. */
   hardMinGain: 0.05,
+  /** 3.6.0 (CODE.md 9ay.H): the trick the asks may start at is drawn per round from this range (inclusive). */
+  gateFrom: 6,
+  gateTo: 14,
+  /** 3.6.0 (9ay.H): added to the gain when the target has 1 or 2 cards (taking them gives me the lead). */
+  leadBonus: 0.2,
 };
+
+/**
+ * 3.6.0 (CODE.md 9ay.H): the trick from which this computer may ask for cards this round. Drawn from a seed made
+ * of my id and the round number, so it is the same for the whole round and reveals nothing hidden.
+ */
+export function takeGateTrick(me: PlayerId, round: number, level: Level = 'normal'): number {
+  // Easy keeps its old gate (trick 6), so its golden decisions do not change (9ay.H, "Easy golden unchanged").
+  if (level === 'easy') return TAKE_TUNING.gateFrom;
+  let seed = round * 1000003;
+  for (const ch of me) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
+  const span = TAKE_TUNING.gateTo - TAKE_TUNING.gateFrom + 1;
+  return TAKE_TUNING.gateFrom + Math.floor(seededRng(seed)() * span);
+}
 
 /**
  * Answer a take-cards request waiting for me (9an.2 item 7). Computer players agree, except now and then
@@ -646,8 +748,10 @@ function askForHelp(seen: AiSeen, m: Memory, play: PlayState, others: readonly {
   const before = handDanger(mine);
   let best: { id: PlayerId; gain: number; slaps: number } | null = null;
   for (const t of candidates) {
-    const gain = hard ? hardTakeGain(seen, m, play, deals, t.id) : normalTakeGain(mine, before, deals, t);
-    if (gain === null) continue;
+    const raw = hard ? hardTakeGain(seen, m, play, deals, t.id) : normalTakeGain(mine, before, deals, t);
+    if (raw === null) continue;
+    // 3.6.0 (9ay.H): taking a 1 or 2 card hand gives me the lead as well.
+    const gain = raw + (t.cardCount <= 2 ? TAKE_TUNING.leadBonus : 0);
     const slaps = m.slappedMe[t.id] ?? 0;
     const tie = best !== null && Math.abs(gain - best.gain) <= 1e-9;
     if (!best || gain > best.gain + 1e-9 || (tie && slaps > best.slaps)) best = { id: t.id, gain, slaps };
@@ -671,7 +775,7 @@ export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng): SessionAction 
   if (seen.view.turn !== seen.me) return null;
   // Hard may ask twice a round; Normal and Easy once.
   if (m.asks >= (m.level === 'hard' ? 2 : 1)) return null;
-  if (m.trickCount < 6) return null;
+  if (m.trickCount < takeGateTrick(m.me, m.round, m.level)) return null;
   if (seen.session.takeRequests.some((r) => !r.agreed || r.requester === seen.me)) return null;
   const holders = seen.view.players.filter((p) => p.cardCount > 0);
   if (holders.length < 3) return null;

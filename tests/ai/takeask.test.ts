@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { seededRng } from '../../src/rules/rng.ts';
-import { ASK_BAR, chooseTakeAnswer, chooseTakeAsk, REFUSE_CHANCE, REFUSE_RATE } from '../../src/ai/moves.ts';
+import { ASK_BAR, chooseTakeAnswer, chooseTakeAsk, REFUSE_CHANCE, REFUSE_RATE, takeGateTrick } from '../../src/ai/moves.ts';
 import { newMemory, remember } from '../../src/ai/memory.ts';
 import { reactionFor, LAUGH } from '../../src/ai/react.ts';
 import type { Level, Persona, Personality } from '../../src/ai/persona.ts';
@@ -67,7 +67,7 @@ const never = (): number => 0.999;
 /** Stuck at trick 6 with three pick-ups and two slaps by p3 (passes the stuck rule at every level). */
 function stuckAt(level: Level = 'normal', trick = 6) {
   const p = leadPosition({ level });
-  p.memory.trickCount = trick;
+  p.memory.trickCount = Math.max(trick, takeGateTrick(p.memory.me, p.memory.round, p.memory.level));
   p.memory.pickups = 3;
   p.memory.slappedMe.p3 = 2;
   return p;
@@ -79,7 +79,7 @@ function stuckAt(level: Level = 'normal', trick = 6) {
  */
 function loneStuck(level: Level = 'normal', trick = 6, known: Partial<Record<PlayerId, string[]>> = {}) {
   const p = leadPosition({ level, others: 1, my: 4 });
-  p.memory.trickCount = trick;
+  p.memory.trickCount = Math.max(trick, takeGateTrick(p.memory.me, p.memory.round, p.memory.level));
   p.memory.pickups = 3;
   p.memory.slappedMe.p3 = 2;
   for (const [player, ids] of Object.entries(known)) {
@@ -199,8 +199,8 @@ test('ask: the chance on top of being stuck is 15% Easy, 40% Normal, 60% Hard (N
 test('ask: when the chance roll fails, the computer plays a card and can ask on a later lead', () => {
   const p = loneStuck('normal', 6, JOKER_P3);
   assert.equal(chooseTakeAsk(p.seen, p.memory, never), null);
-  // Still stuck on a later lead (the roll is taken again): it asks.
-  p.memory.trickCount = 7;
+  // Still stuck on a later lead (the roll is taken again): it asks. (9ay.H: one trick after the round's gate.)
+  p.memory.trickCount += 1;
   assert.equal(askedFor(chooseTakeAsk(p.seen, p.memory, sure)), 'p3');
 });
 

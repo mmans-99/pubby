@@ -8,6 +8,7 @@
 //   --people N                 the first N seats are people (bot code, no computer tag)
 //   --people-style bot|careful|reckless|mixed|bluffer   their personality (default bot = a normal bot's random one;
 //                              bluffer = the bot code, but leads a high card low 40% of the time)
+//   --rotate                   game g uses the (g mod n!)-th seat order (every seat and every neighbour equally; 9ay.I)
 //   --levels normal,old-normal   old-normal / old-hard seats play the frozen AI in testbed/ai_old (before/after bars, 9as)
 //   e.g. --games 2000 --people 4   the people seats play the bot code; the computer seats' places are reported
 //
@@ -21,7 +22,10 @@ import { execFile } from 'node:child_process';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { playBotGame, type BotGameResult, type PeopleSetup, type SeatLevel } from '../tests/ai/botgame.ts';
+import type { Decision } from '../src/ai/decide.ts';
+import type { AiSeen } from '../src/ai/seen.ts';
 import { decide as oldDecide } from './ai_old/decide.ts';
+import { decide as prevDecide } from './ai_prev/decide.ts';
 
 interface Args {
   games: number;
@@ -32,6 +36,7 @@ interface Args {
   bars: boolean;
   workers: number;
   setup: ArenaSetup;
+  rotate: boolean;
 }
 
 /** The arena setup from the command line. Empty people = the arena as before (all computer seats). */
@@ -48,6 +53,8 @@ interface Job {
   from: number;
   to: number;
   setup?: ArenaSetup;
+  /** 3.6.0 (9ay.I): shift the seat levels by one each game, so every level plays every seat equally. */
+  rotate?: boolean;
 }
 
 const STYLES: readonly PeopleSetup['style'][] = ['bot', 'careful', 'reckless', 'mixed', 'bluffer'];
@@ -73,6 +80,7 @@ function parseArgs(argv: string[]): Args {
     bars: argv.includes('--bars'),
     workers: Math.max(1, Number(get('workers') ?? cpus().length)),
     setup,
+    rotate: argv.includes('--rotate'),
   };
 }
 
@@ -107,6 +115,10 @@ interface Totals {
   seatRounds: Map<string, number>;
   /** Places of computer seats only (no people seats), by level. */
   computerByLevel: Map<string, Acc>;
+  /** 3.6.0 (9ay.I): computer seat-rounds that reached the last two (place n-1 or n), and those that ended last. */
+  lastTwo: Map<string, number>;
+  lastPlace: Map<string, number>;
+  tally: Tally;
 }
 
 function emptyTotals(): Totals {
@@ -123,6 +135,9 @@ function emptyTotals(): Totals {
     asks: new Map(),
     seatRounds: new Map(),
     computerByLevel: new Map(),
+    lastTwo: new Map(),
+    lastPlace: new Map(),
+    tally: emptyTally(),
   };
 }
 
@@ -131,6 +146,33 @@ function add(map: Map<string | number, Acc>, key: string | number, value: number
   a.sum += value;
   a.n += 1;
   map.set(key, a);
+}
+
+/**
+ * 3.6.0 (CODE.md 9ay.I): counts gathered while the games are played, by seat level (computer seats only):
+ * decisions facing the final-two choice, pick-ups among them, forfeits (any time), take-cards requests answered,
+ * and refusals. Lasts two and last places come from the places (see absorb).
+ */
+export interface Tally {
+  finalTwo: Record<string, number>;
+  finalTwoPickUps: Record<string, number>;
+  forfeits: Record<string, number>;
+  answers: Record<string, number>;
+  refusals: Record<string, number>;
+}
+
+function emptyTally(): Tally {
+  return { finalTwo: {}, finalTwoPickUps: {}, forfeits: {}, answers: {}, refusals: {} };
+}
+
+function bump(map: Record<string, number>, key: string, by = 1): void {
+  map[key] = (map[key] ?? 0) + by;
+}
+
+function addTally(into: Tally, from: Tally): void {
+  for (const k of Object.keys(from) as (keyof Tally)[]) {
+    for (const [level, n] of Object.entries(from[k])) bump(into[k], level, n);
+  }
 }
 
 function absorb(t: Totals, r: BotGameResult): void {
@@ -147,8 +189,14 @@ function absorb(t: Totals, r: BotGameResult): void {
     }
   });
   for (const [level, n] of Object.entries(r.asks)) t.asks.set(level, (t.asks.get(level) ?? 0) + (n ?? 0));
+  const players = r.seats.length;
   r.seats.forEach((seat) => {
-    if (!seat.person) t.seatRounds.set(seat.level, (t.seatRounds.get(seat.level) ?? 0) + seat.places.length);
+    if (seat.person) return;
+    t.seatRounds.set(seat.level, (t.seatRounds.get(seat.level) ?? 0) + seat.places.length);
+    for (const place of seat.places) {
+      if (place >= players - 1) t.lastTwo.set(seat.level, (t.lastTwo.get(seat.level) ?? 0) + 1);
+      if (place === players) t.lastPlace.set(seat.level, (t.lastPlace.get(seat.level) ?? 0) + 1);
+    }
   });
   for (const d of r.decisionMs) {
     const list = t.decisionMs.get(d.level) ?? [];
@@ -187,38 +235,110 @@ function report(t: Totals, extra: Record<string, unknown> = {}): Record<string, 
     thinkTime: think,
     // 9ap.8: take-card asks per computer round, by level (asks applied / computer seat-rounds, all rounds incl. Ultimate asks).
     asksPerComputerRound: Object.fromEntries([...t.seatRounds].map(([k, rounds]) => [k, Math.round(((t.asks.get(k) ?? 0) / rounds) * 1000) / 1000])),
+    // 3.6.0 (9ay.I): the endgame numbers, by seat level (computer seats). Rates are rounded to 3 places.
+    endgame: endgameReport(t),
     ...extra,
   };
 }
 
-/** Plays the games of one chunk, in order. */
-function runGames(job: Job): BotGameResult[] {
+function endgameReport(t: Totals): Record<string, unknown> {
+  const levels = new Set<string>([...t.seatRounds.keys()]);
+  const out: Record<string, unknown> = {};
+  const rate = (n: number, d: number | undefined): number | null => (d && d > 0 ? Math.round((n / d) * 1000) / 1000 : null);
+  for (const level of levels) {
+    const finalTwo = t.tally.finalTwo[level] ?? 0;
+    const answers = t.tally.answers[level] ?? 0;
+    out[level] = {
+      finalTwoChoices: finalTwo,
+      pickUpsPerFinalTwo: rate(t.tally.finalTwoPickUps[level] ?? 0, finalTwo),
+      lastTwoSeatRounds: t.lastTwo.get(level) ?? 0,
+      forfeitsPerLastTwo: rate(t.tally.forfeits[level] ?? 0, t.lastTwo.get(level)),
+      takeAsksAnswered: answers,
+      refusalsPerAsk: rate(t.tally.refusals[level] ?? 0, answers),
+      // Last-place rate over all computer seat-rounds, and over those that reached the last two.
+      lastPlaceRate: rate(t.lastPlace.get(level) ?? 0, t.seatRounds.get(level)),
+      lastPlaceRateInLastTwo: rate(t.lastPlace.get(level) ?? 0, t.lastTwo.get(level)),
+    };
+  }
+  return out;
+}
+
+/**
+ * 3.6.0 (9ay.I): the seat levels for game g (repeated to the player count). With --rotate, game g uses the
+ * (g mod n!)-th ordering of the seats, so every level sits in every seat and next to every other level
+ * equally often (a plain shift keeps the same neighbours, and the player after you is the one who slaps you).
+ */
+function levelsFor(job: Job, g: number): SeatLevel[] {
+  const full = Array.from({ length: job.players }, (_, i) => job.levels[i % job.levels.length] ?? 'normal');
+  if (!job.rotate) return full;
+  let fact = 1;
+  for (let i = 2; i <= full.length; i++) fact *= i;
+  let k = g % fact;
+  const pool = [...full];
+  const out: SeatLevel[] = [];
+  for (let i = full.length; i > 0; i--) {
+    fact /= i;
+    const idx = Math.floor(k / fact);
+    k %= fact;
+    out.push(pool.splice(idx, 1)[0] as SeatLevel);
+  }
+  return out;
+}
+
+/** The arena's computer seats, by level, from one game's own decisions (not the people seats). */
+function tallyDecision(tally: Tally, job: Job, levels: readonly SeatLevel[], seen: AiSeen, decision: Decision): void {
+  const order = seen.session.order;
+  const seat = order.indexOf(seen.me);
+  const people = job.setup?.people?.count ?? 0;
+  if (seat < 0 || seat < people) return;
+  const level = levels[seat] ?? 'normal';
+  if (level === 'random' || level === 'easy') return;
+  if (seen.view.pendingFinalTwo === seen.me) {
+    bump(tally.finalTwo, level);
+    if (decision.actions.some((a) => a.type === 'pickUpWastePile')) bump(tally.finalTwoPickUps, level);
+  }
+  for (const a of decision.actions) {
+    if (a.type === 'forfeit') bump(tally.forfeits, level);
+    if (a.type === 'answerTake') {
+      bump(tally.answers, level);
+      if (!a.accept) bump(tally.refusals, level);
+    }
+  }
+}
+
+/** Plays the games of one chunk, in order. Returns the results and the endgame tally. */
+function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
   const out: BotGameResult[] = [];
+  const tally = emptyTally();
   for (let g = job.from; g < job.to; g++) {
+    const levels = levelsFor(job, g);
     out.push(
       playBotGame({
         players: job.players,
-        levels: job.levels,
+        levels,
         rounds: job.rounds,
         seed: job.seedBase + g,
         ...(job.setup?.people ? { people: job.setup.people } : {}),
         // 9as.3 (3.2.2): the frozen AI for old-normal / old-hard seats (testbed/ai_old, see its README).
         oldDecide: oldDecide,
+        // 3.6.0 (9ay.I): the 3.5.0 AI for prev-normal / prev-hard seats (testbed/ai_prev).
+        prevDecide: prevDecide,
         // 3.5.0: --no-grudges sets PUBBY_NO_GRUDGES for this run and its child processes (the grudge bar).
         noGrudges: process.env['PUBBY_NO_GRUDGES'] === '1',
+        onDecision: ({ seen, decision }) => tallyDecision(tally, job, levels, seen, decision),
       }),
     );
   }
-  return out;
+  return { results: out, tally };
 }
 
 /** Runs one chunk in a child process (same file, child mode) and reads its results back. */
-function runChunk(job: Job): Promise<BotGameResult[]> {
+function runChunk(job: Job): Promise<{ results: BotGameResult[]; tally: Tally }> {
   return new Promise((resolve, reject) => {
     const self = fileURLToPath(import.meta.url);
     execFile(process.execPath, ['--import', 'tsx', self, '--child', JSON.stringify(job)], { maxBuffer: 1 << 30 }, (err, stdout) => {
       if (err) reject(err);
-      else resolve(JSON.parse(stdout) as BotGameResult[]);
+      else resolve(JSON.parse(stdout) as { results: BotGameResult[]; tally: Tally });
     });
   });
 }
@@ -236,15 +356,19 @@ async function runMany(
   seedBase: number,
   workers = 1,
   setup: ArenaSetup = {},
+  rotate = false,
 ): Promise<Totals> {
   const t = emptyTotals();
   const n = Math.max(1, Math.min(workers, games));
   const jobs: Job[] = [];
   for (let w = 0; w < n; w++) {
-    jobs.push({ players, levels, rounds, seedBase, from: Math.floor((games * w) / n), to: Math.floor((games * (w + 1)) / n), setup });
+    jobs.push({ players, levels, rounds, seedBase, from: Math.floor((games * w) / n), to: Math.floor((games * (w + 1)) / n), setup, rotate });
   }
   const parts = n === 1 ? [runGames(jobs[0]!)] : await Promise.all(jobs.map(runChunk));
-  for (const part of parts) for (const r of part) absorb(t, r);
+  for (const part of parts) {
+    for (const r of part.results) absorb(t, r);
+    addTally(t.tally, part.tally);
+  }
   return t;
 }
 
@@ -258,7 +382,7 @@ async function main(): Promise<void> {
   const args = parseArgs(argv);
   if (argv.includes('--no-grudges')) process.env['PUBBY_NO_GRUDGES'] = '1';
   if (!args.bars) {
-    const t = await runMany(args.games, args.players, args.levels, args.rounds, args.seed, args.workers, args.setup);
+    const t = await runMany(args.games, args.players, args.levels, args.rounds, args.seed, args.workers, args.setup, args.rotate);
     const people = args.setup.people
       ? { count: args.setup.people.count, style: args.setup.people.style }
       : undefined;

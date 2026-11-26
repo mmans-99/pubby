@@ -58,3 +58,4 @@ The "Everyone" list is the 😂 reactions sheet, on every phone, and the compute
 - Who's laughing now, {name}?
 - Not a chance, {name}!!
 - Keep them, {name}
+- Not done yet!!

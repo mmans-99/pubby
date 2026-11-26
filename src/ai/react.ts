@@ -69,7 +69,7 @@ export function reactionFor(
       if (human(e.slapped)) return LAUGH;
       return null;
     case 'wastePilePickedUp':
-      if (e.player === me) return roll(rate * 0.5, ['Oofaa!!!!', 'Nooo, not again!!']);
+      if (e.player === me) return roll(rate * 0.5, ['Oofaa!!!!', 'Nooo, not again!!', 'Not done yet!!']);
       // 2.22: when a person picks up, I may offer my cards instead of taunting.
       return human(e.player) ? roll(rate, ['Pick them up!!', 'Enjoy the pile!!', 'I have the best cards, take mine!']) : null;
     case 'playerOut':

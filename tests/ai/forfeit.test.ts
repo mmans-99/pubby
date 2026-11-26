@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playBotGame } from './botgame.ts';
 
-test('200 bot games: a computer player forfeits only when facing the final-two choice', () => {
+// 3.6.0 (9ay.E): computers now forfeit a last two they cannot win, so the rule is: only in the last two.
+test('200 bot games: a computer player forfeits only in the last two (9ay.E)', () => {
   let forfeits = 0;
   let couldForfeit = 0;
   for (let g = 0; g < 200; g++) {
@@ -24,7 +25,8 @@ test('200 bot games: a computer player forfeits only when facing the final-two c
         for (const a of decision.actions) {
           if (a.type !== 'forfeit') continue;
           forfeits++;
-          assert.equal(play?.pendingFinalTwo, seen.me, `game ${g}: forfeit without the pick-up choice`);
+          const inLastTwo = !!play && !play.over && play.order.filter((p) => !play.finished.includes(p)).length === 2;
+          assert.ok(inLastTwo || play?.pendingFinalTwo === seen.me, `game ${g}: forfeit outside the last two`);
         }
       },
     });

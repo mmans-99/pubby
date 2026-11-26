@@ -125,6 +125,8 @@ Built in slices; each slice gets a test link and a checklist.
 
 ## Phase 3 — Offline PWA (current)
 
+- [ ] 3.6.0 smarter endgame computers (CODE.md 9ay D, E, G, H; arena in DEVLOG 2026-11-26): built and committed locally, **not pushed**. Waiting on the phone checklist and "push". Known miss: Normal 0.013 to 0.025 behind 3.5.0 in the arena. Browser check `react_check.py` fails on origin/main too.
+
 - [x] Manifest and icons (`src/pwa/`; original Pubby icon, maskable)
 - [x] Service worker caches the app (versioned cache, silent update on next open, old caches deleted)
 - [x] Build writes `dist/` with `index.html`, `sw.js`, manifest and icons
