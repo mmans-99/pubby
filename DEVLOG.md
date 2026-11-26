@@ -2,6 +2,12 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-26 (Opus, 14:47 to 15:05) — plan 9bb (3.7.1) written; recordings added to the repo (docs and data only)
+- 3.7.0 is on `main` as dbcb0c7 (pushed 14:41); the "not pushed" notes in CODE.md 9az, PROJECT.md 12ac and TODO are corrected.
+- The user's two recordings files hold no new games: `2026-11-26` has all 7 (the 4 from 2026-11-24 plus 3 from 2026-11-25), already rebuilt backwards in the project doc. Added as `testbed/recordings/2026-11-26.json` (anonymous: P1 to P5) so build chats can run the stats script.
+- Compared `PEOPLE_TUNING` with the rebuilt hands: Like people doesn't ask late with small hands, doesn't make attack leads, and uses a flat middle-lead rate. User's screenshot: the Settings switch shows Like people (on) as blank and Classic as filled, so the choice is unclear.
+- Plan `CODE.md` 9bb (3.7.1) written for Haiku, requested by the user 14:53. No version change. Not pushed (needs "push").
+
 ## 2026-11-26 (Haiku) — 3.7.0 BUILT locally, NOT pushed (plan 9az, CODE.md 9az)
 - Built plan 9az from `CODE.md` in `/home/claude/mmans-99/pubby` (read-only clone; commit local only, no push until the user says "push").
 - **Built:** Settings row Classic / Like people (`src/ui/sound.ts`); style in `src/ai/style.ts`, saved per game, sent in the lobby; Like people rules in `src/ai/people.ts`; personalities bold, chancer, quitter (`src/ai/persona.ts`); think-time stretch for Like people. Easy stays a beginner in both styles.

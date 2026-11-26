@@ -5425,7 +5425,7 @@ Reads a shared file and, for each full-view game: replays the log through the se
 - **Browser checks (`testbed/*_check.py`):** pass: solo, playthrough, drawer, back, offline, netvotes, netgame, lobby, online, tablet, popups, landscape, results, ffstop, flash, sound (passes alone), lasttwo (passes alone). Flaky: lasttrick (20 of 21 once, the known flake). Fail: react (also fails on origin/main, known).
 - **Not run:** `--bars` (not in the gate list). Test build published as a private artifact (https://claude.ai/artifact/9M57xhrFH2VU9iPRM9FQWR). Phone checklist: 9ay.J items 1 to 3, 5 and 6 as written; item 4 now reads: "Last two against a computer, locked spot (you lead, the computer is out of every suit you hold): sometimes it forfeits within a few seconds; otherwise it plays on." The download in Back up stats does not work in the artifact preview (publish warning); check it on the installed PWA.
 
-## 9az. Two kinds of computer player: Classic and Like people (from the recordings), with a switch in Settings (BUILT 3.7.0 by Haiku on 2026-11-26, not pushed; PLAN by Opus, user 2026-11-25 11:13 to 11:17; spec `PROJECT.md` 12ac; written for Haiku; target **3.7.0**, built after 9ay 3.6.0; APPROVED 11:17 "push all the plan")
+## 9az. Two kinds of computer player: Classic and Like people (from the recordings), with a switch in Settings (BUILT 3.7.0 by Haiku on 2026-11-26, on main as dbcb0c7; PLAN by Opus, user 2026-11-25 11:13 to 11:17; spec `PROJECT.md` 12ac; written for Haiku; target **3.7.0**, built after 9ay 3.6.0; APPROVED 11:17 "push all the plan")
 
 **User:** "Have two sets of AI. One that is as it is, and one more dynamic based on the recordings. Have a switch on settings to choose." **Opus reading:** "as it is" = the computer players as they will be after 3.6.0 (the fixes the user asked for in 9ay, such as pick-up, forfeit and refusals, are in both). If the user meant the computers exactly as in 3.3.1, the switch still works the same way: Classic simply leaves out the 9ay.D to 9ay.H parts too (one flag, `style === 'classic'`); ask before building only if the user says so.
 
@@ -5483,7 +5483,7 @@ One fresh chat, in order: 9ay 3.3.2 → 9at.3 3.4.0 → 9at.4 3.5.0 (with 9ay.F)
 - **Golden check:** Classic against the 3.6.1 build (200 games, seed 1, rotated) is identical on every decision-based figure. Only `decisionTime` differs, and that is measured CPU time on this machine.
 - **Calibration caveat:** the Like people numbers were fitted to the recordings and a model mix. The group's own games are not on this machine.
 - **Harness note:** `testbed/solo_check.py` now reads `PUBBY_URL` (default: the file path to `dist/index.html`) and waits up to 10 s for the Carry on button after reload. Over `file://` the reload step failed in several runs: saved data was present just before reload and only the style key was there after it. No app code clears storage that I could find, and the Chromium cause is not confirmed. Over `http://` (serve `dist/` with `python3 -m http.server`) every run passed. Use the http run as the reliable check. A background arena on this 2-core machine also made real-time browser checks time out, so run them on an idle machine.
-- **Deferred:** `testbed/recording_stats.py` and arena `--people-from` (need the 2026-11-24 recordings file). Slapped-rate reporting.
+- **Deferred:** `testbed/recording_stats.py` and arena `--people-from` (need the 2026-11-24 recordings file; now in `testbed/recordings/`, built in 9bb.E). Slapped-rate reporting.
 - **Still open:** phone checklist 9az.6 (not yet run on a phone). The combined test build for all five plans (9ay, 9at, 9au) is not made here; only 9az is built.
 
 
@@ -5548,6 +5548,64 @@ No game rule changes. `PROJECT.md`: one line in 12c (computer players): "In mult
 5. One phone opens a pop-up, then locks its screen for a moment without leaving the app (or has a slow connection). The game goes on for everyone else after about 8 s. Its hourglass stays on, and it catches up calmly when it comes back.
 6. Single player: pop-ups still stay until tapped. The computer plays soon after the tap.
 7. Fast forward and Skip to end of round work as before.
+
+
+## 9bb. Like people, closer to the recordings, and a clear Classic / Like people switch (PLAN, Opus, user 2026-11-26 14:53 "write them up for Haiku"; written for Haiku; target **3.7.1**, after 9az 3.7.0)
+
+**Why:** the hands rebuilt from all 7 recorded games (project doc `claude/pubby-recordings-analysis-2026-11-26.md`, sections 3, 4 and 6) show three things people do that Like people (3.7.0) does not. The Settings switch also shows the wrong choice as picked: `.seg-btn.on` is cream on the cream sheet, so the chosen button looks blank and the other one looks like a filled button (user screenshot 14:52: Like people was on but Classic looked selected).
+
+No game rule changes. Classic must stay exactly as 3.7.0 (golden check). Easy unchanged in both styles. All new numbers go in `PEOPLE_TUNING` (`src/ai/people.ts`), each rule a small pure function there with its own unit tests, like `leadsFromMiddle`.
+
+### 9bb.A Clear switch (Settings › Computer players, `src/ui/sound.ts` `styleRow`, `src/ui/styles.css`)
+1. Inside `.sheet` only (the dark-felt `.seg` uses elsewhere stay as they are): `.sheet .seg-btn` = outlined, `border: 2px solid var(--muted)` style grey, transparent background, ink text; `.sheet .seg-btn.on` = filled table green (`var(--felt)` or the green used by the effects slider), cream text, plus a small check line icon before the label (same line-icon set as the rest of the UI, no emoji).
+2. Add `aria-pressed="true|false"` to each choice.
+3. The line under the title follows the choice: Classic → "Classic: steady, the same as before."; Like people → "Like people: plays like the people in your recorded games." Redraw on tap (already `update({})`).
+4. Equal widths for both buttons (`flex: 1; max-width: 180px`) so neither looks bigger.
+5. Check with a screenshot in `testbed/style_check.py` (add a step: pick each choice, assert the `.on` button's computed background differs from the sheet background and the other button's).
+
+### 9bb.B Ask later and with smaller hands (Like people, Normal and Hard; `chooseTakeAsk` in `src/ai/moves.ts`)
+Recordings: people ask at a median of 5 cards in hand and trick 18; computers at 9 cards and trick 12.5. 8 of 10 computer targets held 1 or 2 cards; people's held about 2.
+1. New `peopleAskReady(handLen, trick, gate)` in `people.ts`: true when `handLen <= askMaxCards` (6) and `trick >= gate + askLateBy` (`askLateBy` 4). Used only when `isPeoplePlay`; it is added on top of the existing stuck test, gap rules and `askForHelp` gain test (it can only make asks rarer and later, never add new ones).
+2. Keep the Chancer's `askChanceMult` (it asks a little more once ready); it applies only after `peopleAskReady` passes.
+3. Target: in `askForHelp`, for Like people the 1-to-2-card `leadBonus` stays; no other change.
+4. Stuck test note: the current stuck test needs 8+ cards for the "far behind" branch. For Like people, accept the "slapped twice by one player" branch only (the small-hand branch can't hold with `askMaxCards` 6). Write this as `stuck = isPeople ? slappedTwice && m.pickups >= 3 : (current rule)`.
+5. Report in the arena: median hand size and trick of computer asks, per style.
+
+### 9bb.C Attack leads into a known missing suit (Like people, Normal and Hard; lead choice in `src/ai/moves.ts`)
+Recordings: people led into a suit someone is known to be missing (shown by a slap, not picked up since) 13% of their leads, mostly their lowest card of the suit; in 34% of those slaps the slap landed on another player who had played higher. Computers did it 6% of the time and took the slap themselves 18 of 20 times. Rule 12r stops Classic from switching into such a suit; keep 12r for Classic.
+1. New `attackLead(...)` in `people.ts`, tried before the normal lead choice when `isPeoplePlay`:
+   - There is a suit S I hold that a player Z (still holding cards) is known to be missing (`knownSlap`).
+   - At least one player who plays after me and before Z in this trick is likely to hold a card of S above my lowest S card: `pHigherW(deals, p, S, myLowest.rank) >= attackHigherChance` (0.5), using the same weighted deals as the lead search (only what this seat can see: fair play).
+   - I am not the player most at risk: I hold at least `attackMinCards` (3) cards.
+   - Then, with chance `attackLead` (0.12; Chancer 0.2, Bold 0.15), lead my lowest card of S.
+2. Never in the last two (only two players, so the slap always lands on the leader or the other player and the attack makes no sense), never with a joker.
+3. Fair-play test: the rule must give the same choice when hidden hands are swapped between unseen players with the same public history.
+4. Report in the arena: attack leads per 100 leads and the share whose slap landed on someone other than the attacker (target: about 10 per 100, and well above the 10% computers got).
+
+### 9bb.D Middle leads later in a round (Like people, `leadsFromMiddle`)
+Recordings: people lead from the middle 14 to 18% overall, but 27 to 30% on later leads holding 3+ of the suit. 3.7.0 uses a flat 0.15.
+1. `leadsFromMiddle` takes the trick number: from trick `midLateFrom` (8) on, chance `midLeadLate` 0.27 (Chancer 0.35); before it, 0.15 as now (Chancer 0.25).
+2. Report the middle-lead share early and late in the arena per style.
+
+### 9bb.E Recording stats script, now that the recordings are in the repo (9az.3, deferred in 3.7.0)
+The user's anonymous recordings (players are P1 to P5, no names) are now kept in `testbed/recordings/` (`2026-11-26.json` holds all 7 games so far, including the 4 from 2026-11-24). Add new files there as they come.
+1. Build `testbed/recording_stats.py` as 9az.3 (rebuild hands backwards from the public log as in the project doc section 2: a card's dealt owner is whoever first played it; slap pick-ups, takes and the waste pile move cards; voids narrow takes; unplayed cards belong to the loser; check against `dealComplete` hand sizes; leave out decisions by a seat with unresolved cards). It must print, per kind, the numbers in project doc sections 3, 4 and 6: lead high / low / middle (early and late), follow choices, slap card, jokers led with 3+ cards, asks (hand size, trick, target size), forfeits, attack leads and where their slaps landed, missing-suit results. Acceptance: on `2026-11-26.json` it gives the doc's numbers within 2 points (97% of cards placed, 62 rounds match sizes).
+2. `--json out.json` and arena `--people-from out.json` (9az.3 item 2).
+3. Then use the people seats from the stats file for the 9bb.F arena.
+
+### 9bb.F Tests and bars
+- Unit tests for each new function (fires / does not fire, each personality), `aria-pressed`, the sheet colours (DOM test).
+- Golden: Classic identical to 3.7.0 for the same seed (200 games, rotated).
+- Arena, 2000 games, 5 seats, rotated, Normal and Hard, people seats from `--people-from` if 9bb.E is done (else the usual seats; say which): Like people not worse than Classic by more than 0.03 average place. Report the numbers asked for in B.5, C.4 and D.2, and 0 refused or crashed moves. A failed bar after two tuning tries is noted in DEVLOG and the build carries on (as 9at.5).
+- `npm run check`, `npm test`, `npm run build`, `testbed/style_check.py`, `testbed/solo_check.py` over http for both styles, `testbed/flash_check.py`.
+
+### 9bb.G Version, docs, test build
+3.7.1. `PROJECT.md` 12ad. Five MD files. Test build (single player is enough: both styles) before the push; push to `main` only on "push".
+
+### 9bb.H Phone checklist
+1. Settings › Computer players: the chosen one is clearly filled green with a check; the other is an outline. The line under it changes with the choice.
+2. Like people, 3 Normal or Hard computers, a few rounds: computers ask for cards later and with smaller hands than before; now and then one leads a low card into a suit someone is known to be missing.
+3. Classic plays as in 3.7.0.
 
 
 ## 9. Conventions

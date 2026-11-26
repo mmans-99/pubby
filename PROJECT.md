@@ -993,13 +993,20 @@ Status 2026-11-25: 3.3.2 built locally (pop-ups, hidden jokers, no Deal again or
 ### 12ad. Computer players don't keep people waiting (PLAN, user 2026-11-26 12:07; build guide `CODE.md` 9ba; target 3.6.1, before 12ac; APPROVED 12:07)
 No rule change. In multiplayer a computer thinks while pop-ups are up, so it plays soon after they close (at most about 1.2 s later). Watch asks and ready taps don't make it start thinking again. A phone that keeps a pop-up open for more than 8 s no longer holds the game for everyone.
 
-### 12ac. Two kinds of computer player: Classic and Like people (BUILT 3.7.0 on 2026-11-26, not pushed; plan approved by the user 2026-11-25 11:17; build guide `CODE.md` 9az; after 12ab)
+### 12ac. Two kinds of computer player: Classic and Like people (BUILT 3.7.0 on 2026-11-26, on main as dbcb0c7; plan approved by the user 2026-11-25 11:17; build guide `CODE.md` 9az; after 12ab)
 
 - **Settings → Computer players:** Classic (default) or Like people. The phone remembers the choice. In network games the host's choice is used and shown in the lobby. A saved game keeps the style it started with.
 - **Classic:** the computer players as they are after 12ab (3.6.0).
 - **Like people:** Normal and Hard computers play more like the people in the recorded games: they mix their leads, gang up on whoever is winning, use a joker to escape a bad lead, get one of three new personalities (Bold, Chancer, Quick quitter), call Deal again more with bad cards, refuse watch requests only from rivals, and take about as long as a person to play. Easy stays a beginner.
 - New recordings can be run through a stats script to keep tuning Like people to how the group plays.
 - **Built (3.7.0):** the plan said the style change applies from the next round. The build applies it from the next game; a game in progress keeps the style it started with. The recording stats script and the arena's people-seat option are deferred until the 2026-11-24 recordings file is on the build machine.
+
+### 12ad. Like people, closer to the recordings; a clear style switch (PLAN 2026-11-26, build guide `CODE.md` 9bb, target 3.7.1; after 12ac)
+
+- **Switch:** in Settings the chosen style is filled green with a check and the other is an outline; the line under it describes the chosen style.
+- **Like people** (Normal and Hard) gets three more habits from the recorded games: asks for cards later and only with a smaller hand; now and then leads a low card into a suit someone is known to be missing, hoping a later player goes higher and takes the slap; mixes in more middle leads later in a round.
+- **Classic** does not change. Easy stays a beginner.
+- The anonymous recordings are kept in the repo (`testbed/recordings/`) so the stats script can run in any build chat.
 
 ## 13. Quick rules (in-game help)
 
