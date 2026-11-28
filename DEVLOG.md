@@ -9,6 +9,7 @@ Newest entries at the top. One entry per session, added before each commit.
 - Confirmed user report 2: log 256, the computer forfeited the last two holding the last club against a player with no clubs, a certain win (a slapped last card wins). Cause: `lockedLastTwo` doesn't allow for my last card, and "out of every suit I hold" isn't a lock with 2+ cards (log 1432).
 - User answers (00:50): forfeit only when proven lost; random seats on every game type; a short "New seats" pop-up.
 - Plans `CODE.md` 9bc (3.7.2) and 9bd (3.8.0) written for Haiku, `PROJECT.md` 12ae and 12af, TODO updated (9bb marked pushed). No version change. 00:57 user said "push": both plans approved and pushed to main (docs and data only, still 3.7.1). Next: Haiku builds 9bc (3.7.2) then 9bd (3.8.0).
+- 01:00: asked whether players' styles can be told apart in the recordings. Only partly: seats are labelled by lobby order, not by person, so matching relies on timing and lead habits (a fast player, often the host; a slow, careful low-leader; the user). User approved adding an anonymous per-profile tag to recordings: `CODE.md` 9bc.D item 5, `PROJECT.md` 12ae. Pushed (docs only, still 3.7.1).
 
 ## 2026-11-26 (Haiku, 14:58 to 16:58) — 3.7.1 BUILT locally, NOT pushed (plan 9bb, CODE.md 9bb)
 - Built plan 9bb from `CODE.md` in `/home/claude/pubby` (fresh shallow clone of `mmans-99/pubby` at ff03dae). Uncommitted working tree; no push until the user says "push".

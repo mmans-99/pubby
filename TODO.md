@@ -707,6 +707,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [ ] B memory works out a missing suit by elimination (Normal, Hard); `attackLead` tries the next suit; fair-play test; recorded positions logs 168, 2650, 2942
 - [ ] C `provenLost` exact last-two search (`src/ai/lasttwo.ts`) replaces `lockedLastTwo` for mid-play forfeits; recorded log 256 must not forfeit
 - [ ] D investigate log 1396 (lead into a slap with a safe suit held); recordings store computer level and style
+- [ ] D.5 anonymous player tag per profile in recordings (same friend, same tag across games; no names)
 - [ ] E `testbed/recorded_leads.ts` before/after numbers
 - [ ] F version 3.7.2, MD files, test build; push on "push"
 - [ ] G phone checklist 9bc.G

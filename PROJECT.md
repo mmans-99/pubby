@@ -1015,6 +1015,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 
 - **Missing suit by elimination (Normal and Hard, both styles):** a player who announced "missing a suit" and has then played three different suits is taken to be missing the fourth, until they pick some of it up. This is only what a person counting could know (section 8.x fair play). Easy is unchanged.
 - **Forfeit in the last two (Normal and Hard):** a computer forfeits while the last two are still playing only when it is **proven lost**. That means the other player's hand is known exactly from the cards seen (4+ players; never with hidden decks), and every line loses against their best play. Otherwise it plays on and tries to flush cards out. A computer on its last card never forfeits: if the other player can't follow, the slap makes it win. The pick-up-or-forfeit choice is unchanged.
+- **Recordings (user 2026-11-28 01:00):** each person seat gets a fixed anonymous tag from their profile (no name), so the same friend can be recognised across games and their play style studied. Computer seats also record their level and style.
 - No game rule changes.
 
 ### 12af. Random seats per game or every round (PLAN, user 2026-11-28 00:42, answers 00:50; build guide `CODE.md` 9bd; target 3.8.0)

@@ -5676,6 +5676,13 @@ No game rule changes. Easy unchanged. Classic and Like people both get B and C (
 2. If the cause is a plain bug against 12r (for example a void not stored, or a guard skipped), fix it and add the position as a test.
 3. If it needs a design choice, write the finding in DEVLOG and stop for Opus. Do not retune weights to hide it.
 4. Also record each computer seat's `level` and `style` in recordings from now on (`src/ui/recorder.ts`). These are optional seat fields; the format stays 1, and old files still load. Without them, positions like this can't be pinned to a level.
+5. **Anonymous player tag (user 2026-11-28 01:00).** Each person seat in a recording gets `tag`, a fixed anonymous id for that player's profile. The same friend then has the same tag in every game, whoever recorded it, so their style can be studied across games.
+   - The tag is 8 hex characters from SHA-256 of the profile's own stored id (make one, a random UUID, if the profile has none). It is never taken from the name. It stays the same across app updates and backup and restore. A new phone or a new profile gives a new tag, and that is fine.
+   - Network games: each phone sends only its tag in the lobby join message, next to the seat. Names stay out of recordings as now. Computer seats get no tag. Pass-and-play: each profile on the phone gets its own tag.
+   - Seat-view recordings (not the host) carry everyone's tags too.
+   - The format stays 1 (new optional field), and old files still load.
+   - Test: two games with the same profiles give the same tags. The recording contains no name or profile id, only the hash.
+   - Later (not in this build): `testbed/recording_stats.py` groups stats by tag, so Opus can write one style profile per player for Like people.
 
 ### 9bc.E Measuring on the recording
 New `testbed/recorded_leads.ts`. For every computer lead in a full recording, it rebuilds the position and asks Normal and Hard (Classic and Like people) for their lead. It prints:
