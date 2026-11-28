@@ -5737,6 +5737,30 @@ The gap is too big to be only seat luck, so there is probably a real drop on Har
 
 **What 9bc.E already showed (for DEVLOG).** At recorded logs 168, 2650 and 2942, 3.7.1 (Normal and Hard, Classic) leads clubs-10, diamonds-8 and spades-10 into suits known by elimination; 3.7.2 leads a safe suit. At 2942 3.7.2 sometimes leads a joker, which 3.7.1 never did. That is allowed, so note it. At log 1396 Hard's search no longer picks the diamonds lead.
 
+### 9bc.J Arena results accepted; build the forfeit fix, then 3.7.2 (Opus 2026-11-28 12:50, user 13:13 chose option 1 "and let haiku code it"; for Haiku, build on)
+
+**What 9bc.I found (for DEVLOG, copy as is).** Hard, 5 seats, `--rotate`, 600 games each, seed 1 unless noted:
+
+| Run | Hard | 3.7.1 Hard (`base-hard`) | Gap | Forfeits per last two (new / old) |
+|---|---|---|---|---|
+| A: 3.7.2 as built | 3.019 | 2.971 | +0.048 | 0.487 / 0.300 |
+| C: old 12r line in `hardCard` | 3.016 | 2.975 | +0.041 | |
+| D: old forfeit rule (`lockedLastTwo`) | 3.016 | 2.976 | +0.040 | 0.274 / 0.297 |
+| E: missing-suit deduction off | 3.019 | 2.972 | +0.047 | 0.497 / 0.288 |
+| F: control, 3.7.1 code on both sides | 2.986 | 3.021 | −0.035 | 0.281 / 0.270 |
+| Step 5: 3.7.2, 2000 games | 3.015 | 2.977 | +0.038 (bar 0.03: fail) | 0.489 / 0.297 |
+
+For Classic computers these three are the only 9bc changes to play (the attack-lead change is Like people only). Taking out any one leaves the gap at about 0.04, so no single change causes it. The control shows that identical code can come out 0.035 apart at 600 games, so the gap is close to the arena's noise. **Decision (user 13:13): accept the Hard arena gap.** It does not block 3.7.2, in line with the user's 2026-11-25 rule that slightly worse arena results don't block builds. The 0.03 bar in 9bc.C.6 / 9bc.I step 5 is dropped for 3.7.2. The Normal 1000-game check is not needed.
+
+**Why the forfeit fix anyway.** The new `provenLost` forfeits about 60% more often than 3.7.1's lock (0.49 against 0.30 per last two). Each is lost against best play, but the user reported computers forfeiting the last two too early. "Lost whatever either player plays" fits their "only truly lost" (2026-11-26) and makes forfeits rarer.
+
+**Steps (Haiku).**
+1. If this chat is new: set up as in 9bc.I step 1 (clone, `git apply` the Project patch `claude/pubby-9bc-wip.patch`, make `testbed/ai_base371`, symlink `node_modules` to `/opt/npm-tools/node_modules`, never `git add -A`). If this is the chat where 9bc.I ran, the tree at `/home/claude/mmans-99/pubby` already has all of that.
+2. **Forfeit fix (9bc.I step 3, as written there).** In `src/ai/lasttwo.ts`, on the other player's turn use `cards.every(...)` instead of `cards.some(...)`, so a forfeit happens only when no line at all wins. Update the header comment and the comment above `lost` ("lost whatever either player plays", not "best play by both"). Add a test in `tests/ai/recorded_elim.test.ts`: a last two where the other player has a line that wins and a line that loses is **not** proven lost. Build that position yourself and check by hand, or with the old `some` version, that both lines exist (old `some` gives true, new `every` gives false). The log 256 and 1432 tests, and the hearts A K against spades 2 test, must still pass. If log 256 or 1432 stops being proven lost, **stop and switch to Opus** with what you saw.
+3. `npm run check`, then the full `npm test`. Fix anything red (two failed fix attempts: switch to Opus).
+4. For DEVLOG only, no bar: run `npx tsx testbed/recorded_leads.ts` (forfeit lines), and one Hard arena run, `--games 600 --players 5 --levels hard,base-hard --rotate` (about 20 to 30 minutes; run it in the background and poll). Write down Hard's forfeits per last two (expected below 0.49) and the average places.
+5. 9bc.F: version 3.7.2 in `package.json`, the five MD files (DEVLOG gets the 9bc.I table above, the 9bc.E numbers, and the step 4 numbers), the test build, and the 9bc.G phone checklist for the user. Commit and push only after the user has tested and says "push". Then 9bd (3.8.0).
+
 ## 9bd. Random seats per game or every round (PLAN, Opus, user 2026-11-28 00:42, answers 00:50; spec `PROJECT.md` 12af; written for Haiku; target **3.8.0**, after 9bc; APPROVED 00:57)
 
 **User:** "Random seats every round, and random seats per game. Can only have one on, or if both are off then the order of what host chooses, which is now, is kept." Answers: every game type; a short "New seats" pop-up.

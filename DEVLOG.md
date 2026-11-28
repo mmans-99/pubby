@@ -2,6 +2,12 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-28 (Haiku 10:13–12:00, then Opus 12:09–13:17) — 9bc.I arena runs; Hard gap accepted; plan 9bc.J (docs only; the code is still the patch in the Project)
+- Haiku: the Project patch `claude/pubby-9bc-wip.patch` applies cleanly to `37cc353`. Made `testbed/ai_base371`. `npm run check` passes; full `npm test` 819 of 819.
+- Run A (Hard, 600 games, `--rotate`): 3.019 vs 3.7.1's 2.971 (+0.048, inside the 0.05 margin), so straight to step 5. Step 5 Hard, 2000 games: 3.015 vs 2.977 (+0.038, bar 0.03): failed; the Normal run was stopped.
+- Opus checked the cause with 600-game runs on the same seed: old 12r line +0.041; old forfeit rule +0.040 (forfeits back down to 0.274 per last two); missing-suit deduction off +0.047; control with 3.7.1 code on both sides −0.035. No single change causes the gap, and it is close to the arena's noise. The new forfeit rule forfeits about 60% more often (0.49 against 0.30 per last two) without costing places.
+- User (13:13): accept the Hard gap (option 1), build the forfeit fix (lost whatever either player plays) so forfeits are rarer, and let Haiku code it. Plan `CODE.md` 9bc.J (full table there). Pushed so Haiku can start in a new chat.
+
 ## 2026-11-28 (Haiku 07:10–10:05, then Opus 10:10) — 9bc arena: Hard worse; plan for short runs (docs only; the code is a patch in the Project)
 - Haiku built 9bc.H (log 256/1432 tests, the Hard 12r guard, player tags) and finished 9bc.E. Not committed: the whole code change (24 files) is saved as `claude/pubby-9bc-wip.patch` in the claude.ai Project, made against `390d9bc` and checked to apply cleanly. `npm run check` passes, but the full `npm test` has not been run since the last edits.
 - 9bc.E: at logs 168, 2650 and 2942, 3.7.1 leads clubs-10, diamonds-8 and spades-10 into suits known by elimination; 3.7.2 leads safe suits (at 2942 it sometimes leads a joker, which is allowed). Classic: 0 leads into a known void with a safe suit held. Like people: Normal 3 (2 by elimination only), Hard 2 (1); accepted (`CODE.md` 9bc.I).

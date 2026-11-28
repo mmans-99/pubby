@@ -711,9 +711,10 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] E `testbed/recorded_leads.ts` before/after numbers (Classic 0; Like people leftovers accepted, `CODE.md` 9bc.I)
 - [x] Opus answers to the build stop (`CODE.md` 9bc.H, 2026-11-28 07:00): no rules question; fix Hard's 12r guard for log 1396; build player tags
 - [x] C.6 first arena (2000 games, no `--rotate`): Normal 2.994 vs 3.009 (passes); Hard 3.032 vs 2.952 (fails). Bar changed to 0.03 with `--rotate` (`CODE.md` 9bc.I)
-- [ ] I.1 apply the Project patch `claude/pubby-9bc-wip.patch`, make `testbed/ai_base371`, full `npm test` and `npm run check`
-- [ ] I.2–4 short Hard runs (600 games, `--rotate`): A as built; B forfeit only when lost whatever either player plays; C (only if needed) the old 12r line; stop for Opus if B does not fix it
-- [ ] I.5 final arena with `--rotate`: Hard 2000, Normal 1000; not worse than 3.7.1 by more than 0.03 (Normal 0.04)
+- [x] I.1 Project patch applies cleanly; `testbed/ai_base371` made; `npm run check` passes; full `npm test` 819 of 819 (2026-11-28)
+- [x] I.2–5 arena runs (`--rotate`): Run A Hard +0.048 (600 games), final Hard 2000 games +0.038 (bar 0.03 failed). Opus diagnosis: no single 9bc change causes it (old 12r, old forfeit and no deduction all about +0.04; control with 3.7.1 on both sides −0.035). User accepted the gap (13:13); Normal check dropped (`CODE.md` 9bc.J)
+- [ ] J.2 forfeit only when lost whatever either player plays (`src/ai/lasttwo.ts`, `every` on the other player's turn) plus test; logs 256 and 1432 still proven lost
+- [ ] J.3–4 `npm run check`, full `npm test`; `recorded_leads.ts` and one 600-game Hard run for DEVLOG (no bar)
 - [ ] F version 3.7.2, MD files, test build; push on "push"
 - [ ] G phone checklist 9bc.G
 
