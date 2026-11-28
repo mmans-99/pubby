@@ -703,12 +703,17 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 ## Plan 9bc (3.7.2): missing suits by elimination, forfeit only when proven lost (`CODE.md` 9bc, `PROJECT.md` 12ae; plan approved and pushed 2026-11-28 00:57)
 - [x] User approves 9bc (2026-11-28 00:57)
 - [x] A recording `testbed/recordings/2026-11-28.json` added (game 0, full hands)
-- [ ] A `handsAt` in `recording_replay.ts`, `tests/ai/recorded.ts` positions from a recording
-- [ ] B memory works out a missing suit by elimination (Normal, Hard); `attackLead` tries the next suit; fair-play test; recorded positions logs 168, 2650, 2942
-- [ ] C `provenLost` exact last-two search (`src/ai/lasttwo.ts`) replaces `lockedLastTwo` for mid-play forfeits; recorded log 256 must not forfeit
-- [ ] D investigate log 1396 (lead into a slap with a safe suit held); recordings store computer level and style
-- [ ] D.5 anonymous player tag per profile in recordings (same friend, same tag across games; no names)
-- [ ] E `testbed/recorded_leads.ts` before/after numbers
+- [x] A `handsAt` in `recording_replay.ts`, `tests/ai/recorded.ts` positions from a recording (built, not committed: Project patch)
+- [x] B memory works out a missing suit by elimination (Normal, Hard); `attackLead` tries the next suit; fair-play test; recorded positions logs 168, 2650, 2942 (built, not committed)
+- [x] C `provenLost` exact last-two search (`src/ai/lasttwo.ts`) replaces `lockedLastTwo` for mid-play forfeits; logs 256 and 1432 proven lost (9bc.H.1) (built, not committed)
+- [x] D log 1396 fixed (9bc.H.2); recordings store computer level and style (built, not committed)
+- [x] D.5 anonymous player tag per profile in recordings (same friend, same tag across games; no names) (built, not committed)
+- [x] E `testbed/recorded_leads.ts` before/after numbers (Classic 0; Like people leftovers accepted, `CODE.md` 9bc.I)
+- [x] Opus answers to the build stop (`CODE.md` 9bc.H, 2026-11-28 07:00): no rules question; fix Hard's 12r guard for log 1396; build player tags
+- [x] C.6 first arena (2000 games, no `--rotate`): Normal 2.994 vs 3.009 (passes); Hard 3.032 vs 2.952 (fails). Bar changed to 0.03 with `--rotate` (`CODE.md` 9bc.I)
+- [ ] I.1 apply the Project patch `claude/pubby-9bc-wip.patch`, make `testbed/ai_base371`, full `npm test` and `npm run check`
+- [ ] I.2–4 short Hard runs (600 games, `--rotate`): A as built; B forfeit only when lost whatever either player plays; C (only if needed) the old 12r line; stop for Opus if B does not fix it
+- [ ] I.5 final arena with `--rotate`: Hard 2000, Normal 1000; not worse than 3.7.1 by more than 0.03 (Normal 0.04)
 - [ ] F version 3.7.2, MD files, test build; push on "push"
 - [ ] G phone checklist 9bc.G
 

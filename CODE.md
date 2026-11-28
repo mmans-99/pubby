@@ -5618,8 +5618,8 @@ The user's anonymous recordings (players are P1 to P5, no names) are now kept in
   - log 2650 (round 17): P4 had shown spades, clubs and hearts. P2 led diamonds 8 while holding a safe clubs 3, and picked up 3.
   - log 2942 (round 19): P3 had shown clubs, diamonds and hearts. P2 led spades 10 into P3, who plays straight after it, and picked up 2. It held clubs and hearts.
 - **Forfeit in the last two.** `lockedLastTwo` treats "the other player is known to be out of every suit I hold" as lost. That is wrong in two ways:
-  - log 256 (round 2): P2's one card was the clubs 5, the last club in the game, and P3 held no clubs. Leading it meant P3 had to slap it, and a slapped last card wins (PROJECT.md section 6). **P2 forfeited a round it had already won.**
-  - log 1432 (round 9): P2 forfeited with 11 cards against P1's 4. Each slap hands the slapped player the slapper's card, which is a suit the other player holds, so it could have led that card back. The round wasn't truly lost.
+  - log 256 (round 2): P2's one card was the clubs 5, the last club in the game, and P3 held no clubs. ~~Leading it meant P3 had to slap it, and a slapped last card wins.~~ **Corrected 07:00 (Opus, 9bc.H): wrong. A last card that is slapped is picked up and its player stays in (PROJECT.md Decided list; `tests/rules/play.test.ts`). The exact search shows this round was lost, so the forfeit was right.**
+  - log 1432 (round 9): P2 forfeited with 11 cards against P1's 4. Each slap hands the slapped player the slapper's card, which is a suit the other player holds, so it could have led that card back. The round wasn't truly lost. **Corrected 07:00 (9bc.H): the exact search shows it was lost too.**
 - Also seen: log 1396 (round 9). P2 led diamonds 10 into P5, who had slapped on diamonds the trick before, while holding clubs. Rule 12r should stop that, and the code does not show why it happened. To be investigated in 9bc.D.
 
 No game rule changes. Easy unchanged. Classic and Like people both get B and C (they are mistakes, not a style).
@@ -5663,13 +5663,13 @@ No game rule changes. Easy unchanged. Classic and Like people both get B and C (
 3. `chooseLastTwoForfeit` uses `provenLost` instead of `lockedLastTwo`. Keep the chance and the quitter multiplier as they are. `lockedLastTwo` stays exported only if something else uses it (check `cardStakes` and the tests), else remove it.
 4. The pick-up-or-forfeit choice (`chooseFinalTwo`) is unchanged.
 5. Tests:
-   - log 256 (round 2): no forfeit, and leading the clubs 5 wins.
+   - log 256 (round 2): ~~no forfeit~~ proven lost (corrected in 9bc.H).
    - My hearts A and K vs their spades 2: proven lost.
    - With a joker in either hand: the engine's answer, checked by hand.
    - Node cap hit → false.
    - 3-player game with hidden decks → false.
    - log 1432 (round 9): report in DEVLOG whether it is proven lost. Either answer is fine; it must agree with a brute-force check.
-6. Arena (2000 games, 5 seats, Normal and Hard): mid-play forfeits per 100 last twos before and after. Average place must not be worse than 3.7.1 by more than 0.01. A forfeit only ever gives last place, so dropping wrong ones can only help.
+6. Arena (2000 games, 5 seats, Normal and Hard): mid-play forfeits per 100 last twos before and after. Average place must not be worse than 3.7.1 by more than 0.01 (**replaced by 9bc.I: 0.03, with `--rotate`**). A forfeit only ever gives last place, so dropping wrong ones can only help.
 
 ### 9bc.D Why log 1396 led into a slap (investigate, then fix or report)
 1. With `positionFromRecording` at log 1396, print for Normal and Hard (both styles): each suit's lead risk, the rule card, Hard's search scores, and the final card. P5 slapped on diamonds at log 1393, and P2 held clubs 7, J and Q.
@@ -5703,6 +5703,39 @@ Numbers before and after go in DEVLOG.
 1. A player announces a missing suit, then plays the other three suits. Normal and Hard computers stop leading that suit when they have another.
 2. The last two, a computer on one card the other player can't follow: it plays it and wins (never forfeits).
 3. The last two, a computer behind but not stuck: it plays on and doesn't forfeit early. It still forfeits a hopeless one sometimes (for example only hearts against a last spade).
+
+### 9bc.H Opus answers to the build stop (2026-11-28 07:00; for Haiku, build on)
+1. **No rules question.** Section 6's "or a slap" means the last card *is* a slap (the player plays their last card off-suit). A last card that is slapped is picked up and the player stays in. The engine is right and the plan was wrong. Remove the open question from `PROJECT.md` (done in the docs) and change the log 256 test: no `todo`, `provenLost` is **true**, and Normal/Hard may forfeit (chance 0.7). Log 1432: add the same test (proven, forfeit allowed). Both recorded forfeits were right. The change to `provenLost` still matters, because the old void lock could forfeit rounds that weren't lost. Keep the synthetic "can still win" test as the guard for that.
+2. **Log 1396: fix it.** Hard's search may never switch *to* a lead into a known missing suit. In `hardCard`, change the 12r check to: on a lead, if `leadsIntoKnownSlap(best.id)` and `best.id !== normal`, return `normal`. (Before, it was skipped when `normal` itself was a known-slap lead, which is the Like-people attack lead.) So the attack lead stays the attack card the rule chose, and the search can still swap an attack for a *safe* card. Test: log 1396, Hard + Like people, seeds 1 to 40: no diamonds lead except the attack card the rule chose (`takeLeadTag().kind === 'attack'`). `rivalLeadChoice` already skips known-slap cards.
+3. **9bc.D.5 (player tags): build it as written.** It is in the approved plan. Use the profile's stored id, or make a UUID once if the profile has none, plus SHA-256 → 8 hex, and send it in the lobby join message. No further approval needed.
+4. Then carry on: 9bc.E measurement, 9bc.C.6 arena, 9bc.F 3.7.2, test build, 9bc.G checklist; then 9bd (3.8.0).
+
+### 9bc.I Hard is worse in the arena: find the cause with short runs (Opus 2026-11-28 10:10, user "That's fine"; for Haiku, build on)
+
+**Where things stand.** 9bc A–E and D.5 are built but **not committed** (a new chat has a fresh copy of the repo). The code is saved as a patch in the claude.ai Project: `claude/pubby-9bc-wip.patch` (made against main `390d9bc`, checked to apply cleanly). The first 2000-game arena (no `--rotate`) gave:
+
+| Level, 2000 games, 5 seats | 3.7.2 code | 3.7.1 (`base-…`) | Forfeits per last two (new / old) |
+|---|---|---|---|
+| Normal | 2.994 | 3.009 | 0.473 / 0.207 |
+| Hard | 3.032 | 2.952 | 0.484 / 0.298 |
+
+Hard is 0.080 worse. Two things were wrong with the check itself:
+- **The 0.01 bar (9bc.C.6) is finer than 2000 games can measure.** Chance alone moves an average place by about ±0.02–0.03 at 2000 games. **New bar: not worse than 3.7.1 by more than 0.03** (2000 games, `--rotate`). This replaces the 0.01 in 9bc.C.6.
+- **It ran without `--rotate`**, so the new seats were always 1, 3, 5. Hard by seat: new 2.956 / 3.082 / 3.059, old 2.950 / 2.954. Every before/after run from now on uses `--rotate` (9ay.I).
+
+The gap is too big to be only seat luck, so there is probably a real drop on Hard. The likeliest cause is the forfeit: `provenLost` asks "lost if the other player plays perfectly", but the other computer does not always play perfectly, so some forfeited rounds could still have been won. Last-place rate went up on both levels (Normal 0.193 → 0.205, Hard 0.191 → 0.206), which fits that.
+
+**Steps (Haiku).** Hard arena runs take about 3 minutes per 60 games on this 2-core machine, so 600 games is about 30 minutes and 2000 games about 100 minutes.
+1. Start: `git checkout main && git pull`, get `claude/pubby-9bc-wip.patch` from the Project (Projects tool, `project_read`), save it outside the repo, then `git apply` it. Make the frozen 3.7.1 brain the arena needs (not in the patch; it is HEAD's `src/ai` with the imports moved): `mkdir -p testbed/ai_base371 && for f in $(git ls-tree --name-only 390d9bc src/ai/ | sed 's#src/ai/##'); do git show 390d9bc:src/ai/$f | sed "s#from '\.\./#from '../../src/#g" > testbed/ai_base371/$f; done`, plus a README saying "Frozen copy of src/ai at 3.7.1 (commit 390d9bc), the before seat for 9bc. Do not edit." Then run `npm run check` and the **full `npm test`** (not run since the last edits). Fix anything red before going on.
+2. **Run A (no code change):** `npx tsx testbed/ai_arena.ts --games 600 --players 5 --levels hard,base-hard --rotate`. If Hard is not worse than base-hard by more than 0.05 (the wider margin is for 600 games), skip to step 5.
+3. **Run B, the forfeit fix (build it, keep it if it helps):** in `src/ai/lasttwo.ts`, "proven lost" becomes "lost whatever **either** player plays". On the other player's turn use `cards.every(...)` as well (today it is `some`), so a forfeit only happens when no line at all wins. This fits the user's "only truly lost" (2026-11-26) better than "lost against best play". Update the comments (header and the `lost` function) and add a test: a last two where the other player has a winning line but also a losing one is **not** proven lost. Build the position yourself and check by hand (or with the old `some` version) that both lines really exist. The log 256 and 1432 tests must still pass. If either one stops being proven lost, **stop and switch to Opus** with what you saw. Then run 600 games as in step 2. If the gap is now within 0.05, go to step 5.
+4. **Run C, only if B did not close the gap:** temporarily put back the old 12r line in `hardCard` (`... && !leadsIntoKnownSlap(seen, m, normal)`), run 600 games, then **undo it**. Whatever the result, **stop and switch to Opus** with the numbers from A, B and C. Do not try other fixes.
+5. **Final check:** one run each, both with `--rotate`. Hard: 2000 games, `--levels hard,base-hard`. Normal: 1000 games, `--levels normal,base-normal` (Normal changes only if step 3 was built). The bar is not worse than 3.7.1 by more than 0.03 (Normal at 1000 games: 0.04). Tell the user before you start, because together they take about 2½ hours. If either fails, **stop and switch to Opus**.
+6. Then carry on with 9bc.F (version 3.7.2, the five MD files, test build), give the user the 9bc.G phone checklist, and commit and push only after the user has tested and says "push". Then 9bd (3.8.0).
+
+**9bc.E Like people (decided).** Under 9bc.E, Like people still leads into a known missing suit while holding a safe suit at a few recorded positions: Normal 3 (2 of them only known by elimination), Hard 2 (1 by elimination). Classic is 0. These are allowed: the plan's bar is for Classic only, and in Like people some are the deliberate attack lead (9bb.C), which the measurement cannot tell apart. Write the numbers into DEVLOG, with no code change.
+
+**What 9bc.E already showed (for DEVLOG).** At recorded logs 168, 2650 and 2942, 3.7.1 (Normal and Hard, Classic) leads clubs-10, diamonds-8 and spades-10 into suits known by elimination; 3.7.2 leads a safe suit. At 2942 3.7.2 sometimes leads a joker, which 3.7.1 never did. That is allowed, so note it. At log 1396 Hard's search no longer picks the diamonds lead.
 
 ## 9bd. Random seats per game or every round (PLAN, Opus, user 2026-11-28 00:42, answers 00:50; spec `PROJECT.md` 12af; written for Haiku; target **3.8.0**, after 9bc; APPROVED 00:57)
 

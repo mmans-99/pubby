@@ -179,7 +179,7 @@ The Ace of Spades has no special rule. It is an ordinary card.
 
 - The waste pile is normally out of play. Cards go there after a trick and are not picked up again.
 - **Exception (final two, every game size):** When only two players still hold cards, the rule applies when one of them plays their **last card**. In a 2-player game this is from the very first trick. Tricks where nobody plays their last card follow the normal rules.
-- **Last card lower** than the other player's card, or **a slap**: that player goes out and **wins** the round.
+- **Last card lower** than the other player's card, or **a slap** (their last card is played off-suit as a slap): that player goes out and **wins** the round. A last card that is *slapped by the other player* is picked up, and that player stays in (Decided list).
 - **Last card higher** than the other player's card: that player must choose:
   - **Pick up the whole waste pile** (including this trick) and play on. They lead next. They keep the option to forfeit at any time while two players are left.
   - **Once per round (built 3.1.0, section 12aa):** the pick-up can be used once per round. If a higher last card happens again in the same round, there is no pick-up: that player comes last and the round ends (the round-end pop-up says "played higher again"). The felt shows "No pick-up left this round" once it is used.
@@ -1054,6 +1054,7 @@ Answer these in any order. Each one unblocks part of the build.
 - **Lobby scroll and cards seen before play (section 12f, asked 2026-11-13):** decided: host can't skip a slow player; no quick-rules line. Decided: the results screen's Next round waits for everyone to be ready (Multiplayer and against the computer). Plan in `CODE.md` 9t (version 2.20). Nothing built.
 
 - **Hidden swap in the Ultimate Round (section 12ab):** answered 2026-11-25 11:13: off, like Deal again.
+
 
 - **Android app on Google Play (section 12q, future, 2026-11-14):** not urgent; decide when the game is finished: Capacitor or Trusted Web Activity, store name, tip button or nothing, iPhone later.
 
