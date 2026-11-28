@@ -2,6 +2,14 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-28 (Opus, 00:42 to 01:10) — recordings analysed; plans 9bc (3.7.2) and 9bd (3.8.0) written (docs and data only)
+- The user's file holds 8 games; only one is new: 27 Nov, 3.7.1, online, recorded on the host's phone, so every hand is in it (23 rounds, 2 h 26 min, P2 computer). Added as `testbed/recordings/2026-11-28.json` (that game only, anonymous). Analysis in project doc `claude/pubby-recordings-analysis-2026-11-28.md`.
+- Computer: average place 2.82 (people 2.82 to 3.36), 26 points, level with the leaders before the Ultimate Round. Median lead time 2.7 s (3.5.0: 4.9 s), so the 3.6.1 fix works. 0 take-cards asks in 23 rounds.
+- Confirmed user report 1: 5 computer leads into a suit it could have worked out by elimination (declared missing, 3 other suits shown); it took the slap itself 4 times, 3 with a safe suit held (logs 168, 2650, 2942). Cause: `missingSuitDeclared` is ignored by memory.
+- Confirmed user report 2: log 256, the computer forfeited the last two holding the last club against a player with no clubs, a certain win (a slapped last card wins). Cause: `lockedLastTwo` doesn't allow for my last card, and "out of every suit I hold" isn't a lock with 2+ cards (log 1432).
+- User answers (00:50): forfeit only when proven lost; random seats on every game type; a short "New seats" pop-up.
+- Plans `CODE.md` 9bc (3.7.2) and 9bd (3.8.0) written for Haiku, `PROJECT.md` 12ae and 12af, TODO updated (9bb marked pushed). No version change. 00:57 user said "push": both plans approved and pushed to main (docs and data only, still 3.7.1). Next: Haiku builds 9bc (3.7.2) then 9bd (3.8.0).
+
 ## 2026-11-26 (Haiku, 14:58 to 16:58) — 3.7.1 BUILT locally, NOT pushed (plan 9bb, CODE.md 9bb)
 - Built plan 9bb from `CODE.md` in `/home/claude/pubby` (fresh shallow clone of `mmans-99/pubby` at ff03dae). Uncommitted working tree; no push until the user says "push".
 - **9bb.A (done):** Settings › Computer players: the chosen style is filled green with a check, the other is an outline, both equal width, `aria-pressed` on each, and the line under the title follows the choice (`src/ui/sound.ts` `styleLine`, `src/ui/styles.css`). Checked in `testbed/style_check.py` (11 of 11).

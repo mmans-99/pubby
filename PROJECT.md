@@ -471,7 +471,7 @@ A computer player knows exactly what a person sitting in its seat could see or r
 - **Its own hand.** Never anyone else's, never the deck still to deal, never the hidden decks, never the waste pile order beyond what it saw.
 - **Every card played face up** in a trick (everyone at the table sees these).
 - **Cards a player picked up after a slap.** The trick was face up, so everyone saw which cards went into the slapped player's hand. A sharp person remembers that "Ben is holding the K♥ he picked up".
-- **Missing suits:** only shown by a slap (a player who slaps on hearts had no hearts at that moment, until they pick up hearts). The declaration at the start of the round is secret (section 5): it says who is missing a suit, never which, so a computer player doesn't learn the suit from it.
+- **Missing suits:** only shown by a slap (a player who slaps on hearts had no hearts at that moment, until they pick up hearts). The declaration at the start of the round is secret (section 5): it says who is missing a suit, never which, so a computer player doesn't learn the suit from it. **From 3.7.2 (user 2026-11-28, section 12ae):** Normal and Hard also work it out the way a person can. Someone who announced a missing suit and has since played the other three suits must be missing the fourth, unless they have picked some of it up. Easy still learns from slaps only.
 - **Card counts, scores, places, votes, take-cards requests and answers** (all public in a game with computer players, see below), and how many cards moved in a take.
 - **The joker count** shown at game start, and every joker seen played.
 - **Not known:** which cards were swapped out or swapped in (hidden swap), which cards moved in a take-cards request (only how many), and anything in the hidden decks.
@@ -1008,6 +1008,22 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Classic** does not change. Easy stays a beginner.
 - The anonymous recordings are kept in the repo (`testbed/recordings/`) so the stats script can run in any build chat.
 - **Built (3.7.1, not pushed):** the switch, the ask rule, the attack lead and the later middle leads are in. The average-place bars pass on both Normal and Hard (within 0.03 of Classic). The rates are below the recorded ones (middle leads, attack leads, Hard asks). The stats script is not built yet.
+
+### 12ae. Missing suits by elimination; forfeit the last two only when proven lost (PLAN, user 2026-11-28 00:42, answers 00:50; build guide `CODE.md` 9bc; target 3.7.2)
+
+**User:** with the computer, "if someone starts with no suit and every other suit is played but the one with no suit, the AI will just play the missing suit even though he's guaranteed to get slapped"; and "in the bottom 2 ... the opposition player is playing lower cards each time whilst hiding a higher card, but the AI forfeits before it flushes it out". Both seen in the 27 Nov recording (project doc `claude/pubby-recordings-analysis-2026-11-28.md`).
+
+- **Missing suit by elimination (Normal and Hard, both styles):** a player who announced "missing a suit" and has then played three different suits is taken to be missing the fourth, until they pick some of it up. This is only what a person counting could know (section 8.x fair play). Easy is unchanged.
+- **Forfeit in the last two (Normal and Hard):** a computer forfeits while the last two are still playing only when it is **proven lost**. That means the other player's hand is known exactly from the cards seen (4+ players; never with hidden decks), and every line loses against their best play. Otherwise it plays on and tries to flush cards out. A computer on its last card never forfeits: if the other player can't follow, the slap makes it win. The pick-up-or-forfeit choice is unchanged.
+- No game rule changes.
+
+### 12af. Random seats per game or every round (PLAN, user 2026-11-28 00:42, answers 00:50; build guide `CODE.md` 9bd; target 3.8.0)
+
+- **Two setup switches**, off by default: **Random seats each game** (seats drawn once when the game starts) and **Random seats each round** (drawn again at the start of every round, the Ultimate Round included, before the winner picks the dealer). Only one can be on. Both off: the host's seat order, as now.
+- **Every game type:** single player, one-phone, Nearby and Online. Shown for 3 or more players.
+- A new seating is always a different table, not just the same seats turned round.
+- **"New seats" pop-up** each time the seats are drawn, with the order clockwise from you. It closes like other no-choice pop-ups: tap in single player; 3.5 s in multiplayer, or sooner when everyone taps.
+- The host still deals round 1.
 
 ## 13. Quick rules (in-game help)
 

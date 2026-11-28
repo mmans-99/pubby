@@ -5610,6 +5610,140 @@ The user's anonymous recordings (players are P1 to P5, no names) are now kept in
 3. Classic plays as in 3.7.0.
 
 
+## 9bc. Missing suits worked out by elimination; the last two forfeited only when proven lost (PLAN, Opus, user 2026-11-28 00:42, answers 00:50; spec `PROJECT.md` 12ae; written for Haiku; target **3.7.2**, before 9bd; APPROVED 00:57)
+
+**Why (recording `testbed/recordings/2026-11-28.json`, game 0: 3.7.1, online, host's phone, so every hand is in it; P2 is the computer; log indexes below are positions in `games[0].log`):**
+- **Missing suit by elimination.** The computer ignores `missingSuitDeclared` completely (`src/ai/memory.ts`), so it only learns a missing suit from a slap. It led into a suit it could have worked out 5 times. It picked up the trick itself 4 times, and 3 of those times it held a suit nobody was known to be out of:
+  - log 168 (round 2): P5 had announced a missing suit and then shown spades, diamonds and hearts, so clubs. P2 led clubs 10 and picked up 4. It held all the other suits.
+  - log 2650 (round 17): P4 had shown spades, clubs and hearts. P2 led diamonds 8 while holding a safe clubs 3, and picked up 3.
+  - log 2942 (round 19): P3 had shown clubs, diamonds and hearts. P2 led spades 10 into P3, who plays straight after it, and picked up 2. It held clubs and hearts.
+- **Forfeit in the last two.** `lockedLastTwo` treats "the other player is known to be out of every suit I hold" as lost. That is wrong in two ways:
+  - log 256 (round 2): P2's one card was the clubs 5, the last club in the game, and P3 held no clubs. Leading it meant P3 had to slap it, and a slapped last card wins (PROJECT.md section 6). **P2 forfeited a round it had already won.**
+  - log 1432 (round 9): P2 forfeited with 11 cards against P1's 4. Each slap hands the slapped player the slapper's card, which is a suit the other player holds, so it could have led that card back. The round wasn't truly lost.
+- Also seen: log 1396 (round 9). P2 led diamonds 10 into P5, who had slapped on diamonds the trick before, while holding clubs. Rule 12r should stop that, and the code does not show why it happened. To be investigated in 9bc.D.
+
+No game rule changes. Easy unchanged. Classic and Like people both get B and C (they are mistakes, not a style).
+
+### 9bc.A The recording in the repo, and positions from it
+1. `testbed/recordings/2026-11-28.json` (already added by Opus: game 0 only, anonymous P1 to P5).
+2. New pure `handsAt(rec, gameIndex, logIndex)` in `src/session/recording_replay.ts`. It returns the hands, the waste pile and the current trick's plays just before `log[logIndex]`. It replays from the round's start snapshot like `replayRecording`. Important: a snapshot with `logAt = k` is the state **before** entry k is applied. A `jokerPlayed` removes one joker from that player (jokers are matched by count, not id).
+3. New `tests/ai/recorded.ts`: `positionFromRecording(file, gameIndex, logIndex, seat, { level, style })` builds a `Position` (`tests/ai/position.ts`). It uses `handsAt`, plus the round's log entries from `roundStarted` up to `logIndex` turned into `SessionEvent`s (card id strings to cards with `card()`), with order from `gameStarted.players`. Unit test: rebuilt hands equal every snapshot of game 0 (jokers by count).
+
+### 9bc.B Missing suit by elimination (Normal and Hard, both styles; `src/ai/memory.ts`)
+1. Memory gains, all reset on `roundStarted` and `reshuffled`:
+   - `declared: Set<PlayerId>`, added on `missingSuitDeclared`.
+   - `shownSuits: Record<PlayerId, Set<Suit>>`: the suit of every standard card the player has played this round (lead, follow or slap).
+   - `gotSuits: Record<PlayerId, Set<Suit>>`: suits that came into their hand this round. Slap pick-up: the suits in the trick. Waste pile pick-up: the suits in it. `cardsTaken`: the requester gets all four suits. `swapped`: all four.
+2. After each `cardPlayed`, slap, take and pick-up: if a declared player has shown 3 different suits, the 4th suit S is missing for them. Add S to `m.voids[p]` unless S is in `gotSuits[p]`. Do it once per player per round (`deduced: Set<PlayerId>`). The existing code that clears a void when they pick up S stays as it is.
+   - This holds even if they were missing two suits, because showing 3 suits proves they had 3.
+3. Easy: unchanged (learns from slaps only, and still forgets).
+4. Everything that reads `m.voids` gets it for free: `knownSlap`, `leadRisk`, `pVoid`, rule 12r, Hard's guard and Like people's `attackLead`. In `attackLead`, the `return undefined` when `!higher` becomes `continue`, so it tries the next suit (small bug found in review).
+5. Fair play: only the public declaration and played cards are read, never which suit is missing. Extend `tests/ai/fairplay.test.ts`: swap hidden cards between unseen players with the same public history, and the deduced voids stay the same.
+6. Tests from the recording (Normal and Hard, Classic, and Like people with an rng that never fires the attack lead):
+   - log 168: P2 does not lead clubs.
+   - log 2650: P2 does not lead diamonds.
+   - log 2942: P2 does not lead spades.
+   - Plus a memory unit test: declared, 3 suits shown → void. Picked up that suit first → no void.
+7. `PROJECT.md` 8.x (fair play, "Missing suits") is updated by Opus in this plan.
+
+### 9bc.C Forfeit only when proven lost (Normal and Hard; `src/ai/lasttwo.ts`, `chooseLastTwoForfeit`)
+1. New pure `provenLost(seen, m): boolean` in `src/ai/lasttwo.ts`. True only when:
+   - it is the last two and between tricks (as now)
+   - the other player's hand is known exactly from public facts: `unknownPool(m, seen).length === their card count`. In 2 and 3 player games the hidden decks make the pool bigger, so this is never true there, and that is intended.
+   - an exact search says every line loses.
+2. **Search**, using the real rules (`legalCards`, `playCard` from `src/rules/play.ts`) on `imagine(state, { [opp]: pool }, wastePileFrom(m), me)`:
+   - `lost(state)`:
+     - round over → I came last
+     - my turn → every legal card leads to `lost`
+     - their turn → some legal card leads to `lost`
+     - `pendingFinalTwo === me` → **not** lost (a pick-up may still win; err on playing on)
+     - `pendingFinalTwo === opp` → not lost
+   - Memo key: sorted ids of both hands, turn, trick plays, `finalTwoPickUpUsed`.
+   - Node cap `FINAL_TWO_TUNING.nodeCap` = 20,000. If the cap is hit, the result is not proven (false). The same position always gives the same answer (no rng).
+3. `chooseLastTwoForfeit` uses `provenLost` instead of `lockedLastTwo`. Keep the chance and the quitter multiplier as they are. `lockedLastTwo` stays exported only if something else uses it (check `cardStakes` and the tests), else remove it.
+4. The pick-up-or-forfeit choice (`chooseFinalTwo`) is unchanged.
+5. Tests:
+   - log 256 (round 2): no forfeit, and leading the clubs 5 wins.
+   - My hearts A and K vs their spades 2: proven lost.
+   - With a joker in either hand: the engine's answer, checked by hand.
+   - Node cap hit → false.
+   - 3-player game with hidden decks → false.
+   - log 1432 (round 9): report in DEVLOG whether it is proven lost. Either answer is fine; it must agree with a brute-force check.
+6. Arena (2000 games, 5 seats, Normal and Hard): mid-play forfeits per 100 last twos before and after. Average place must not be worse than 3.7.1 by more than 0.01. A forfeit only ever gives last place, so dropping wrong ones can only help.
+
+### 9bc.D Why log 1396 led into a slap (investigate, then fix or report)
+1. With `positionFromRecording` at log 1396, print for Normal and Hard (both styles): each suit's lead risk, the rule card, Hard's search scores, and the final card. P5 slapped on diamonds at log 1393, and P2 held clubs 7, J and Q.
+2. If the cause is a plain bug against 12r (for example a void not stored, or a guard skipped), fix it and add the position as a test.
+3. If it needs a design choice, write the finding in DEVLOG and stop for Opus. Do not retune weights to hide it.
+4. Also record each computer seat's `level` and `style` in recordings from now on (`src/ui/recorder.ts`). These are optional seat fields; the format stays 1, and old files still load. Without them, positions like this can't be pinned to a level.
+
+### 9bc.E Measuring on the recording
+New `testbed/recorded_leads.ts`. For every computer lead in a full recording, it rebuilds the position and asks Normal and Hard (Classic and Like people) for their lead. It prints:
+- leads into a known void (slap or elimination) while a safe suit was held
+- the same, where the leader would take the slap itself
+- the elimination-only ones
+
+It also prints mid-play forfeits and whether they were proven lost. Bars on game 0:
+- Classic: 0 elimination-only leads with a safe suit held.
+- No forfeit that wasn't proven lost.
+
+Numbers before and after go in DEVLOG.
+
+### 9bc.F Version, docs, test build
+3.7.2. Five MD files. `npm run check`, `npm test`, `npm run build`, `testbed/flash_check.py`, `testbed/solo_check.py` over http. Test build (single player) before the push; push to `main` only on "push".
+
+### 9bc.G Phone checklist
+1. A player announces a missing suit, then plays the other three suits. Normal and Hard computers stop leading that suit when they have another.
+2. The last two, a computer on one card the other player can't follow: it plays it and wins (never forfeits).
+3. The last two, a computer behind but not stuck: it plays on and doesn't forfeit early. It still forfeits a hopeless one sometimes (for example only hearts against a last spade).
+
+## 9bd. Random seats per game or every round (PLAN, Opus, user 2026-11-28 00:42, answers 00:50; spec `PROJECT.md` 12af; written for Haiku; target **3.8.0**, after 9bc; APPROVED 00:57)
+
+**User:** "Random seats every round, and random seats per game. Can only have one on, or if both are off then the order of what host chooses, which is now, is kept." Answers: every game type; a short "New seats" pop-up.
+
+### 9bd.A Setup switches
+1. Two switches, **Random seats each game** and **Random seats each round**, off by default. Turning one on turns the other off. Both off = the host's order with ▲▼, as now.
+2. On every setup screen: single player (`src/ui/solosetup.ts`), one-phone pass-and-play, and the Nearby and Online lobbies (`src/ui/netlobby.ts`, `src/net/lobby.ts`, sent to joining phones like the joker rule, read-only there).
+3. With either switch on, the ▲▼ arrows are hidden and one line says "Seats are drawn when the game starts" or "Seats are drawn again every round".
+4. Shown only for 3 or more players: with 2 players every seating is the same table.
+5. Remembered on the phone the same way the joker switch is.
+
+### 9bd.B Session (`src/session/session.ts`, `types.ts`)
+1. `SessionSetup.seating?: 'host' | 'game' | 'round'` (default `'host'`), kept on the session.
+2. New event `seatsShuffled { order }`.
+   - `createSession`: with `'game'` or `'round'`, shuffle the order with the session rng right after `gameStarted`, emit the event, then round 1 as now. The host still deals round 1.
+   - `startNextRound`: with `'round'` (round 2 on, the Ultimate Round included), shuffle and emit before the winner picks the dealer.
+3. The new seating must differ from the last one **as a circle**: a rotation is the same table, so compare the order rotated to start at the same player. Redraw up to 10 times if it matches; with 3 players that means the direction flips.
+4. Everything follows `session.order`: turns, the deal, the table layout on every phone (each phone redraws around itself), pass-and-play hand-over screens, rejoin and saved games.
+5. Computer players: `remember` handles `seatsShuffled` by setting `m.order = e.order`. Check every other place that caches the order (`grudge.ts`, `trust.ts`, `bots.ts`).
+6. Recordings: the event is logged with seat labels (`scrub`). `recording_replay.ts` ignores it (not a card move). `seats` in the file stays the lobby order.
+
+### 9bd.C "New seats" pop-up
+1. On every `seatsShuffled`: a no-choice pop-up, "New seats", with the clockwise order starting from you ("You, Ben, Cat, Dev, Eli"), using the seat discs with initials.
+2. It closes like the other no-choice pop-ups (9aq): tap anywhere in single player; in multiplayer 3.5 s, or earlier when everyone has tapped. The winner's dealer choice waits until it has closed.
+3. It goes through `layer()` and `popupStack` and is added to `testbed/flash_check.py` (CLAUDE.md pop-up rule). Nothing flashes or overlaps.
+
+### 9bd.D Tests
+- Session tests:
+  - `'host'`: order unchanged.
+  - `'game'`: one shuffle, at the start only.
+  - `'round'`: a new circular order every round, Ultimate Round included.
+  - Turning one mode on turns the other off.
+  - 2 players: switches hidden.
+- 200 bot games with `'round'`: no refused moves, and turns follow the new order.
+- Recording replay of a `'round'` game passes.
+- `online_check.py` (new short phase): host and a joining phone see the same new order and the pop-up.
+- `flash_check.py`, `solo_check.py`.
+
+### 9bd.E Version, docs, test build
+3.8.0. Five MD files. Test build (single player with random seats each round), then push on "push".
+
+### 9bd.F Phone checklist
+1. Lobby: turning on one switch turns off the other. With both off, ▲▼ work as before.
+2. Each game: one "New seats" pop-up at the start, and the same seats all game.
+3. Each round: "New seats" before the winner picks the dealer, every phone shows the same order, and play goes round the new way.
+4. Single player and one-phone games: the same.
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.

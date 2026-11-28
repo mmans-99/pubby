@@ -690,12 +690,32 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [ ] One test build for all five, combined checklist 9at.6 + 9au.6, push on "push"
 - [ ] User shares recordings (aim 30 to 50 games); Opus studies them and retunes 9at
 
-## Plan 9bb (3.7.1): Like people closer to the recordings, clear style switch (`CODE.md` 9bb, `PROJECT.md` 12ad; built 2026-11-26, waiting for "push")
+## Plan 9bb (3.7.1): Like people closer to the recordings, clear style switch (`CODE.md` 9bb, `PROJECT.md` 12ad; built 2026-11-26, on main as 4339d8e)
 - [x] A Settings switch: chosen style filled green with a check, other outlined, line under it follows the choice
 - [x] B Like people asks later (trick gate + 4) and only with 6 or fewer cards
 - [x] C Like people attack leads (built; rate 2.7 per 100 leads on Normal, below the ~10 target, see DEVLOG 3.7.1): lowest card into a known missing suit when a later player likely goes higher (about 12%)
 - [x] D Middle leads 0.27 (built; rates below the recorded 27 to 30%, see DEVLOG 3.7.1) from trick 8 on (Chancer 0.35)
 - [ ] E `testbed/recording_stats.py` (NOT built: hand rebuild needs a design choice, Opus) and arena `--people-from`, using `testbed/recordings/2026-11-26.json`
 - [x] F Tests, golden (Classic = HEAD), arena bars (Normal −0.001, Hard −0.004, both pass; people seats = 2 bot-code people)
-- [x] G Version 3.7.1, MD files, test build (https://claude.ai/artifact/UL277MVj4cmJZG6RRcg7jG); push on "push" still waiting
+- [x] G Version 3.7.1, MD files, test build (https://claude.ai/artifact/UL277MVj4cmJZG6RRcg7jG); pushed (4339d8e)
 - [ ] H Phone checklist 9bb.H (user to test on the test build)
+
+## Plan 9bc (3.7.2): missing suits by elimination, forfeit only when proven lost (`CODE.md` 9bc, `PROJECT.md` 12ae; plan approved and pushed 2026-11-28 00:57)
+- [x] User approves 9bc (2026-11-28 00:57)
+- [x] A recording `testbed/recordings/2026-11-28.json` added (game 0, full hands)
+- [ ] A `handsAt` in `recording_replay.ts`, `tests/ai/recorded.ts` positions from a recording
+- [ ] B memory works out a missing suit by elimination (Normal, Hard); `attackLead` tries the next suit; fair-play test; recorded positions logs 168, 2650, 2942
+- [ ] C `provenLost` exact last-two search (`src/ai/lasttwo.ts`) replaces `lockedLastTwo` for mid-play forfeits; recorded log 256 must not forfeit
+- [ ] D investigate log 1396 (lead into a slap with a safe suit held); recordings store computer level and style
+- [ ] E `testbed/recorded_leads.ts` before/after numbers
+- [ ] F version 3.7.2, MD files, test build; push on "push"
+- [ ] G phone checklist 9bc.G
+
+## Plan 9bd (3.8.0): random seats per game or every round (`CODE.md` 9bd, `PROJECT.md` 12af; plan approved and pushed 2026-11-28 00:57)
+- [x] User approves 9bd (2026-11-28 00:57)
+- [ ] A two exclusive switches on every setup screen (3+ players), arrows hidden when on
+- [ ] B `seating` in the session, `seatsShuffled` event, a different circular order each draw, bots follow the new order
+- [ ] C "New seats" pop-up through `layer()`, in `flash_check.py`
+- [ ] D tests (session, 200 bot games, recording replay, online_check phase)
+- [ ] E version 3.8.0, MD files, test build; push on "push"
+- [ ] F phone checklist 9bd.F
