@@ -47,8 +47,11 @@ import {
 } from '../net/lobby.ts';
 import { MAX_PLAYERS } from '../rules/cards.ts';
 import { createSession } from '../session/session.ts';
+import { seatingSummaryLine } from '../net/lobby.ts';
 import { defaultRng } from '../rules/rng.ts';
 import { hostLine } from './netscreens.ts';
+import { seatingNoteLine, seatingSwitches } from './seating.ts';
+import { effectiveSeating } from '../session/seating.ts';
 import { profileTag } from './tags.ts';
 import { hostGotAct, hostGotReact, hostGotSay, hostResume, hostStart, hostSync, inNetGame, joinEnded, joinGotGame, joinGotReact, joinGotSay, joinNope, netChanged, setOnRemovedLink, setTransport, hostGotBusy, joinDelayMs, takeDrop } from './netplay.ts';
 
@@ -629,11 +632,13 @@ function seatSub(seat: LobbySeat): HTMLElement | null {
 
 function settingsSummary(l: Lobby): HTMLElement {
   const pause = PAUSE_LIMITS.find((p) => p.sec === l.pauseLimit)?.label ?? `${l.pauseLimit} s`;
+  // 9bd.A.5 (3.8.0): shown on every phone while seats are drawn (read-only on joining phones).
+  const seating = effectiveSeating(l.seating, l.seats.length) !== 'host' ? ` · ${seatingSummaryLine(l)}` : '';
   const bots = l.seats.some((s) => s.bot)
     ? ` · Computer speed: ${BOT_SPEEDS.find((o) => o.value === (l.botSpeed ?? 'normal'))?.label ?? 'Normal'} · Computer reactions ${l.botReactions === false ? 'off' : 'on'} · Computers: ${(l === lobby ? aiStyle() : (l.aiStyle ?? 'classic')) === 'people' ? 'Like people' : 'Classic'}`
     : '';
   const rec = l.recording ? h('span', { class: 'record-chip' }, 'Recorded (anonymous)') : null;
-  return h('p', { class: 'muted small' }, `${jokerLine(l)} · Pause limit: ${pause}${bots}`, rec ? ' · ' : null, rec);
+  return h('p', { class: 'muted small' }, `${jokerLine(l)} · Pause limit: ${pause}${seating}${bots}`, rec ? ' · ' : null, rec);
 }
 
 // ----- Host -----
@@ -659,7 +664,8 @@ function hostLobbyView(): View {
       // 3.2.4 (9av.C.3): the host sees the recording chip too (the joining phones already did).
       l.recording ? h('p', { class: 'muted small' }, h('span', { class: 'record-chip' }, 'Recorded (anonymous)')) : null,
       online && !full ? h('p', { class: 'muted small' }, `Waiting for players… ${l.seats.length} of ${MAX_PLAYERS}`) : null,
-      l.seats.length > 1 ? h('p', { class: 'muted small' }, 'Seats go clockwise. Use the arrows to match where people sit.') : null,
+      l.seats.length > 1 && effectiveSeating(l.seating, l.seats.length) === 'host' ? h('p', { class: 'muted small' }, 'Seats go clockwise. Use the arrows to match where people sit.') : null,
+      seatingNoteLine(l.seating ?? 'host', l.seats.length),
     ),
     online
       ? h('button', { class: 'big secondary', onclick: shareInvite }, icon('share'), ' Share invite')
@@ -679,6 +685,8 @@ function hostLobbyView(): View {
         h('span', { class: 'toggle-ui', 'aria-hidden': 'true' }),
         h('span', { class: 'grow' }, 'Joker rule', h('span', { class: 'muted small block' }, jokerLine(l))),
       ),
+      // 9bd.A (3.8.0): random seats, for 3 or more players.
+      seatingSwitches(l.seating ?? 'host', l.seats.length, (mode) => setOption({ seating: mode })),
       h('label', { class: 'field' },
         h('span', null, 'Pause time limit'),
         h('select', {
@@ -719,8 +727,9 @@ function hostSeatRow(seat: LobbySeat, i: number, n: number): HTMLElement {
     h('div', { class: 'seat-bottom' },
       ...seatTags(seat, seat.isHost),
       h('span', { class: 'grow' }),
-      h('button', { class: 'icon', 'aria-label': `Move ${seatName(seat)} up`, disabled: i === 0, onclick: () => { lobby = moveSeat(lobby!, seat.id, -1); broadcast(); draw(); } }, '▲'),
-      h('button', { class: 'icon', 'aria-label': `Move ${seatName(seat)} down`, disabled: i === n - 1, onclick: () => { lobby = moveSeat(lobby!, seat.id, 1); broadcast(); draw(); } }, '▼'),
+      // 9bd.A.3 (3.8.0): no arrows while random seats are on.
+      effectiveSeating(lobby?.seating, n) !== 'host' ? null : h('button', { class: 'icon', 'aria-label': `Move ${seatName(seat)} up`, disabled: i === 0, onclick: () => { lobby = moveSeat(lobby!, seat.id, -1); broadcast(); draw(); } }, '▲'),
+      effectiveSeating(lobby?.seating, n) !== 'host' ? null : h('button', { class: 'icon', 'aria-label': `Move ${seatName(seat)} down`, disabled: i === n - 1, onclick: () => { lobby = moveSeat(lobby!, seat.id, 1); broadcast(); draw(); } }, '▼'),
       seat.isHost ? null : h('button', {
         class: armed === key ? 'danger small-btn' : 'icon',
         'aria-label': `Remove ${seatName(seat)}`,
@@ -775,8 +784,8 @@ function botSeatRow(seat: LobbySeat, i: number, n: number): HTMLElement {
         'aria-label': `Name of computer player ${name}`,
         onchange: (e: Event) => renameComputer(seat.id, (e.target as HTMLInputElement).value),
       }),
-      h('button', { class: 'icon', 'aria-label': `Move ${name} up`, disabled: i === 0, onclick: () => { lobby = moveSeat(lobby!, seat.id, -1); broadcast(); draw(); } }, '▲'),
-      h('button', { class: 'icon', 'aria-label': `Move ${name} down`, disabled: i === n - 1, onclick: () => { lobby = moveSeat(lobby!, seat.id, 1); broadcast(); draw(); } }, '▼'),
+      effectiveSeating(lobby?.seating, n) !== 'host' ? null : h('button', { class: 'icon', 'aria-label': `Move ${name} up`, disabled: i === 0, onclick: () => { lobby = moveSeat(lobby!, seat.id, -1); broadcast(); draw(); } }, '▲'),
+      effectiveSeating(lobby?.seating, n) !== 'host' ? null : h('button', { class: 'icon', 'aria-label': `Move ${name} down`, disabled: i === n - 1, onclick: () => { lobby = moveSeat(lobby!, seat.id, 1); broadcast(); draw(); } }, '▼'),
       h('button', { class: 'icon', 'aria-label': `Remove ${name}`, onclick: () => removeComputer(seat.id) }, '✕'),
     ),
     h('div', { class: 'seg', role: 'group', 'aria-label': `Level of ${name}` }, BOT_LEVELS.map((o) =>
@@ -825,7 +834,7 @@ function botsForGame(l: Lobby): BotsInfo | undefined {
   return { seats, speed: l.botSpeed ?? 'normal', reactions: l.botReactions !== false, style };
 }
 
-function setOption(change: Partial<Pick<Lobby, 'jokers' | 'pauseLimit'>>): void {
+function setOption(change: Partial<Pick<Lobby, 'jokers' | 'pauseLimit' | 'seating'>>): void {
   lobby = { ...lobby!, ...change };
   broadcast();
   draw();
@@ -1007,7 +1016,7 @@ function startGame(): void {
   const players = seated.map((p) => (p.id === hostId && !p.computer ? { ...p, tag: profileTag(p.profileName) } : p));
   let session;
   try {
-    session = createSession({ players, hostId, jokerRuleEnabled: l.jokers, pauseTimeLimitSec: l.pauseLimit, waitForAll: true }, defaultRng()).session;
+    session = createSession({ players, hostId, jokerRuleEnabled: l.jokers, pauseTimeLimitSec: l.pauseLimit, seating: effectiveSeating(l.seating, players.length), waitForAll: true }, defaultRng()).session;
   } catch (e) {
     flash(errText(e));
     return;

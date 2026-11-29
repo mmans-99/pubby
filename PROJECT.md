@@ -1018,7 +1018,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Recordings (user 2026-11-28 01:00):** each person seat gets a fixed anonymous tag from their profile (no name), so the same friend can be recognised across games and their play style studied. Computer seats also record their level and style.
 - No game rule changes.
 
-### 12af. Random seats per game or every round (PLAN, user 2026-11-28 00:42, answers 00:50; build guide `CODE.md` 9bd; target 3.8.0)
+### 12af. Random seats per game or every round (PLAN, user 2026-11-28 00:42, answers 00:50; build guide `CODE.md` 9bd; target 3.8.0; BUILT 3.8.0 on 2026-11-29, not pushed)
 
 - **Two setup switches**, off by default: **Random seats each game** (seats drawn once when the game starts) and **Random seats each round** (drawn again at the start of every round, the Ultimate Round included, before the winner picks the dealer). Only one can be on. Both off: the host's seat order, as now.
 - **Every game type:** single player, one-phone, Nearby and Online. Shown for 3 or more players.

@@ -216,7 +216,7 @@ def main():
         # --- Host options and seat order reach every phone ---
         host.get_by_role('button', name='Move Bea up').click()
         check('seat order reaches every phone', wait_for(lambda: names(bea) == ['Hosty', 'Bea', 'Ali'], 5))
-        host.locator('.toggle').click()
+        host.locator('label.toggle', has_text='Joker rule').click()
         check('joker rule off reaches every phone', wait_for(lambda: 'Joker rule off' in ali.inner_text('main'), 5))
         host.locator('select').select_option(label='1 minute')
         check('pause limit reaches every phone', wait_for(lambda: 'Pause limit: 1 minute' in bea.inner_text('main'), 5))
@@ -224,7 +224,7 @@ def main():
         host.set_viewport_size({'width': 390, 'height': 500})
         host.evaluate('window.scrollTo(0, document.body.scrollHeight)')
         host.wait_for_timeout(200)
-        label = host.locator('.toggle')
+        label = host.locator('label.toggle', has_text='Joker rule')
         label.scroll_into_view_if_needed()
         y0 = host.evaluate('window.scrollY')
         label.click()
@@ -238,7 +238,7 @@ def main():
         y3 = host.evaluate('window.scrollY')
         check('pause select keeps the scroll place', abs(y3 - y2) <= 2, f'{y2} -> {y3}')
         host.locator('select').select_option(label='1 minute')
-        host.locator('.toggle').click()
+        host.locator('label.toggle', has_text='Joker rule').click()
         host.set_viewport_size({'width': 390, 'height': 844})
         # Two toggles and the joker is off again, as it was before Part A (later checks rely on it).
         check('joker rule back to off for later checks', wait_for(lambda: 'Joker rule off' in host.inner_text('main'), 3))

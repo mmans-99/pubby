@@ -721,9 +721,10 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 ## Plan 9bd (3.8.0): random seats per game or every round (`CODE.md` 9bd, `PROJECT.md` 12af; plan approved and pushed 2026-11-28 00:57)
 - [x] User approves 9bd (2026-11-28 00:57)
-- [ ] A two exclusive switches on every setup screen (3+ players), arrows hidden when on
-- [ ] B `seating` in the session, `seatsShuffled` event, a different circular order each draw, bots follow the new order
-- [ ] C "New seats" pop-up through `layer()`, in `flash_check.py`
-- [ ] D tests (session, 200 bot games, recording replay, online_check phase)
-- [ ] E version 3.8.0, MD files, test build; push on "push"
-- [ ] F phone checklist 9bd.F
+- [x] A two exclusive switches on every setup screen (3+ players), arrows hidden when on (built 2026-11-29, Haiku; not committed)
+- [x] B `seating` in the session, `seatsShuffled` event, a different circular order each draw, bots follow the new order (built, not committed)
+- [x] C "New seats" pop-up in the existing `popup` layer queue (`popupsFor`), in the host's wait list; `flash_check.py` PASS (built, not committed)
+- [x] D tests: `tests/session/seating.test.ts`, `seating-switch.test.ts`, 200 bot games, recording replay, `online_check.py --only j` (10 of 10)
+- [~] E version 3.8.0 and MD files done; test build made; push waits for "push" and the phone test
+- [ ] F phone checklist 9bd.F (`CODE.md` 9bd.F)
+- [ ] Quick rules (`PROJECT.md` 13): one line on random seats, after the phone test

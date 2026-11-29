@@ -22,7 +22,7 @@ import { autoDealAll, autoDealStart, autoDealStep, isDealComplete, manualDealCar
 import type { DealState } from '../rules/deal.ts';
 import type { PlayEvent, PlayResult, RoundEnd } from '../rules/play.ts';
 import { betweenTricks, forfeit, pickUpWastePile, playCard, removeFromPlay, startPlay, takeAllowed, takeCards } from '../rules/play.ts';
-import type { Rng } from '../rules/rng.ts';
+import { shuffle, type Rng } from '../rules/rng.ts';
 import type { RoundSetup } from '../rules/round.ts';
 import {
   dealerFor,
@@ -36,6 +36,7 @@ import {
 import { addScores, scoreRound } from '../rules/scoring.ts';
 import { tallyVote, type Ballot } from '../rules/voting.ts';
 import type {
+  SeatingMode,
   ActionResult,
   LeadNotice,
   LogEntry,
@@ -111,6 +112,7 @@ export function createSession(setup: SessionSetup, rng: Rng): ActionResult {
   const jokerRuleEnabled = setup.jokerRuleEnabled ?? true;
   const limit = setup.pauseTimeLimitSec ?? null;
   if (limit !== null && !(limit > 0)) fail('Pause time limit must be more than 0 seconds');
+  const seating: SeatingMode = setup.seating ?? 'host';
 
   const base: Session = {
     hostId: setup.hostId,
@@ -137,6 +139,7 @@ export function createSession(setup: SessionSetup, rng: Rng): ActionResult {
     swapDone: [],
     handSeen: [],
     waitForAll: setup.waitForAll ?? false,
+    seating,
     tap: null,
     notice: null,
     noticeSeen: [],
@@ -168,8 +171,36 @@ export function createSession(setup: SessionSetup, rng: Rng): ActionResult {
     jokerRuleEnabled,
     jokerTotal: base.jokerTotal,
   });
-  const s = startNextRound(base, rng, out);
+  // 9bd.B.2 (3.8.0): random seats for the game, drawn before round 1 is dealt (the host still deals round 1).
+  const seated = seating !== 'host' ? drawSeating(base, rng, out, 1) : base;
+  const s = startNextRound(seated, rng, out);
   return { session: { ...s, log: out.entries }, events: out.entries.map((e) => e.event) };
+}
+
+/**
+ * 9bd.B.3 (3.8.0): a new clockwise order that is a different table from `last`.
+ * A rotation of the same seats is the same table. With 3 or more players, up to 10
+ * draws; if all 10 match, the reverse (always a different table from 3 players on).
+ */
+export function sameTable(a: readonly PlayerId[], b: readonly PlayerId[]): boolean {
+  if (a.length !== b.length || a.length === 0) return false;
+  const k = b.indexOf(a[0] as PlayerId);
+  if (k < 0) return false;
+  return a.every((p, i) => p === b[(k + i) % b.length]);
+}
+
+function drawSeats(last: readonly PlayerId[], rng: Rng): PlayerId[] {
+  let next = shuffle(last, rng);
+  for (let draw = 1; draw < 10 && sameTable(next, last); draw++) next = shuffle(last, rng);
+  return sameTable(next, last) ? next.slice().reverse() : next;
+}
+
+/** 9bd.B.2 (3.8.0): draws new seats (3 or more players only) and emits `seatsShuffled`. `round` is the round the event belongs to. */
+function drawSeating(s: Session, rng: Rng, out: Out, round: number): Session {
+  if (s.order.length < 3) return s;
+  const order = drawSeats(s.order, rng);
+  out.emit({ ...s, order, round }, { type: 'seatsShuffled', order });
+  return { ...s, order };
 }
 
 function startNextRound(prev: Session, rng: Rng, out: Out): Session {
@@ -193,6 +224,8 @@ function startNextRound(prev: Session, rng: Rng, out: Out): Session {
     ready: [],
     pauseRequests: [],
   };
+  // 9bd.B.2 (3.8.0): 'round' redraws the seats from round 2 on (the Ultimate Round included), before the dealer is picked.
+  if (prev.seating === 'round' && s.round > 1) s = drawSeating(s, rng, out, s.round);
   // 9ar.2 (L): from round 2 on, the winner of the last round picks who deals, at the table, before the shuffle.
   if (s.previous) return { ...s, phase: 'chooseDealer', deal: null, dealMode: 'manual', hiddenDecks: {} };
   return dealRound(s, dealerFor(roundSetup(s)), rng, out);

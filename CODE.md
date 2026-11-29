@@ -5822,6 +5822,17 @@ So, in place of "must still pass" for these two:
 3. Each round: "New seats" before the winner picks the dealer, every phone shows the same order, and play goes round the new way.
 4. Single player and one-phone games: the same.
 
+**9bd built notes (Haiku, 2026-11-29; plan as approved, 3.8.0):**
+- Code: `src/session/session.ts` (`createSession` draws after `gameStarted`; `startNextRound` draws from round 2 on in 'round' mode, before the dealer is picked; `drawSeats`, `sameTable`), `types.ts` (`SeatingMode`, `SessionSetup.seating`, `Session.seating` optional so older saves read as 'host', event `seatsShuffled`), `src/session/seating.ts` and `src/ui/seating.ts` (switches), `src/ai/memory.ts` (`remember` sets `m.order`), `src/ui/game.ts` (`popupsFor`, `seatsBody`, log line), `src/ui/popupevents.ts` (event waits for the phone's ack), `src/ui/store.ts` (`seats` popup kind, `seating` on both setups), `app.ts`, `solosetup.ts`, `netlobby.ts`, `src/net/lobby.ts` (field, parsed for joiners, default 'host').
+- Choices I made where the plan was silent (all small; say if you want them changed):
+  - 'round' draws round 1 too, at the start (9bd.B.2 says so; 12af says "drawn again at the start of every round"). So 'round' = one draw at start plus one per round from round 2.
+  - The first draw is compared with the host's lobby order (it must be a different table from that).
+  - After 10 draws that all match the last table (3 players: 1 in 1024), the seats are reversed instead. Reversing is always a different table from 3 players on.
+  - The "New seats" pop-up uses the existing pop-up queue (`layer('popup', popupLayer())`, the same `info`-style no-choice rules), so the host waits for each phone's answer like other pop-ups. No new layer key, so `flash_check.py` covers it under `popup`.
+  - Joining phones show the setting only when it is on (line in the settings summary).
+- Tests: `tests/session/seating.test.ts` (11), `tests/session/seating-switch.test.ts` (5), 200 bot games with 'round' (3, 5, 8 players), recording replay, `testbed/online_check.py --only j` (10 of 10; Amy, Ben and one computer: same order on both phones). `npm test` 836 of 836; `flash_check.py` PASS; `solo_check.py` 37 of 37; `lobby_check.py` 73 of 73 (its Joker toggle selector now names the joker rule, since two more toggles exist).
+- Quick rules (`PROJECT.md` 13) not changed yet: the plan does not ask for it; a one-line addition after the phone test.
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.

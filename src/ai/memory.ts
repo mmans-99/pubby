@@ -247,6 +247,10 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
         emptyRound(m);
         m.round = e.round;
         break;
+      case 'seatsShuffled':
+        // 9bd.B.5 (3.8.0): the new clockwise order (random seats). Turns and neighbours follow it.
+        m.order = e.order.slice();
+        break;
       case 'reshuffled':
         clearKnowledge(m);
         break;

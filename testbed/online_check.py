@@ -21,7 +21,7 @@ tests/server/room.test.ts) and frames over FRAME_MAX (unit test too).
 
   F  9aq.17: a room that appears while the passcode is typed keeps the typed digits and focus.
 
-Usage: npm run build && python3 testbed/online_check.py [--only a|b|c|d|e|f|g|h|i]   (g: Skip pop-ups, h: hand after a reshuffle; 9ar.1 A and H; i: AI recordings, 9av.C.3)
+Usage: npm run build && python3 testbed/online_check.py [--only a|b|c|d|e|f|g|h|i]   (g: Skip pop-ups, h: hand after a reshuffle; 9ar.1 A and H; i: AI recordings, 9av.C.3; j: random seats online, 9bd.D)
 """
 
 import sys
@@ -736,6 +736,41 @@ def phase_i(browser, base, errors):
         stop_relay(proc)
 
 
+def phase_j(browser, base, errors):
+    """9bd.D (3.8.0): random seats each round, online. Amy hosts, Ben joins, one computer player (3 seats).
+    The switch is on before Start; both phones see the same new seating, and the seating line shows read-only on Ben's phone."""
+    proc, server = start_relay()
+    try:
+        amy = new_page(browser, base, server, errors, 'Amy')
+        ben = new_page(browser, base, server, errors, 'Ben')
+        host_room(amy, 'Amy', 'Seats', '2468')
+        watch_list(ben, 'Ben')
+        wait_for(lambda: in_list(ben, 'Seats'), 8)
+        join_room(ben, 'Seats', '2468')
+        check('seats: Ben in the lobby', wait_for(lambda: step_of(ben) == 'lobby', 20))
+        add_computers(amy, 1)
+        check('seats: 3 seats', wait_for(lambda: seat_count(amy) == '3 / 8', 10))
+        amy.locator('label.toggle', has_text='Random seats each round').click()
+        check('seats: "each round" on shows the drawn-again line',
+              wait_for(lambda: amy.get_by_text('Seats are drawn again every round').count() == 1, 5))
+        check('seats: "each game" is off (one switch at a time)',
+              amy.locator('label.toggle', has_text='Random seats each game').locator('input').is_checked() is False)
+        check('seats: no arrows while seats are drawn', amy.get_by_role('button', name=re.compile(r'^Move .* up')).count() == 0)
+        check('seats: Ben sees the setting, read-only', wait_for(lambda: ben.get_by_text('Random seats each round').count() >= 1, 10))
+        amy.get_by_role('button', name=re.compile(r'^Start game')).click()
+        started = wait_for(lambda: all(p.locator('.screen.game').count() == 1 for p in (amy, ben)), 20)
+        check('seats: the game starts on both phones', started)
+        logged = "() => ((window.pubbyNet.session() || {}).log || []).filter(e => e.event.type === 'seatsShuffled').length"
+        check('seats: round 1 seats drawn on both phones', wait_for(lambda: amy.evaluate(logged) == 1 and ben.evaluate(logged) == 1, 10))
+        order = "() => ((window.pubbyNet.session() || {}).order || []).join(',')"
+        check('seats: both phones show the same order', amy.evaluate(order) == ben.evaluate(order), f"{amy.evaluate(order)} vs {ben.evaluate(order)}")
+        check('no page errors in phase J', not errors, '; '.join(errors[:3]))
+        for p in (amy, ben):
+            p.context.close()
+    finally:
+        stop_relay(proc)
+
+
 def main():
     dist = ROOT / 'dist'
     httpd = serve(dist)
@@ -744,7 +779,7 @@ def main():
         browser = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         errors = []
         only = sys.argv[sys.argv.index('--only') + 1].lower() if '--only' in sys.argv else None
-        phases = {'a': phase_a, 'b': phase_b, 'c': phase_c, 'd': lambda b, u, e: phase_d(b, u, []), 'e': phase_e, 'f': phase_f, 'g': phase_g, 'h': phase_h, 'i': phase_i}
+        phases = {'a': phase_a, 'b': phase_b, 'c': phase_c, 'd': lambda b, u, e: phase_d(b, u, []), 'e': phase_e, 'f': phase_f, 'g': phase_g, 'h': phase_h, 'i': phase_i, 'j': phase_j}
         for key, fn in phases.items():
             # g needs the deal to put both people out while computers still play (up to 10 games, can take
             # 20 minutes), so it runs only with --only g (CODE.md 9ar.5).

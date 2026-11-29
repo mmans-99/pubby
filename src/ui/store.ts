@@ -5,7 +5,7 @@
 
 import type { ProfileStats } from '../session/record.ts';
 import type { CsvSheet } from './history.ts';
-import type { PlayerId, VoteKind } from '../session/types.ts';
+import type { PlayerId, SeatingMode, VoteKind } from '../session/types.ts';
 import type { Ballot } from '../rules/voting.ts';
 import { loadGame, saveGame, type SavedGame } from './storage.ts';
 import type { IconName } from './icons.ts';
@@ -27,6 +27,8 @@ export interface SoloSetup {
   reactions: boolean;
   jokers: boolean;
   pauseLimit: number | null;
+  /** 9bd.A (3.8.0): random seats: 'host' (the order as set), 'game' or 'round'. */
+  seating: SeatingMode;
 }
 
 export interface SetupSeat {
@@ -40,6 +42,8 @@ export interface SetupState {
   hostIndex: number;
   jokers: boolean;
   pauseLimit: number | null;
+  /** 9bd.A (3.8.0): random seats: 'host' (the order as set), 'game' or 'round'. */
+  seating: SeatingMode;
 }
 
 /** Pop-ups shown one after another, never dropped (CODE.md section 5a). */
@@ -89,7 +93,9 @@ export type Popup =
       gameOver: boolean;
     }
   /** `ms`: how long it stays up (default POPUP_SHOW_MS, 5 s, in game.ts). */
-  | { kind: 'info'; icon: IconName; title: string; text: string; ms?: number };
+  | { kind: 'info'; icon: IconName; title: string; text: string; ms?: number }
+  /** 9bd.C (3.8.0): "New seats" after the seats are drawn (random seats). `order` is the clockwise order. */
+  | { kind: 'seats'; order: readonly PlayerId[] };
 
 /**
  * 9aq.3 (2.39): a small notice on the felt. It never blocks play and never needs a tap: it shows for

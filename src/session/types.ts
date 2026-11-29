@@ -27,6 +27,9 @@ export interface SessionPlayer {
   readonly tag?: string;
 }
 
+/** 9bd.B (3.8.0): when the seats are drawn. 'host': the host's order, as before. 'game': drawn once when the game starts. 'round': drawn again at the start of every round from round 2. */
+export type SeatingMode = 'host' | 'game' | 'round';
+
 export interface SessionSetup {
   /** Players in clockwise order. 2 to 8. */
   readonly players: readonly { id: PlayerId; profileName: string; sessionName?: string; computer?: boolean; tag?: string }[];
@@ -37,6 +40,8 @@ export interface SessionSetup {
   readonly pauseTimeLimitSec?: number | null;
   /** 2.20: wait for every player (after the hidden swap until all have pressed Done on their new hand, Part B; and on the results screen until all are ready, Part C). On for network games and games against the computer. Off for one-phone pass-and-play, where the phone is passed anyway. */
   readonly waitForAll?: boolean;
+  /** 9bd.B (3.8.0): random seats. Absent means 'host'. Only for 3 or more players. */
+  readonly seating?: SeatingMode;
 }
 
 export type SessionPhase =
@@ -147,6 +152,8 @@ export interface Session {
   readonly jokerRuleEnabled: boolean;
   /** Total jokers in the deck, shown to everyone at game start. */
   readonly jokerTotal: number;
+  /** 9bd.B (3.8.0): random seats mode. Absent in saves from before 3.8.0 means 'host'. */
+  readonly seating?: SeatingMode;
 
   readonly phase: SessionPhase;
   readonly round: number;
@@ -266,6 +273,8 @@ export type SessionEvent =
       readonly jokerTotal: number;
     }
   | { readonly type: 'roundStarted'; readonly round: number; readonly dealer: PlayerId; readonly ultimate: boolean }
+  /** 9bd.B.2 (3.8.0): the seats were drawn; `order` is the new clockwise order. */
+  | { readonly type: 'seatsShuffled'; readonly order: readonly PlayerId[] }
   | { readonly type: 'dealModeChanged'; readonly mode: DealMode }
   | { readonly type: 'dealComplete'; readonly handSizes: Readonly<Record<PlayerId, number>> }
   | { readonly type: 'voteCalled'; readonly kind: VoteKind; readonly by: PlayerId | null; readonly value: number | null }

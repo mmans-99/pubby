@@ -29,6 +29,7 @@ type Hands = Record<string, Hand>;
 const ROUND_START = new Set(['dealt', 'swapped', 'reshuffled']);
 /** Log events that move cards in a way the log does not name, so the stretch is not replayed. */
 const NOT_REPLAYABLE = new Set(['dealComplete', 'reshuffled', 'swapped', 'playerRemoved', 'roundStarted']);
+// 9bd.B.6 (3.8.0): 'seatsShuffled' moves no cards, so it is not in NOT_REPLAYABLE; replay ignores it.
 
 const isJoker = (id: string): boolean => id.startsWith('joker');
 

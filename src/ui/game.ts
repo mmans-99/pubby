@@ -404,6 +404,9 @@ function logWhatHappened(s: Session, fresh: readonly Popup[], made: readonly Not
       case 'info':
         lines.push({ text: p.text ? `${p.title} · ${p.text}` : p.title, strong: false });
         break;
+      case 'seats':
+        lines.push({ text: `New seats · ${p.order.map((id) => nameOf(s, id)).join(', ')}`, strong: false });
+        break;
       default:
         break;
     }
@@ -621,6 +624,10 @@ function popupsFor(s: Session, events: readonly SessionEvent[], seat: PlayerId |
         // 2.21: a slap that ends the round has no next trick, so no pick-up line (the round is over, the game may be too).
         out.push({ kind: 'slap', slapper: e.slapper, slapped: e.slapped, cards: e.cardsPickedUp,
           over: s.phase === 'gameOver' ? 'game' : events.some((x) => x.type === 'roundEnded') ? 'round' : undefined });
+        break;
+      case 'seatsShuffled':
+        // 9bd.C.1 (3.8.0): "New seats" on every phone, the clockwise order from you.
+        out.push({ kind: 'seats', order: e.order });
         break;
       case 'jokerPlayed': {
         // Every card in the trick was a joker: missed round.
@@ -1906,6 +1913,10 @@ export function popupLayer(): HTMLElement | null {
     const r = roundEndBody(s, p, ownSeat(g));
     cls += r.cls;
     body = r.body;
+  } else if (p.kind === 'seats') {
+    // 9bd.C.1 (3.8.0): the new clockwise order, from you (or from the first seat on one phone), as seat discs.
+    cls += ' seats-pop';
+    body = seatsBody(s, p, ownSeat(g));
   } else if (p.kind === 'lastTwo') {
     body = lastTwoBody(s, p, ownSeat(g));
   } else if (p.kind === 'voteAlert') {
@@ -1937,6 +1948,19 @@ export function popupLayer(): HTMLElement | null {
     fastForwardOn()
       ? h('button', { class: 'secondary big ff-stop', onclick: (e: Event) => { e.stopPropagation(); stopFastForward(); } }, 'Stop fast forward')
       : null);
+}
+
+/** 9bd.C.1 (3.8.0): "New seats": the seat discs (initials) and names, clockwise from `me` (or from the first seat). */
+function seatsBody(s: Session, p: Extract<Popup, { kind: 'seats' }>, me: PlayerId | null): Child[] {
+  const start = me && p.order.includes(me) ? p.order.indexOf(me) : 0;
+  const order = [...p.order.slice(start), ...p.order.slice(0, start)];
+  const initials = seatInitials(s.players.map((x) => ({ id: x.id, name: x.sessionName ?? x.profileName })));
+  return [
+    h('div', { class: 'popup-icon' }, icon('shuffle')),
+    h('div', { class: 'popup-title' }, 'New seats'),
+    h('div', { class: 'seat-order' }, order.map((id) => h('span', { class: 'done-dot done', title: nameOf(s, id) }, initials[id] ?? '?'))),
+    h('div', { class: 'popup-text' }, order.map((id) => (id === me ? 'You' : nameOf(s, id))).join(', ')),
+  ];
 }
 
 /** 9an.1 (2.38): the asker's disc, "Amy is asking Ben for their cards" and Waiting; then the answer. */

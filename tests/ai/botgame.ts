@@ -10,7 +10,7 @@
 
 import { seededRng, shuffle, type Rng } from '../../src/rules/rng.ts';
 import { applyAction, createSession, keepOn } from '../../src/session/session.ts';
-import type { PlayerId, Session, SessionAction } from '../../src/session/types.ts';
+import type { PlayerId, SeatingMode, Session, SessionAction } from '../../src/session/types.ts';
 import { decide, type Decision } from '../../src/ai/decide.ts';
 import { isStandard, type StandardCard } from '../../src/rules/cards.ts';
 import { remember, newMemory, type Memory } from '../../src/ai/memory.ts';
@@ -66,6 +66,8 @@ export interface BotGameOptions {
   readonly noGrudges?: boolean;
   /** 9az (3.7.0): the computer-player style for every computer seat (default Classic). */
   readonly style?: 'classic' | 'people';
+  /** 9bd.B (3.8.0): random seats ('game' or 'round'); default 'host'. */
+  readonly seating?: SeatingMode;
   /** Called when the session refuses a move (should never happen). */
   readonly onRefused?: (info: { action: SessionAction | null; error: string; session: Session }) => void;
   /** 9av.B: called after every action is applied (one batch of log entries, as a phone sees it). */
@@ -233,6 +235,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       })),
       hostId: 'p1',
       jokerRuleEnabled: opts.jokers ?? true,
+      ...(opts.seating ? { seating: opts.seating } : {}),
       waitForAll: true, // 2.20: as in games against the computer (everyone sees their cards, Next round waits)
     },
     rng,

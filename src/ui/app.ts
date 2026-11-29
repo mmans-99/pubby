@@ -37,6 +37,8 @@ import { getState, initState, say, update, type SetupSeat, type SetupState, type
 import { soloScreen, soloSetupFresh } from './solosetup.ts';
 import { setupSound, soundButton, soundOverlay, syncSound } from './sound.ts';
 import { icon } from './icons.ts';
+import { seatingNoteLine, seatingSwitches } from './seating.ts';
+import { effectiveSeating } from '../session/seating.ts';
 
 const NAME_MAX = 16;
 /**
@@ -139,7 +141,7 @@ function roomFromHash(hash: string): string | null {
 }
 
 function freshSetup(): SetupState {
-  return { seats: [], hostIndex: 0, jokers: true, pauseLimit: null };
+  return { seats: [], hostIndex: 0, jokers: true, pauseLimit: null, seating: 'host' };
 }
 
 // ---------------------------------------------------------------------------
@@ -596,7 +598,9 @@ function setupScreen(): HTMLElement {
       s.seats.length === 0
         ? h('p', { class: 'empty' }, 'Nobody yet. Add players below.')
         : h('ol', { class: 'seats' }, s.seats.map((seat, i) => seatRow(seat, i))),
-      s.seats.length > 1 ? h('p', { class: 'muted small' }, 'Seats go clockwise from the top. Use the arrows to match where people sit.') : null,
+      // 9bd.A.3 (3.8.0): with random seats on, the arrows are hidden and one line says when seats are drawn.
+      s.seats.length > 1 && effectiveSeating(s.seating, s.seats.length) === 'host' ? h('p', { class: 'muted small' }, 'Seats go clockwise from the top. Use the arrows to match where people sit.') : null,
+      seatingNoteLine(s.seating, s.seats.length),
     ),
 
     h('section', { class: 'panel' },
@@ -631,6 +635,8 @@ function setupScreen(): HTMLElement {
         }, PAUSE_LIMITS.map((p) =>
           h('option', { value: p.sec === null ? '' : String(p.sec), selected: p.sec === s.pauseLimit }, p.label))),
       ),
+      // 9bd.A (3.8.0): random seats, for 3 or more players.
+      seatingSwitches(s.seating, s.seats.length, (mode) => setSetup({ seating: mode })),
     ),
 
     // 3.2.4 (9av.C.1): the same chip as the network lobby, when this game will be recorded (two or more people).
@@ -644,6 +650,7 @@ function setupScreen(): HTMLElement {
 function seatRow(seat: SetupSeat, i: number): HTMLElement {
   const s = getState().setup;
   const isHost = s.hostIndex === i;
+  const drawn = effectiveSeating(s.seating, s.seats.length) !== 'host'; // 9bd.A.3: no arrows while seats are drawn
   const nameInput = h('input', {
     type: 'text', maxlength: NAME_MAX, value: seat.sessionName,
     placeholder: 'Game name (optional)', 'aria-label': `Name for this game for ${seat.profileName}`, autocomplete: 'off',
@@ -665,8 +672,8 @@ function seatRow(seat: SetupSeat, i: number): HTMLElement {
     ),
     h('div', { class: 'seat-bottom' },
       nameInput,
-      h('button', { class: 'icon', 'aria-label': 'Move up', disabled: i === 0, onclick: () => moveSeat(i, -1) }, '▲'),
-      h('button', { class: 'icon', 'aria-label': 'Move down', disabled: i === s.seats.length - 1, onclick: () => moveSeat(i, 1) }, '▼'),
+      drawn ? null : h('button', { class: 'icon', 'aria-label': 'Move up', disabled: i === 0, onclick: () => moveSeat(i, -1) }, '▲'),
+      drawn ? null : h('button', { class: 'icon', 'aria-label': 'Move down', disabled: i === s.seats.length - 1, onclick: () => moveSeat(i, 1) }, '▼'),
       h('button', { class: 'icon', 'aria-label': `Remove ${seat.profileName}`, onclick: () => removeSeat(i) }, '✕'),
     ),
   );
@@ -688,6 +695,7 @@ function startGame(): void {
       hostId: players[s.hostIndex]!.id,
       jokerRuleEnabled: s.jokers,
       pauseTimeLimitSec: s.pauseLimit,
+      seating: effectiveSeating(s.seating, players.length), // 9bd.B.2
     }, rng);
     startShuffle();
     update({ game: { session, stage: 'table', holder: session.hostId, trickLog: [], lastTrick: null }, screen: 'game', menuOpen: false, armed: null, popups: [] });

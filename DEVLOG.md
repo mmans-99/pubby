@@ -2,6 +2,19 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-29 (Haiku 09:39–) — 9bd: random seats per game or every round, 3.8.0 PUSHED to main (user "push" 10:47)
+- Start: repo attached (push access) and shallow-cloned to /home/claude/pubby at 76fc3e9 (3.7.2 on main). `node_modules` linked to /opt/npm-tools. The 9bc phone checklist (9bc.G) is still NOT tested on a phone; 9bd is built on top of 9bc, and nothing here relies on that checklist.
+- Plan check: `CODE.md` 9bd, `PROJECT.md` 12af and the code matched (SessionSetup, createSession, startNextRound, gameStarted). No switch to Opus was needed.
+- Session (`src/session/session.ts`, `types.ts`): `seating` on the setup and the session (optional on the session, so older saves read as 'host'); event `seatsShuffled`; `drawSeats` redraws up to 10 times to get a different table (a rotation is the same table); fallback after 10 matches is the reverse. 'game' draws once at the start; 'round' draws at the start (round 1) and at the start of every round from round 2, before the dealer is picked. 2 players never draw.
+- Setup screens: two switches (`src/ui/seating.ts`, `src/session/seating.ts`) on the one-phone setup (`app.ts`), single player (`solosetup.ts`) and both network lobbies (`netlobby.ts`, `src/net/lobby.ts`, read-only on joining phones). ▲▼ hidden while a switch is on, with one line saying when seats are drawn. Shown for 3 or more players only.
+- Pop-up: "New seats" (`popupsFor`, `seatsBody`, `kind: 'seats'`) in the existing popup queue (layer 'popup'); `seatsShuffled` added to `POPUP_EVENTS` so the host waits for each phone's answer. Bots: `remember` sets `m.order` (`src/ai/memory.ts`). Recording replay ignores it (it moves no cards).
+- Decisions (also in `CODE.md` 9bd built notes): 'round' draws round 1 too (the plan says so); the first draw must differ from the lobby order; the reverse fallback after 10 matches.
+- Tests: `tests/session/seating.test.ts` (11: modes, circle rule, 2 players, old saves, 200 bot games with 'round', 3/5/8 players, recording replay), `tests/session/seating-switch.test.ts` (5). `npm run check` clean; `npm test` 836 of 836.
+- Browser checks: `testbed/online_check.py --only j` (new phase, 10 of 10: Amy, Ben and one computer; same order on both phones); `flash_check.py` PASS; `solo_check.py` 37 of 37; `lobby_check.py` 73 of 73 (its Joker selector now names "Joker rule", since two more toggles exist at 3 players).
+- Version 3.8.0 in `package.json`. MD files updated (TODO, PROJECT 12af status, CODE 9bd built notes). CLAUDE.md: no rule changes. PROJECT 13 Quick rules: not changed yet (one line after the phone test).
+- Test build: single-player 3.8.0 build from `dist/index.html`: https://claude.ai/artifact/76wa1bDcTFQM7axZwuqgYz (the 3.7.2 link is kept). Its stats download link may not work in the artifact viewer; check on GitHub Pages after the push.
+- Not done: the phone test of 9bd.F; the 9bc.G phone checklist (still open).
+
 ## 2026-11-29 (Haiku 09:20–) — 9bc.J: forfeit only when lost whatever either player plays; 3.7.2 build (not committed; not pushed)
 - Opus step 2 amendment (`CODE.md` 9bc.J, 2026-11-29 09:18) built. `src/ai/lasttwo.ts`: the other player's turn uses `every` (not `some`), so a forfeit needs every line to lose. Comments updated.
 - Tests (`tests/ai/recorded_elim.test.ts`): log 256 and log 1432 now expect **not proven lost and no forfeit** (they were proven lost against best play, 9bc.H.1). New 9bc.J test: `diamonds-13 hearts-14` against `diamonds-8 diamonds-3` is not proven lost (the old `some` rule says lost; found by comparing the two rules on sampled last twos). Hearts A and K against spades 2 still proven lost. `tests/ai/finaltwo.test.ts`: the 9bc.C proven-lost test now uses `provenEnd` (from the patch).

@@ -12,6 +12,8 @@ import { readGameUpdate, type GameRefused, type GameUpdate } from './netgame.ts'
 import { joinNames } from '../session/names.ts';
 import type { Level, Speed } from '../ai/persona.ts';
 import { normalizeStyle, type AiStyle } from '../ai/people.ts';
+import { readSeating, seatingLine } from '../session/seating.ts';
+import type { SeatingMode } from '../session/types.ts';
 
 /** Bumped when the messages change, so mixed phones refuse each other. 2: game messages (slice 2). 3: reactions, host adding (2.4). 4: online rooms (2.18). 5: ready at the table (2.19). 6: cards seen after the swap (2.20). 7: away seats and the away/back messages (2.25). 8: computer players in the lobby (2.26). 9: typed messages (2.34). 10: busy, a pop-up open (2.36). 11: un-ready on the results screen (2.37). 12: peeks, keep cards, update seq, remove player, rejoin (2.38). */
 export const LOBBY_PROTOCOL = 15; // 15: the lobby says when games are recorded for AI tuning (3.2.3, 9au). 14: the dealer pick (chooseDealer, dealerChosen) (3.1.0). 13: voice chat, mic state, voice signals (3.0.0). 12: peeks, keep cards, update seq, remove player, rejoin (2.38).
@@ -51,6 +53,8 @@ export interface Lobby {
   seats: LobbySeat[];
   jokers: boolean;
   pauseLimit: number | null;
+  /** 9bd.A (3.8.0): random seats. Absent means 'host'. Sent to joining phones, read-only there. */
+  seating?: SeatingMode;
   /** The host pressed Start: no more joining (no late joining). */
   started: boolean;
   /** The host is adding a player right now (2.4: shown on the other phones). */
@@ -183,7 +187,7 @@ export function readToJoiner(raw: unknown): ToJoiner | null {
       return {
         t: 'lobby', you: raw['you'],
         lobby: {
-          seats, jokers: l['jokers'] !== false, pauseLimit: typeof pl === 'number' ? pl : null, started: l['started'] === true, adding: l['adding'] === true,
+          seats, jokers: l['jokers'] !== false, pauseLimit: typeof pl === 'number' ? pl : null, seating: readSeating(l['seating']), started: l['started'] === true, adding: l['adding'] === true,
           botSpeed: l['botSpeed'] === 'relaxed' || l['botSpeed'] === 'fast' ? l['botSpeed'] : 'normal',
           botReactions: l['botReactions'] !== false,
           aiStyle: normalizeStyle(l['aiStyle']),
@@ -234,6 +238,7 @@ export function newLobby(hostProfile: string): Lobby {
     seats: [{ id: 'host', profileName: cleanName(hostProfile), sessionName: '', isHost: true, connected: true, ready: true }],
     jokers: true,
     pauseLimit: null,
+    seating: 'host',
     started: false,
     botSpeed: 'normal',
     botReactions: true,
@@ -377,6 +382,11 @@ export function lobbyProblems(lobby: Lobby): string[] {
   const dup = lobby.seats[dupAt];
   if (dup) out.push(`Two players are called ${seatName(dup)}. One of them changes their name for this game on their phone.`);
   return out;
+}
+
+/** 9bd.A (3.8.0): the random-seats line for the settings summary (read-only on joining phones). */
+export function seatingSummaryLine(lobby: Lobby): string {
+  return seatingLine(lobby.seating);
 }
 
 /** "3 jokers" line for the settings summary. */

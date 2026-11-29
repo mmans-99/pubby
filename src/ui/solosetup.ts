@@ -15,6 +15,8 @@ import { aiStyle } from '../ai/style.ts';
 import { MAX_PLAYERS, MIN_PLAYERS } from '../rules/cards.ts';
 import { defaultRng } from '../rules/rng.ts';
 import { createSession } from '../session/session.ts';
+import { effectiveSeating } from '../session/seating.ts';
+import { seatingSwitches } from './seating.ts';
 import type { PlayerId } from '../session/types.ts';
 import { h } from './dom.ts';
 import { startShuffle } from './game.ts';
@@ -47,7 +49,7 @@ function newSeats(n: number, taken: readonly string[]): SetupBot[] {
 }
 
 export function soloSetupFresh(): SoloSetup {
-  return { me: null, seats: newSeats(DEFAULT_BOTS, []), speed: 'normal', reactions: true, jokers: true, pauseLimit: null };
+  return { me: null, seats: newSeats(DEFAULT_BOTS, []), speed: 'normal', reactions: true, jokers: true, pauseLimit: null, seating: 'host' };
 }
 
 function setSolo(change: Partial<SoloSetup>): void {
@@ -208,6 +210,8 @@ export function soloScreen(): HTMLElement {
       h('h2', null, 'Table'),
       toggle('Reactions from the computer players', solo.reactions, (on) => setSolo({ reactions: on })),
       toggle('Joker rule', solo.jokers, (on) => setSolo({ jokers: on })),
+      // 9bd.A (3.8.0): random seats, for 3 or more players (the person plus 2 or more computer players).
+      seatingSwitches(solo.seating, 1 + solo.seats.length, (mode) => setSolo({ seating: mode })),
       h('label', { class: 'field' },
         h('span', null, 'Pause time limit'),
         h('select', {
@@ -262,6 +266,7 @@ export function startSoloGame(): void {
       hostId: 'p1',
       jokerRuleEnabled: solo.jokers,
       pauseTimeLimitSec: solo.pauseLimit,
+      seating: effectiveSeating(solo.seating, players.length), // 9bd.B.2
       waitForAll: true, // 2.20: the person and the computer players all see their cards first
     }, rng);
     const seats: Record<PlayerId, BotInfo> = {};
