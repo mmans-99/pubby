@@ -23,11 +23,13 @@ export interface SessionPlayer {
   readonly sessionName: string;
   /** True for a computer player (CODE.md 9m). Nothing in the rules reads it. */
   readonly computer?: boolean;
+  /** 9bc.D.5 (3.7.2): anonymous 8-character tag for recordings (never the name or profile id). */
+  readonly tag?: string;
 }
 
 export interface SessionSetup {
   /** Players in clockwise order. 2 to 8. */
-  readonly players: readonly { id: PlayerId; profileName: string; sessionName?: string; computer?: boolean }[];
+  readonly players: readonly { id: PlayerId; profileName: string; sessionName?: string; computer?: boolean; tag?: string }[];
   readonly hostId: PlayerId;
   /** Host setup option. On by default. */
   readonly jokerRuleEnabled?: boolean;

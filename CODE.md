@@ -5758,6 +5758,20 @@ For Classic computers these three are the only 9bc changes to play (the attack-l
 1. If this chat is new: set up as in 9bc.I step 1 (clone, `git apply` the Project patch `claude/pubby-9bc-wip.patch`, make `testbed/ai_base371`, symlink `node_modules` to `/opt/npm-tools/node_modules`, never `git add -A`). If this is the chat where 9bc.I ran, the tree at `/home/claude/mmans-99/pubby` already has all of that.
 2. **Forfeit fix (9bc.I step 3, as written there).** In `src/ai/lasttwo.ts`, on the other player's turn use `cards.every(...)` instead of `cards.some(...)`, so a forfeit happens only when no line at all wins. Update the header comment and the comment above `lost` ("lost whatever either player plays", not "best play by both"). Add a test in `tests/ai/recorded_elim.test.ts`: a last two where the other player has a line that wins and a line that loses is **not** proven lost. Build that position yourself and check by hand, or with the old `some` version, that both lines exist (old `some` gives true, new `every` gives false). The log 256 and 1432 tests, and the hearts A K against spades 2 test, must still pass. If log 256 or 1432 stops being proven lost, **stop and switch to Opus** with what you saw.
 3. `npm run check`, then the full `npm test`. Fix anything red (two failed fix attempts: switch to Opus).
+
+**Status (Haiku 2026-11-29): steps 1–4 built and checked (820 tests pass; arena Hard +0.055, see DEVLOG). Step 5 (version 3.7.2, test build, 9bc.G checklist) in progress.**
+
+**Step 2 amended (Opus 2026-11-29 09:18, after Haiku's stop; for Haiku, build on).** With `every`, logs 256 and 1432 are **not** proven lost, and that is right: it is what "lost whatever either player plays" means.
+- Log 256: P2 holds only the clubs 5 against P3's 11 cards (no clubs). P2 loses against best play, but there are lines where P3 plays badly and P2 wins.
+- Log 1432: some lines reach a last-two pick-up-or-forfeit choice (`pendingFinalTwo`), which the search counts as not lost.
+- Log 256 is the forfeit the user first reported as too early (2026-11-28), so no forfeit there fits the user's report.
+
+So, in place of "must still pass" for these two:
+1. Build the `every` change and the comments as in step 2.
+2. Add the step 2 test with this position (found by comparing `some` and `every` on sampled last twos: old `some` gives true, new `every` gives false): `twoPlayerEnd(cards('diamonds-13', 'hearts-14'), cards('diamonds-8', 'diamonds-3'))` → `provenLost` is `false`. Name: `'9bc.J a last two where the other player has a winning line and a losing line is not proven lost'`.
+3. Change the log 256 / 1432 test in `tests/ai/recorded_elim.test.ts` to: `provenLost` is `false`, and `chooseLastTwoForfeit(..., () => 0)` is `null` (no forfeit). New name: `9bc.J recording log ${logIndex} (round ${round}): not proven lost under "whatever either player plays", no forfeit`. Update the comment above it to say the 9bc.H.1 result (proven lost against best play) still holds, but 9bc.J forfeits only when every line loses.
+4. The hearts A K against spades 2 tests (`recorded_elim` and `finaltwo`) must still pass. If they do not, stop and switch to Opus.
+
 4. For DEVLOG only, no bar: run `npx tsx testbed/recorded_leads.ts` (forfeit lines), and one Hard arena run, `--games 600 --players 5 --levels hard,base-hard --rotate` (about 20 to 30 minutes; run it in the background and poll). Write down Hard's forfeits per last two (expected below 0.49) and the average places.
 5. 9bc.F: version 3.7.2 in `package.json`, the five MD files (DEVLOG gets the 9bc.I table above, the 9bc.E numbers, and the step 4 numbers), the test build, and the 9bc.G phone checklist for the user. Commit and push only after the user has tested and says "push". Then 9bd (3.8.0).
 

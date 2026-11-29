@@ -119,6 +119,7 @@ export function createSession(setup: SessionSetup, rng: Rng): ActionResult {
       profileName: p.profileName.trim(),
       sessionName: p.sessionName?.trim() || p.profileName.trim(),
       ...(p.computer ? { computer: true } : {}),
+      ...(p.tag ? { tag: p.tag } : {}),
     })),
     order: ids,
     jokerRuleEnabled,

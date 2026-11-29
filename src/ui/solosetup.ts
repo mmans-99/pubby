@@ -8,6 +8,7 @@
  * tapping a seat's level changes only that seat. Hard comes in slice D.
  */
 
+import { profileTag } from './tags.ts';
 import { botNamesProblem, pickNames } from '../ai/names.ts';
 import { mixedLevel, randomPersona, type SetupLevel, type Speed } from '../ai/persona.ts';
 import { aiStyle } from '../ai/style.ts';
@@ -252,7 +253,7 @@ export function startSoloGame(): void {
   const bots = solo.seats.slice(0, count);
   const ids: PlayerId[] = ['p1', ...bots.map((_, i) => `p${i + 2}`)];
   const players = [
-    { id: 'p1', profileName: me },
+    { id: 'p1', profileName: me, tag: profileTag(me) },
     ...bots.map((b, i) => ({ id: `p${i + 2}`, profileName: `computer:${b.name}`, sessionName: b.name, computer: true })),
   ];
   try {

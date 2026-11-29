@@ -716,6 +716,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [ ] J.2 forfeit only when lost whatever either player plays (`src/ai/lasttwo.ts`, `every` on the other player's turn) plus test; logs 256 and 1432 still proven lost
 - [ ] J.3–4 `npm run check`, full `npm test`; `recorded_leads.ts` and one 600-game Hard run for DEVLOG (no bar)
 - [ ] F version 3.7.2, MD files, test build; push on "push"
+- [x] J forfeit only when lost whatever either player plays (`CODE.md` 9bc.J, Haiku 2026-11-29; built, not committed); logs 256 and 1432 now no forfeit
 - [ ] G phone checklist 9bc.G
 
 ## Plan 9bd (3.8.0): random seats per game or every round (`CODE.md` 9bd, `PROJECT.md` 12af; plan approved and pushed 2026-11-28 00:57)

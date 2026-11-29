@@ -23,12 +23,12 @@ import { thinkMs } from '../../src/ai/persona.ts';
 
 /** A seat's level in the arena: a real level, or 'random' (random legal moves, the baseline). */
 /** 9as.3 (3.2.2): 'old-normal' and 'old-hard' are the frozen AI (testbed/ai_old) for the arena's before/after bars. */
-export type SeatLevel = Level | 'random' | 'old-normal' | 'old-hard' | 'prev-normal' | 'prev-hard';
+export type SeatLevel = Level | 'random' | 'old-normal' | 'old-hard' | 'prev-normal' | 'prev-hard' | 'base-normal' | 'base-hard';
 
 /** The level a seat plays as (persona, memory): the old seats are Normal and Hard. */
 export function baseLevel(l: SeatLevel): Level | 'random' {
-  if (l === 'old-normal' || l === 'prev-normal') return 'normal';
-  if (l === 'old-hard' || l === 'prev-hard') return 'hard';
+  if (l === 'old-normal' || l === 'prev-normal' || l === 'base-normal') return 'normal';
+  if (l === 'old-hard' || l === 'prev-hard' || l === 'base-hard') return 'hard';
   return l;
 }
 
@@ -58,6 +58,8 @@ export interface BotGameOptions {
   readonly oldDecide?: typeof decide;
   /** 3.6.0 (CODE.md 9ay.I): the 3.5.0 AI's decide (testbed/ai_prev), for 'prev-normal' and 'prev-hard' seats. */
   readonly prevDecide?: typeof decide;
+  /** 9bc.C.6 (3.7.2): the 3.7.1 AI's decide (testbed/ai_base371), for 'base-normal' and 'base-hard' seats. */
+  readonly baseDecide?: typeof decide;
   /** Called for every decision that is about to be sent (before it is applied). */
   readonly onDecision?: (info: { seen: AiSeen; memory: Memory; persona: Persona; decision: Decision; session: Session }) => void;
   /** 3.5.0: the grudges are off (every computer player's grudges are empty). For the 0.02 grudge bar (9at.4 step 4). */
@@ -304,7 +306,10 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
           const old = level === 'old-normal' || level === 'old-hard';
           // 3.6.0 (9ay.I): the 3.5.0 seats play with trust and grudges, as the 3.5.0 computer players do.
           const prev = level === 'prev-normal' || level === 'prev-hard';
-          if (prev) {
+          const base = level === 'base-normal' || level === 'base-hard';
+          if (base) {
+            decision = (opts.baseDecide ?? decide)(seen, memory, persona, rng, isPerson ? {} : trustOf(id), isPerson ? {} : grudgesOf(id));
+          } else if (prev) {
             decision = (opts.prevDecide ?? decide)(seen, memory, persona, rng, isPerson ? {} : trustOf(id), isPerson ? {} : grudgesOf(id));
           } else {
             const decideFn = old ? (opts.oldDecide ?? decide) : decide;

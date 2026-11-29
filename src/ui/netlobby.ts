@@ -49,6 +49,7 @@ import { MAX_PLAYERS } from '../rules/cards.ts';
 import { createSession } from '../session/session.ts';
 import { defaultRng } from '../rules/rng.ts';
 import { hostLine } from './netscreens.ts';
+import { profileTag } from './tags.ts';
 import { hostGotAct, hostGotReact, hostGotSay, hostResume, hostStart, hostSync, inNetGame, joinEnded, joinGotGame, joinGotReact, joinGotSay, joinNope, netChanged, setOnRemovedLink, setTransport, hostGotBusy, joinDelayMs, takeDrop } from './netplay.ts';
 
 type Role = 'host' | 'join';
@@ -1001,7 +1002,9 @@ function startGame(): void {
   if (lobbyProblems(l).length || hostAway) return;
   // Phase 4d: nobody starts while a player is still missing from the table.
   if (waitingText(l) !== null) return;
-  const { players, hostId, linkIds } = sessionPlayers(l);
+  const { players: seated, hostId, linkIds } = sessionPlayers(l);
+  // 9bc.D.5: this phone's own person seat gets its tag here; joining phones send theirs in the hello.
+  const players = seated.map((p) => (p.id === hostId && !p.computer ? { ...p, tag: profileTag(p.profileName) } : p));
   let session;
   try {
     session = createSession({ players, hostId, jokerRuleEnabled: l.jokers, pauseTimeLimitSec: l.pauseLimit, waitForAll: true }, defaultRng()).session;
@@ -1467,7 +1470,7 @@ function hostGot(id: string, raw: unknown): void {
       const [fresh] = pickNames(1, [...lobby.seats.map(seatName), personName], defaultRng());
       if (fresh) lobby = renameSeat(lobby, clash.id, fresh);
     }
-    lobby = addSeat(lobby, id, m.profileName, m.sessionName);
+    lobby = addSeat(lobby, id, m.profileName, m.sessionName, m.tag);
     const seat = lobby.seats.find((s) => s.id === id)!;
     flash(`${seatName(seat)} joined`);
     broadcast();
@@ -1628,7 +1631,7 @@ function wireJoin(p: Link): void {
     // (2 runs in 8). The host ignores repeats once the phone has a seat.
     const hello = (): void => {
       if (peer !== p || step !== 'join-wait') { clearInterval(helloTimer); return; }
-      p.send({ t: 'hello', protocol: LOBBY_PROTOCOL, version: VERSION, profileName: myProfile, sessionName: '' });
+      p.send({ t: 'hello', protocol: LOBBY_PROTOCOL, version: VERSION, profileName: myProfile, sessionName: '', tag: profileTag(myProfile) });
     };
     clearInterval(helloTimer);
     helloTimer = window.setInterval(hello, HELLO_RESEND_MS);

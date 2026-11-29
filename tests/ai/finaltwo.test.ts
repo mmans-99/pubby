@@ -76,6 +76,7 @@ test('9ay.D/E: roundWins compares me with the other player still in, not the fir
 });
 
 import { chooseLastTwoForfeit, lockedLastTwo } from '../../src/ai/moves.ts';
+import { standard } from './position.ts';
 
 function lastTwo(level: 'easy' | 'normal' | 'hard', mine: string[], oppVoid: string[]) {
   const p = position({
@@ -102,13 +103,38 @@ test('9ay.E: no lock with a suit they may still hold, or with a joker to escape'
   assert.equal(lockedLastTwo(b.seen, b.memory), false);
 });
 
-test('9ay.E: Normal and Hard forfeit a locked last two with chance 0.7; Easy never', () => {
-  const n = lastTwo('normal', ['hearts-4'], ['hearts']);
+/** 9bc.C (3.7.2): a last two that is proven lost: every other standard card has been seen played away. */
+function provenEnd(level: 'easy' | 'normal' | 'hard', mine: string[], opp: string[]) {
+  const all: string[] = [];
+  for (const suit of ['clubs', 'diamonds', 'hearts', 'spades'] as const) for (let r = 2; r <= 14; r++) all.push(`${suit}-${r}`);
+  const used = new Set([...mine, ...opp]);
+  const away = all.filter((id) => !used.has(id));
+  const events = [
+    { type: 'roundStarted', round: 1, dealer: 'p1', ultimate: false },
+    ...away.flatMap((id) => [
+      { type: 'cardPlayed', player: 'p2', card: standard(id) },
+      { type: 'trickResolved' },
+    ]),
+  ] as never[];
+  return position({
+    order: ['p1', 'p2'],
+    me: 'p1',
+    hands: { p1: cards(...mine), p2: cards(...opp) },
+    leader: 'p1',
+    turn: 'p1',
+    waste: away.map((id) => standard(id)),
+    events,
+    level,
+  });
+}
+
+test('9bc.C: Normal and Hard forfeit a proven-lost last two with chance 0.7; Easy never', () => {
+  const n = provenEnd('normal', ['hearts-14', 'hearts-13'], ['spades-2']);
   assert.equal(chooseLastTwoForfeit(n.seen, n.memory, n.persona, () => 0.1)?.type, 'forfeit');
   assert.equal(chooseLastTwoForfeit(n.seen, n.memory, n.persona, () => 0.9), null);
-  const h = lastTwo('hard', ['hearts-4'], ['hearts']);
+  const h = provenEnd('hard', ['hearts-14', 'hearts-13'], ['spades-2']);
   assert.equal(chooseLastTwoForfeit(h.seen, h.memory, h.persona, () => 0.1)?.type, 'forfeit');
-  const e = lastTwo('easy', ['hearts-4'], ['hearts']);
+  const e = provenEnd('easy', ['hearts-14', 'hearts-13'], ['spades-2']);
   assert.equal(chooseLastTwoForfeit(e.seen, e.memory, e.persona, () => 0), null);
 });
 

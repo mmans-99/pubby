@@ -30,6 +30,7 @@ import type { PlayerId } from '../src/session/types.ts';
 import { isStandard } from '../src/rules/cards.ts';
 import { decide as oldDecide } from './ai_old/decide.ts';
 import { decide as prevDecide } from './ai_prev/decide.ts';
+import { decide as baseDecide } from './ai_base371/decide.ts';
 
 interface Args {
   games: number;
@@ -448,6 +449,8 @@ function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
         oldDecide: oldDecide,
         // 3.6.0 (9ay.I): the 3.5.0 AI for prev-normal / prev-hard seats (testbed/ai_prev).
         prevDecide: prevDecide,
+        // 9bc.C.6 (3.7.2): the 3.7.1 AI for base-normal / base-hard seats (testbed/ai_base371).
+        baseDecide: baseDecide,
         // 3.5.0: --no-grudges sets PUBBY_NO_GRUDGES for this run and its child processes (the grudge bar).
         noGrudges: process.env['PUBBY_NO_GRUDGES'] === '1',
         onDecision: ({ seen, memory, decision, session }) => tallyDecision(tally, job, levels, seen, decision, memory, watch, session.log),

@@ -60,13 +60,14 @@ test('Hard plays the search\'s best card when the switch margin is 0', () => {
         const searchRng = seededRng(checked + 1);
         weightedSample(memory, seen, NORMAL_SAMPLES, searchRng, {});
         const best = searchCard(seen, memory, searchRng);
-        // 12r (9af.2): the one exception is a lead into a known missing suit, where Normal's safe lead is kept.
+        // 12r (9af.2, 9bc.H.2 in 3.7.2): the search may never switch to a lead into a known missing suit, so on a
+        // lead into one the rule card is kept (whether or not the rule card is itself a known-missing lead).
         const normal = chooseCard(seen, memory, { ...persona, level: 'normal' }, seededRng(checked + 1));
         const slapLead = (id: string | null | undefined): boolean => {
           const c = seen.view.myHand.find((x) => x.id === id);
           return c !== undefined && isStandard(c) && knownSlap(memory, seen, c.suit);
         };
-        const expected = seen.view.ledSuit === null && slapLead(best) && !slapLead(actionId(normal))
+        const expected = seen.view.ledSuit === null && slapLead(best)
           ? actionId(normal)
           : best;
         assert.equal(actionId(hard), expected);

@@ -180,3 +180,48 @@ export function replayRecording(rec: Recording): ReplayReport {
   }
   return report;
 }
+
+/** What the table held just before one log entry (9bc.A, 3.7.2). Jokers are given by count only. */
+export interface HandsAt {
+  /** Standard card ids each seat holds. */
+  readonly hands: Readonly<Record<string, readonly string[]>>;
+  /** Jokers each seat holds (by count). */
+  readonly jokers: Readonly<Record<string, number>>;
+  /** Ids in the waste pile. */
+  readonly waste: readonly string[];
+  /** Cards already played to the trick in progress, in order. */
+  readonly trick: readonly { label: string; id: string }[];
+}
+
+/**
+ * The hands, waste pile and trick in progress just before `log[logIndex]` (state BEFORE that entry). Starts
+ * from the latest round-start snapshot of the same round at or before that entry, then applies the log's card
+ * moves, like replayRecording. Throws if the stretch cannot be replayed (a deal or a swap in between, or a
+ * mismatch), so a bad position is never built silently.
+ */
+export function handsAt(rec: Recording, logIndex: number): HandsAt {
+  const target = rec.log[logIndex];
+  if (!target) throw new Error(`No log entry ${logIndex}`);
+  const round = (target.entry as { round: number }).round;
+  let start: RecordedHands | undefined;
+  for (const s of rec.hands as RecordedHands[]) {
+    if (ROUND_START.has(s.reason) && s.round === round && s.logAt <= logIndex && (!start || s.logAt > start.logAt)) start = s;
+  }
+  if (!start) throw new Error(`No round-start snapshot for round ${round} before log ${logIndex}`);
+  const hands: Hands = fromSnapshot(start);
+  const trick: { label: string; id: string }[] = [];
+  const waste: string[] = [];
+  for (let i = start.logAt; i < logIndex; i++) {
+    const event = (rec.log[i]?.entry as { event: { type: string } }).event;
+    if (NOT_REPLAYABLE.has(event.type)) throw new Error(`Log ${i} (${event.type}) cannot be replayed to log ${logIndex}`);
+    const r = apply(event as { type: string }, hands, trick, waste);
+    if (r.problem) throw new Error(`Log ${i}: ${r.problem}`);
+  }
+  const std: Record<string, string[]> = {};
+  const jokers: Record<string, number> = {};
+  for (const [label, h] of Object.entries(hands)) {
+    std[label] = [...h.std];
+    jokers[label] = h.jokers;
+  }
+  return { hands: std, jokers, waste: [...waste], trick: trick.map((t) => ({ ...t })) };
+}

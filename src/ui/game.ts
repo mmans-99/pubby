@@ -577,7 +577,7 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   const notices = made.length ? noticesWith(getState().notices, made) : getState().notices;
   logWhatHappened(session, fresh, made, events);
   // 3.2.3 (9au): record for AI tuning, if the switch is on. Nothing here changes play.
-  noteStep(session, { seat: g.net?.role === 'join', me: seat ?? undefined, net: !!g.net });
+  noteStep(session, { seat: g.net?.role === 'join', me: seat ?? undefined, net: !!g.net }, Date.now(), g.bots);
   update({
     game: {
       session, stage, holder, trickLog, lastTrick, notes, recordId,

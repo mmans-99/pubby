@@ -6,6 +6,7 @@
 import { finishRecording, newRecordingId, recordStep, startRecording, type RecordingMode, type RecordingState } from '../session/recording.ts';
 import type { Session } from '../session/types.ts';
 import { recordingSwitchOn, saveRecording } from './recordstore.ts';
+import type { BotsInfo } from './storage.ts';
 import { VERSION_FULL } from './version.ts';
 
 let active: RecordingState | null = null;
@@ -20,7 +21,12 @@ export function setRecordMode(m: RecordingMode): void {
  * Called after every change to the game on this phone. `view` says whether this phone runs the
  * session (full) or joined someone else's game (seat), and `me` is its own player id, if any.
  */
-export function noteStep(session: Session, view: { seat: boolean; me?: string; net: boolean }, nowMs: number = Date.now()): void {
+export function noteStep(
+  session: Session,
+  view: { seat: boolean; me?: string; net: boolean },
+  nowMs: number = Date.now(),
+  bots?: BotsInfo,
+): void {
   try {
     // A new game has a shorter log than the one being recorded: the old one was left.
     if (active && session.log.length < active.seen) void finish(false);
@@ -33,6 +39,9 @@ export function noteStep(session: Session, view: { seat: boolean; me?: string; n
         app: VERSION_FULL,
         nowMs,
         me: view.me,
+        // 9bc.D.4: each computer seat's level and style (the game's own bot settings).
+        levels: bots ? Object.fromEntries(Object.entries(bots.seats).map(([id, b]) => [id, b.level])) : undefined,
+        styles: bots ? Object.fromEntries(Object.keys(bots.seats).map((id) => [id, bots.style === 'people' ? 'people' : 'classic'])) : undefined,
       });
       if (!active) return;
     }

@@ -2,6 +2,17 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-29 (Haiku 09:20–) — 9bc.J: forfeit only when lost whatever either player plays; 3.7.2 build (not committed; not pushed)
+- Opus step 2 amendment (`CODE.md` 9bc.J, 2026-11-29 09:18) built. `src/ai/lasttwo.ts`: the other player's turn uses `every` (not `some`), so a forfeit needs every line to lose. Comments updated.
+- Tests (`tests/ai/recorded_elim.test.ts`): log 256 and log 1432 now expect **not proven lost and no forfeit** (they were proven lost against best play, 9bc.H.1). New 9bc.J test: `diamonds-13 hearts-14` against `diamonds-8 diamonds-3` is not proven lost (the old `some` rule says lost; found by comparing the two rules on sampled last twos). Hearts A and K against spades 2 still proven lost. `tests/ai/finaltwo.test.ts`: the 9bc.C proven-lost test now uses `provenEnd` (from the patch).
+- Checks: `npm run check` clean. `npm test` 820 of 820 pass.
+- Patch: applied from `claude/pubby-9bc-wip.patch` (the Project copy, base `390d9bc`; `finaltwo.test.ts` hunk applied by hand, the patch's copy of that hunk was garbled). `testbed/ai_base371` made from `390d9bc` (frozen 3.7.1 brain for the arena, README says do not edit).
+- `testbed/recorded_leads.ts` on `testbed/recordings/2026-11-28.json` (game 0), 3.7.2: computers lead into a known void with a safe suit held: Normal Classic 0; Normal Like people 3 (2 by elimination only); Hard Classic 0; Hard Like people 2 (1 by elimination only). Same as 9bc.E. Forfeits at logs 256, 1432 and 2776 (all by P2): **none proven lost** under the new rule. Log 2776 had not been checked before.
+- Arena, Hard, 600 games, 5 seats, `--rotate`, seed default (`testbed/ai_arena.ts --games 600 --players 5 --levels hard,base-hard --rotate`): Hard 3.022, 3.7.1 (`base-hard`) 2.967, gap +0.055. Forfeits per last two 0.368 (3.7.1: 0.304). Last-place rate in the last two 0.5 for both. Refused and crashed moves 0. Run A (before the forfeit fix) was +0.048 with 0.487 forfeits per last two. The gap did not close; the forfeit fix cut forfeits by about a quarter. Within the noise the 9bc.I control showed (−0.035 on identical code), and accepted by the user (13:13, 9bc.J). No bar in step 4.
+- Version 3.7.2 in `package.json` (no other version source; `build.mjs` reads it).
+- Test build 3.7.2 (single player, built from `dist/index.html`): https://claude.ai/artifact/5GxQq6q4yUNJPYJbEEVj14. Its stats export/share may not work in the artifact viewer; test that on the GitHub Pages app after the push.
+- Not done yet: the user's phone test of 9bc.G (updated for 9bc.J) and "push".
+
 ## 2026-11-28 (Haiku 10:13–12:00, then Opus 12:09–13:17) — 9bc.I arena runs; Hard gap accepted; plan 9bc.J (docs only; the code is still the patch in the Project)
 - Haiku: the Project patch `claude/pubby-9bc-wip.patch` applies cleanly to `37cc353`. Made `testbed/ai_base371`. `npm run check` passes; full `npm test` 819 of 819.
 - Run A (Hard, 600 games, `--rotate`): 3.019 vs 3.7.1's 2.971 (+0.048, inside the 0.05 margin), so straight to step 5. Step 5 Hard, 2000 games: 3.015 vs 2.977 (+0.038, bar 0.03): failed; the Normal run was stopped.

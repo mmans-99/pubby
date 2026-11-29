@@ -12,6 +12,7 @@
  * slice 2.
  */
 
+import { profileTag } from './tags.ts';
 import { beginLayers, endLayers, layer } from './layers.ts';
 import { noteLeft } from './recorder.ts';
 import { recordingSwitchOn } from './recordstore.ts';
@@ -678,6 +679,8 @@ function startGame(): void {
     id: `p${i + 1}`,
     profileName: seat.profileName,
     sessionName: seat.sessionName.trim() || undefined,
+    // 9bc.D.5: each profile on this phone has its own tag (pass-and-play).
+    tag: profileTag(seat.profileName),
   }));
   try {
     const { session } = createSession({

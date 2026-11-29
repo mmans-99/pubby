@@ -23,6 +23,8 @@ export interface LobbySeat {
   profileName: string;
   /** Optional name for this game only. Empty means use the profile name. */
   sessionName: string;
+  /** 9bc.D.5 (3.7.2): the phone's anonymous recording tag (a person seat). */
+  tag?: string;
   isHost: boolean;
   /** False when a phone lost its link after the game was set (slice 4 rejoins). */
   connected: boolean;
@@ -68,7 +70,7 @@ export interface Lobby {
 
 /** Joining phone → host. */
 export type ToHost =
-  | { t: 'hello'; protocol: number; version: string; profileName: string; sessionName: string }
+  | { t: 'hello'; protocol: number; version: string; profileName: string; sessionName: string; tag?: string }
   | { t: 'rename'; sessionName: string }
   | { t: 'leave' }
   | { t: 'ping' }
@@ -137,7 +139,7 @@ export function readToHost(raw: unknown): ToHost | null {
   switch (raw['t']) {
     case 'hello':
       if (typeof raw['protocol'] !== 'number' || !isStr(raw['version']) || !isStr(raw['profileName']) || !isStr(raw['sessionName'])) return null;
-      return { t: 'hello', protocol: raw['protocol'], version: raw['version'], profileName: raw['profileName'], sessionName: raw['sessionName'] };
+      return { t: 'hello', protocol: raw['protocol'], version: raw['version'], profileName: raw['profileName'], sessionName: raw['sessionName'], ...(typeof raw['tag'] === 'string' ? { tag: raw['tag'] } : {}) };
     case 'rename':
       return isStr(raw['sessionName']) ? { t: 'rename', sessionName: raw['sessionName'] } : null;
     case 'leave': return { t: 'leave' };
@@ -168,7 +170,7 @@ export function readToJoiner(raw: unknown): ToJoiner | null {
       const seats: LobbySeat[] = [];
       for (const s of l['seats'] as unknown[]) {
         if (!isObj(s) || !isStr(s['id']) || !isStr(s['profileName']) || !isStr(s['sessionName'])) return null;
-        const seat: LobbySeat = { id: s['id'], profileName: s['profileName'], sessionName: s['sessionName'], isHost: s['isHost'] === true, connected: s['connected'] !== false, ready: s['ready'] === true };
+        const seat: LobbySeat = { id: s['id'], profileName: s['profileName'], sessionName: s['sessionName'], ...(typeof s['tag'] === 'string' ? { tag: s['tag'] } : {}), isHost: s['isHost'] === true, connected: s['connected'] !== false, ready: s['ready'] === true };
         if (typeof s['awaySince'] === 'number') seat.awaySince = s['awaySince'];
         if (s['busy'] === true) seat.busy = true;
         if (s['removed'] === true) seat.removed = true;
@@ -271,9 +273,9 @@ export function joinProblem(lobby: Lobby, hello: { protocol: number; version: st
   return null;
 }
 
-export function addSeat(lobby: Lobby, id: string, profileName: string, sessionName: string): Lobby {
+export function addSeat(lobby: Lobby, id: string, profileName: string, sessionName: string, tag?: string): Lobby {
   if (lobby.seats.some((s) => s.id === id)) return lobby;
-  return { ...lobby, seats: [...lobby.seats, { id, profileName: cleanName(profileName), sessionName: cleanName(sessionName), isHost: false, connected: true, ready: false }] };
+  return { ...lobby, seats: [...lobby.seats, { id, profileName: cleanName(profileName), sessionName: cleanName(sessionName), ...(tag ? { tag } : {}), isHost: false, connected: true, ready: false }] };
 }
 
 export function removeSeat(lobby: Lobby, id: string): Lobby {
@@ -388,7 +390,7 @@ export function jokerLine(lobby: Lobby): string {
  * The players for `createSession`, in seat order: p1, p2… Kept with the link
  * id of each phone, so slice 2 can send each phone its own player view.
  */
-export function sessionPlayers(lobby: Lobby): { players: { id: string; profileName: string; sessionName?: string; computer?: boolean }[]; hostId: string; linkIds: Record<string, string> } {
+export function sessionPlayers(lobby: Lobby): { players: { id: string; profileName: string; sessionName?: string; computer?: boolean; tag?: string }[]; hostId: string; linkIds: Record<string, string> } {
   const linkIds: Record<string, string> = {};
   let hostId = 'p1';
   const players = lobby.seats.map((s, i) => {
@@ -396,7 +398,7 @@ export function sessionPlayers(lobby: Lobby): { players: { id: string; profileNa
     // CODE.md 9u C1: a computer player has no link; its moves are made on the host's phone.
     linkIds[id] = s.bot ? 'bot' : s.id;
     if (s.isHost) hostId = id;
-    return { id, profileName: s.profileName, sessionName: s.sessionName.trim() || undefined, ...(s.bot ? { computer: true } : {}) };
+    return { id, profileName: s.profileName, sessionName: s.sessionName.trim() || undefined, ...(s.bot ? { computer: true } : {}), ...(s.tag && !s.bot ? { tag: s.tag } : {}) };
   });
   return { players, hostId, linkIds };
 }

@@ -22,6 +22,10 @@ export interface RecordedSeat {
   seat: string;
   kind: 'person' | 'computer';
   level?: string;
+  /** 9bc.D.4 (3.7.2): the computer-player style of this seat ('people' = Like people; Classic has none). */
+  style?: string;
+  /** 9bc.D.5 (3.7.2): anonymous tag of a person seat (the same friend has the same tag in every game). */
+  tag?: string;
   me?: true;
 }
 
@@ -81,6 +85,8 @@ export interface StartOptions {
   me?: string;
   /** Computer level per player id (only the host knows these). */
   levels?: Record<string, string>;
+  /** 9bc.D.4: computer style per player id ('people' for Like people). */
+  styles?: Record<string, string>;
 }
 
 /** The people in a session: anyone not a computer seat. */
@@ -110,6 +116,9 @@ export function startRecording(session: Session, opts: StartOptions): RecordingS
     const seat: RecordedSeat = { seat: label, kind: p?.computer ? 'computer' : 'person' };
     const level = opts.levels?.[id];
     if (seat.kind === 'computer' && level) seat.level = level;
+    const style = opts.styles?.[id];
+    if (seat.kind === 'computer' && style) seat.style = style;
+    if (seat.kind === 'person' && p?.tag) seat.tag = p.tag;
     if (opts.me === id) seat.me = true;
     seats.push(seat);
   });

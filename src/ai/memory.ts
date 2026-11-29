@@ -92,6 +92,14 @@ export interface Memory {
    * before it no longer says anything about the hand they hold now (a hint ends, see read.ts).
    */
   resetSuit: Record<PlayerId, Partial<Record<Suit, number>>>;
+  /** 9bc.B (3.7.2): players who have announced a missing suit this round. */
+  declared: Set<PlayerId>;
+  /** 9bc.B: the suit of every standard card each player has played this round (lead, follow or slap). */
+  shownSuits: Record<PlayerId, Set<Suit>>;
+  /** 9bc.B: suits that came into each player's hand this round (pick-ups, takes, swaps). */
+  gotSuits: Record<PlayerId, Set<Suit>>;
+  /** 9bc.B: players whose missing suit has already been worked out this round. */
+  deduced: Set<PlayerId>;
 }
 
 function emptyRound(m: Memory): void {
@@ -110,10 +118,16 @@ function emptyRound(m: Memory): void {
   m.iSlapped = {};
   m.history = [];
   m.resetSuit = {};
+  m.declared = new Set();
+  m.deduced = new Set();
+  m.shownSuits = {};
+  m.gotSuits = {};
   for (const p of m.order) {
     m.slappedMe[p] = 0;
     m.iSlapped[p] = 0;
     m.resetSuit[p] = {};
+    m.shownSuits[p] = new Set();
+    m.gotSuits[p] = new Set();
   }
   clearKnowledge(m);
 }
@@ -149,10 +163,35 @@ export function newMemory(me: PlayerId, level: Level, order: readonly PlayerId[]
     history: [],
     seq: 0,
     resetSuit: {},
+    declared: new Set(),
+    shownSuits: {},
+    gotSuits: {},
+    deduced: new Set(),
   };
-  for (const p of order) m.resetSuit[p] = {};
+  for (const p of order) {
+    m.resetSuit[p] = {};
+    m.shownSuits[p] = new Set();
+    m.gotSuits[p] = new Set();
+  }
   clearKnowledge(m);
   return m;
+}
+
+/**
+ * 9bc.B (3.7.2): a player who announced a missing suit and has shown three different suits since has
+ * no cards of the fourth. Only public events feed this (declaration and the cards played), never the
+ * hidden hands. Easy does not do this (it learns voids from slaps only).
+ */
+function deduceVoids(m: Memory): void {
+  if (m.level === 'easy') return;
+  for (const p of m.declared) {
+    if (m.deduced.has(p)) continue;
+    const shown = m.shownSuits[p];
+    if (!shown || shown.size < 3) continue;
+    m.deduced.add(p);
+    const missing = SUITS.find((s) => !shown.has(s));
+    if (missing !== undefined && !m.gotSuits[p]?.has(missing)) m.voids[p]?.add(missing);
+  }
 }
 
 /** 9at.2: this player's hints about these suits (all suits when `suits` is 'all') no longer hold. */
@@ -212,11 +251,17 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
         clearKnowledge(m);
         break;
       case 'missingSuitDeclared':
-        // Secret (PROJECT.md 5, 2026-11-13): nothing is learned here. Computer players learn voids from slaps only.
+        // The declaration is public (9bc.B): the player has none of one suit. It is not said which one.
+        // Secret (PROJECT.md 5, 2026-11-13): the suit itself is never learned here.
+        m.declared.add(e.player);
+        deduceVoids(m);
         break;
       case 'swapped':
         m.known[e.player]?.clear();
         dropHints(m, e.player, 'all');
+        // 9bc.B: a swap can bring in any suit.
+        for (const suit of SUITS) m.gotSuits[e.player]?.add(suit);
+        deduceVoids(m);
         break;
       case 'playerRemoved':
         // 9an.8 (H-g): a removed player leaves the turn order. What we knew about their hand is forgotten;
@@ -236,6 +281,8 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
         // Off-suit card: a slap, so this player has none of the led suit.
         if (before !== null && e.card.suit !== before) m.voids[e.player]?.add(before);
         if (before === null) m.ledSuit = e.card.suit;
+        m.shownSuits[e.player]?.add(e.card.suit);
+        deduceVoids(m);
         break;
       }
       case 'jokerPlayed':
@@ -259,9 +306,11 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
           m.known[e.slapped]?.set(t.cardId, t.card);
           m.voids[e.slapped]?.delete(t.card.suit);
           m.played.delete(t.cardId);
+          m.gotSuits[e.slapped]?.add(t.card.suit);
         }
         dropHints(m, e.slapped, [...new Set(m.trick.map((t) => t.card.suit))]);
         m.trick = [];
+        deduceVoids(m);
         break;
       }
       case 'trickResolved':
@@ -287,7 +336,9 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
         }
         m.waste.clear();
         for (const suit of suits) m.voids[e.player]?.delete(suit);
+        for (const suit of suits) m.gotSuits[e.player]?.add(suit);
         dropHints(m, e.player, [...suits]);
+        deduceVoids(m);
         break;
       }
       case 'cardsTaken': {
@@ -302,6 +353,9 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
         const rv = m.voids[e.requester];
         const tv = m.voids[e.target];
         if (rv && tv) for (const suit of [...rv]) if (!tv.has(suit)) rv.delete(suit);
+        // 9bc.B: the requester takes the whole hand, so every suit comes to them.
+        for (const suit of SUITS) m.gotSuits[e.requester]?.add(suit);
+        deduceVoids(m);
         break;
       }
       case 'takeRequested':

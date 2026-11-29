@@ -75,6 +75,8 @@ export function buildGameRecord(s: Session, savedAt: Date, id: string): GameReco
 
 export interface ProfileStats {
   readonly profileName: string;
+  /** 9bc.D.5 (3.7.2): the random id behind this profile's recording tag (never shown or recorded). */
+  readonly tagId?: string;
   readonly gamesPlayed: number;
   readonly points: number;
   /** Normal rounds only (the Ultimate Round has its own titles). */

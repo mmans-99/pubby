@@ -12,6 +12,7 @@ import { betweenTricks, canForfeit, takeAllowed, type PlayState } from '../rules
 import { seededRng, type Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
+import { provenLost } from './lasttwo.ts';
 import { attackLeadChance, boldLeadsHigh, dangerAverage, dangerTop, isPeoplePlay, jokerEscapes, leadsFromMiddle, peopleAskReady, PEOPLE_TUNING } from './people.ts';
 import { activeOthers, handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, pVoid, rankValue, yetToPlay } from './eval.ts';
 import type { TrustMap } from './trust.ts';
@@ -76,8 +77,9 @@ function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, r
   const mine = scores.find((x) => x.id === normal);
   if (!mine) return normal;
   if (best.avg - mine.avg < HARD_TUNING.switchMargin) return normal;
-  // 12r (9af.2): on a lead, never switch from a safe suit to one someone is known to be missing.
-  if (seen.view.ledSuit === null && leadsIntoKnownSlap(seen, m, best.id) && !leadsIntoKnownSlap(seen, m, normal)) {
+  // 12r (9af.2, 9bc.H.2 in 3.7.2): on a lead, the search may never switch *to* a suit someone is known to be
+  // missing. Before 3.7.2 this was skipped when the rule card was itself a known-void lead (the Like people attack).
+  if (seen.view.ledSuit === null && leadsIntoKnownSlap(seen, m, best.id)) {
     return normal;
   }
   return best.id;
@@ -372,7 +374,8 @@ function attackLead(
       if ((seen.view.players.find((x) => x.id === p)?.cardCount ?? 0) > 0) between.push(p);
     }
     const higher = between.some((p) => pHigherW(deals, p, o.suit, low.rank) >= PEOPLE_TUNING.attackHigherChance);
-    if (!higher) return undefined;
+    // 9bc.B.4 (3.7.2): no higher card in this suit, so try the next suit (was `return undefined`).
+    if (!higher) continue;
     return ctx.rng() < attackLeadChance(persona.personality) ? low.id : undefined;
   }
   return undefined;
@@ -502,7 +505,7 @@ export function chooseFinalTwo(seen: AiSeen, persona: Persona, rng: Rng, m?: Mem
 /**
  * 3.6.0 (CODE.md 9ay.E, amended by the user 2026-11-26 "only truly lost"): the last two may forfeit at any time
  * (PROJECT.md 6, 12s). A forfeit is last place for sure, so it can only lose places: computers forfeit only a last
- * two that is lost for certain from public facts, the lock (see lockedLastTwo). Checked between tricks only (after a
+ * two that is lost for certain from public facts, the proof (see provenLost in lasttwo.ts, 3.7.2). Checked between tricks only (after a
  * trick or a slap). Normal and Hard: on the lock, with chance `chance` (not every time). Easy never forfeits.
  * Rollouts are not used here: their simple rule plays high cards in the last two, so they lose rounds real play wins
  * (fair arena: Hard forfeited 61% of its last twos with "no win in 120 rollouts").
@@ -519,7 +522,8 @@ export function chooseLastTwoForfeit(seen: AiSeen, m: Memory, persona: Persona, 
   const chance = isPeoplePlay(persona.style, persona.level) && persona.personality === 'quitter'
     ? Math.min(1, LAST_TWO_TUNING.chance * PEOPLE_TUNING.quitterChanceMult)
     : LAST_TWO_TUNING.chance;
-  return lockedLastTwo(seen, m) && rng() < chance ? { type: 'forfeit', by: seen.me } : null;
+  // 9bc.C (3.7.2): only a last two that is proven lost (lasttwo.ts), not the void check.
+  return provenLost(seen, m) && rng() < chance ? { type: 'forfeit', by: seen.me } : null;
 }
 
 /** 9ay.E (a): I lead, hold no joker, and the other player is known to be void in every suit I hold. Public facts only. */
