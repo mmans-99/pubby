@@ -2,6 +2,13 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-11-30 (Opus, 2026-11-29 23:49 to 00:05) — 29 Nov recording analysed and added (docs and data only, still 3.8.0)
+- The user's file holds 9 games; one is new: 29 Nov, 3.8.0, Online, 5 people, no computers, seats each round, 15 rounds, recorded on the host's phone (full hands), first game with player tags. Added as `testbed/recordings/2026-11-29.json` (that game only; tags are the anonymous profile ids).
+- Random seats (9bd.F item 3): user says they work. Recording: a new table before every round, never the same as the round before; all plays in the drawn order; 133 snapshots match. Rules checked and right: no Deal again or swap in the Ultimate Round, slowest Reaction Tap leads, winner picks the dealer.
+- Noted, not planned: a refused watch request can be sent again at once (one person asked six times in 15 s during a last two).
+- Play-style breakdown by player tag in project doc `claude/pubby-recordings-analysis-2026-11-29.md`.
+- MD files: TODO (9bd.F item 3), CODE (9bd.F result), PROJECT (12af status), DEVLOG. CLAUDE.md: no changes.
+
 ## 2026-11-29 (Haiku 09:39–) — 9bd: random seats per game or every round, 3.8.0 PUSHED to main (user "push" 10:47)
 - Start: repo attached (push access) and shallow-cloned to /home/claude/pubby at 76fc3e9 (3.7.2 on main). `node_modules` linked to /opt/npm-tools. The 9bc phone checklist (9bc.G) is still NOT tested on a phone; 9bd is built on top of 9bc, and nothing here relies on that checklist.
 - Plan check: `CODE.md` 9bd, `PROJECT.md` 12af and the code matched (SessionSetup, createSession, startNextRound, gameStarted). No switch to Opus was needed.

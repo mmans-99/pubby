@@ -726,5 +726,5 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] C "New seats" pop-up in the existing `popup` layer queue (`popupsFor`), in the host's wait list; `flash_check.py` PASS (built, not committed)
 - [x] D tests: `tests/session/seating.test.ts`, `seating-switch.test.ts`, 200 bot games, recording replay, `online_check.py --only j` (10 of 10)
 - [~] E version 3.8.0 and MD files done; test build made; push waits for "push" and the phone test
-- [ ] F phone checklist 9bd.F (`CODE.md` 9bd.F)
+- [~] F phone checklist 9bd.F (`CODE.md` 9bd.F): item 3 passed (user 2026-11-29, 5-person Online game, seats each round; recording `testbed/recordings/2026-11-29.json` confirms a new table every round and play in the new order). Items 1, 2 and 4 not reported yet
 - [ ] Quick rules (`PROJECT.md` 13): one line on random seats, after the phone test

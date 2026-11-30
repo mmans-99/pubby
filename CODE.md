@@ -5833,6 +5833,8 @@ So, in place of "must still pass" for these two:
 - Tests: `tests/session/seating.test.ts` (11), `tests/session/seating-switch.test.ts` (5), 200 bot games with 'round' (3, 5, 8 players), recording replay, `testbed/online_check.py --only j` (10 of 10; Amy, Ben and one computer: same order on both phones). `npm test` 836 of 836; `flash_check.py` PASS; `solo_check.py` 37 of 37; `lobby_check.py` 73 of 73 (its Joker toggle selector now names the joker rule, since two more toggles exist).
 - Quick rules (`PROJECT.md` 13) not changed yet: the plan does not ask for it; a one-line addition after the phone test.
 
+**9bd.F phone result (user 2026-11-29):** "the random seats work" in a 5-person Online game with seats each round. Recording `testbed/recordings/2026-11-29.json` (game 0, host's phone, full hands): 15 draws, 15 rounds, never the same table twice in a row (13 of 24 tables seen), next-player changes at chance level, all 1,212 plays in the drawn order, 133 hand snapshots match the replay. Items 1, 2 and 4 not reported.
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.
