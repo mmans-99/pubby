@@ -61,9 +61,8 @@ ALL_ORDER = [
     'landscape_check.py',
     'results_check.py',
     'lasttwo_check.py',
-    # 9am.3 (2.37.2)
-    'ffstop_check.py',
-    'react_check.py',
+    # 9am.3 (2.37.2): ffstop_check.py and react_check.py retired from this list (9bh.E, user 2026-12-02 11:29):
+    # they fail now and then on untouched code (the computer turns race the check's taps). Run them by hand.
     # 3.3.2 (CODE.md 9ay.A): pop-ups are not replayed on a redraw
     'flash_check.py',
 ]

@@ -63,6 +63,9 @@ def start_solo(page, bots):
     page.wait_for_selector('.round-table')
 
 
+ROUND_OVER = re.compile('Round over|wins the round')
+
+
 def last_trick_game(browser, bots, attempt=1):
     """A round can end with no trick on the felt (a forfeit after the pick-up choice); then play another game."""
     tag = f'{bots + 1}p'
@@ -74,7 +77,13 @@ def last_trick_game(browser, bots, attempt=1):
            'voteYes': True, 'forfeitChance': 0.0, 'jokers': True, 'stayAtEnd': True}
     t0 = time.time()
     seen = False
+    # 9bh.E (2026-12-02): a round that ends on a slap shows its SLAP! pop-up, with the "Round over" line, before the
+    # trick waits for the tap (CODE.md section 6, end-of-trick animation; 2.39 merged the round end into it). So the
+    # round-over pop-up counts whether it came before the tap (slap) or after it (any other ending).
+    round_pop_before = False
     while time.time() - t0 < 240:
+        if not seen and any(ROUND_OVER.search(t) for t in page.locator('.popup-overlay').all_inner_texts()):
+            round_pop_before = True
         if page.locator('.final-trick').count() and not page.locator('.popup-overlay').count():
             seen = True
             cards = page.locator('.round-table .trick-play').count()
@@ -92,7 +101,7 @@ def last_trick_game(browser, bots, attempt=1):
             # Other pop-ups from the last trick (e.g. "Jokers out") come first, so tap them away like a person would.
             for _ in range(60):
                 page.clock.run_for(200)
-                if page.get_by_text(re.compile('Round over|wins the round')).count():
+                if page.get_by_text(ROUND_OVER).count():
                     saw_pop = True
                     page.screenshot(path=str(OUT / f'{tag}-round-over.png'))
                     break
@@ -100,7 +109,9 @@ def last_trick_game(browser, bots, attempt=1):
                     page.locator('.popup-overlay').click()
             # 2 players: the round ends on the last-two pop-up, which already showed in the final-two choice
             # (lastTwo, game.ts), so no round-over pop-up follows; the results screen does (2.39 rules, CODE.md 9ar.6).
-            if not saw_pop and tag.startswith('2p'):
+            if not saw_pop and round_pop_before:
+                check(page.locator('.results-frame').count() == 1, f'{tag}: the round-over line came in the SLAP! pop-up before the tap; after the tap the cards move, then the results screen')
+            elif not saw_pop and tag.startswith('2p'):
                 check(page.locator('.results-frame').count() == 1, f'{tag}: after the tap the cards move; no round-over pop-up in a 2-player game (the last-two pop-up came earlier), then the results screen')
             else:
                 check(saw_pop, f'{tag}: after the tap the cards move, then the round-over pop-up')

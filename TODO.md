@@ -732,10 +732,10 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 ## Plan 9bh: faster checks (`CODE.md` 9bh; approved 2026-12-02 07:52; build before 9be; no new version)
 - [x] User approves 9bh (2026-12-02 07:52)
 - [x] A fast and slow test sets (`npm test`; `npm run test:slow` and `test:all` run everything); CI runs `test:all`
-- [ ] B trim: seating 200 → 30 games done (30 in the slow set, 3 as fast smoke); fair-play versions sharing 200 positions and shared bot games NOT done, so the slow set is still ~8 min (target under 3)
+- [x] B trim (2026-12-02, Haiku): seating 200 → 30 games; fair-play five share one 200-position set (`tests/ai/sharedgames.ts`); forfeit, decide and seen share one set of bot games (cached on disk per code version, so the three files do not replay them). Slow set 2 min 25 s (target under 3)
 - [x] C Pages workflow skips notes-only pushes (`paths-ignore`)
 - [ ] D arena rule written in CODE 9bh.D (working rule, no code); nothing to run now
-- [ ] E browser checks once per build; react, lasttrick, lasttwo, ffstop still to be fixed or retired (not run in this build)
+- [x] E browser checks (2026-12-02): lasttwo passes; lasttrick check fixed (a round-ending slap shows the round-over line in SLAP! before the tap; not an app bug), 3 of 3; react and ffstop retired from `run_checks.py` (user 11:29), run by hand only
 - [x] F/G docs and DEVLOG times (fast set 64 s, full set 8 min 5 s on this machine); push on "push"
 
 ## Plan 9be (3.8.1): lock breaker (`CODE.md` 9be, `PROJECT.md` 12ag; approved 2026-12-02 00:30)

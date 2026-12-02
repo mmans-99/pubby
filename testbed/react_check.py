@@ -36,8 +36,37 @@ def tap_xy(page, x, y):
     page.mouse.click(x, y)
 
 
+def settle(page, sel, timeout_ms=3000):
+    """Wait (real time) until the element's box stops moving: the sheet's slide-in is done when two reads match."""
+    previous = None
+    waited = 0
+    while waited <= timeout_ms:
+        box = page.evaluate(RECT, sel)
+        if box is not None and box == previous:
+            return box
+        previous = box
+        page.wait_for_timeout(80)
+        waited += 80
+    return previous
+
+
+def clear_popups(page):
+    """Run the fake clock and tap away the pop-ups until none is up, so taps reach the table.
+
+    9aq.2 (2.39): a no-choice pop-up closes on a tap anywhere (the timer is for the vote alert and network games),
+    so a tap in the middle of the window closes it; a vote alert with its own buttons stays and is left alone."""
+    size = page.viewport_size or {'width': 360, 'height': 740}
+    for _ in range(40):
+        if not page.locator('.popup-overlay').count():
+            return
+        tap_xy(page, size['width'] / 2, size['height'] / 2)
+        advance(page, 500)
+
+
 def check_open(page, w, h, where):
-    page.wait_for_timeout(300)  # the sheet's slide-in (0.22 s, real time) must finish before we measure
+    # The sheet's slide-in (0.22 s, real time) must finish before we measure: wait for the boxes to stop moving.
+    settle(page, '.reactions-sheet')
+    settle(page, '.msg-bar')
     toggle = page.evaluate(RECT, '.react-inline')
     bar = page.evaluate(RECT, '.msg-bar')
     sheet = page.evaluate(RECT, '.reactions-sheet')
@@ -67,13 +96,17 @@ def run(browser, w, h):
         advance(page, 100)
         if page.locator('.hand .card').count() and page.locator('.react-inline').count():
             break
+    clear_popups(page)
+    page.wait_for_selector('.game-table-slot', timeout=10000)
     # In play: the 😂 is what a finger hits when the sheet is shut.
     check(hit(page, '.react-inline') is not None and 'react-inline' in (hit(page, '.react-inline') or ''), f'{w}x{h} in play: the 😂 button is what a finger hits when shut')
     page.locator('.react-inline').first.click(); advance(page, 150)
     check(page.locator('.reactions-sheet').count() == 1, f'{w}x{h} in play: the 😂 opens the sheet')
     check_open(page, w, h, 'in play')
-    # Tap on the table (outside the sheet, the bar and the 😂/✕) closes it.
-    table = page.evaluate(RECT, '.game-table-slot')
+    # Tap on the table (outside the sheet, the bar and the 😂/✕) closes it. A pop-up that came up meanwhile is tapped away first.
+    clear_popups(page)
+    page.wait_for_selector('.game-table-slot', timeout=10000)
+    table = settle(page, '.game-table-slot')
     tap_xy(page, (table['l'] + table['r']) / 2, table['t'] + 20); advance(page, 150)
     check(page.locator('.reactions-sheet').count() == 0, f'{w}x{h} in play: a tap outside closes the sheet')
     page.screenshot(path=f'/tmp/react-play-{w}x{h}.png')
@@ -89,10 +122,7 @@ def run(browser, w, h):
         page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
         advance(page, 100)
     # 9ap.G (2.38.2): pop-ups close by themselves after 5 s (no tap): run the clock until none is up.
-    for _ in range(40):
-        if not page.locator('.popup-overlay').count():
-            break
-        advance(page, 500)
+    clear_popups(page)
     if page.locator('.results-footer .react-inline').count():
         page.locator('.results-footer .react-inline').first.click(); advance(page, 150)
         check(page.locator('.reactions-sheet').count() == 1, f'{w}x{h} results: the 😂 opens the sheet')

@@ -1,26 +1,25 @@
 // CODE.md 9m.9 (decide.test.ts): every move a computer player makes is legal
 // (the session accepts it), in whole games at 2, 3, 5 and 8 players at every
 // level; nothing is decided while the game is paused.
+//
+// CODE.md 9bh.B.3 (3.8.0 checks): the whole games come from the shared set in tests/ai/sharedgames.ts.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decide } from '../../src/ai/decide.ts';
+import { applyAction, createSession } from '../../src/session/session.ts';
 import { seenBy } from '../../src/ai/seen.ts';
 import { seededRng } from '../../src/rules/rng.ts';
-import { applyAction, createSession } from '../../src/session/session.ts';
 import { cards, position } from './position.ts';
-import { playBotGame, type SeatLevel } from './botgame.ts';
+import { sharedBotGames } from './sharedgames.ts';
 import { slow } from '../slow.ts';
 
 test('every move is legal in whole games at 2, 3, 5 and 8 players, at every level', slow, () => {
-  const levelSets: SeatLevel[][] = [['normal'], ['easy'], ['hard'], ['normal', 'easy', 'hard', 'random']];
-  for (const n of [2, 3, 5, 8]) {
-    for (const levels of levelSets) {
-      const r = playBotGame({ players: n, levels, rounds: 3, seed: 40 + n });
-      assert.equal(r.refused, 0, `${n} players, ${levels.join('/')}: refused moves`);
-      assert.equal(r.crashed, 0, `${n} players, ${levels.join('/')}: crashed decisions`);
-      assert.ok(r.finished, `${n} players, ${levels.join('/')}: game did not finish`);
-    }
+  for (const g of sharedBotGames().legal) {
+    const label = `${g.players} players, ${g.levels.join('/')}`;
+    assert.equal(g.refused, 0, `${label}: refused moves`);
+    assert.equal(g.crashed, 0, `${label}: crashed decisions`);
+    assert.ok(g.finished, `${label}: game did not finish`);
   }
 });
 

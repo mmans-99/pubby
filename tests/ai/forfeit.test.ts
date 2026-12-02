@@ -1,37 +1,21 @@
 // CODE.md 9ag.4 (5): either of the last two may now forfeit at any time (2.34.5), but computer
 // players are unchanged: they only forfeit from the pick-up-or-forfeit choice.
+//
+// CODE.md 9bh.B.3 (3.8.0 checks): the games come from the shared set in tests/ai/sharedgames.ts, played once
+// per run and checked as they are played, so this file does not play its own games.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playBotGame } from './botgame.ts';
+import { sharedBotGames } from './sharedgames.ts';
 import { slow } from '../slow.ts';
 
 // 3.6.0 (9ay.E): computers now forfeit a last two they cannot win, so the rule is: only in the last two.
-test('200 bot games: a computer player forfeits only in the last two (9ay.E)', slow, () => {
-  let forfeits = 0;
+test('bot games: a computer player forfeits only in the last two (9ay.E)', slow, () => {
+  const games = sharedBotGames().forfeit;
   let couldForfeit = 0;
-  for (let g = 0; g < 200; g++) {
-    const players = 2 + (g % 4);
-    playBotGame({
-      players,
-      levels: ['easy', 'normal', 'hard'],
-      rounds: 1,
-      seed: 1000 + g,
-      onDecision: ({ seen, decision }) => {
-        const play = seen.session.play;
-        if (play && !play.over && play.pendingFinalTwo !== seen.me) {
-          const left = play.order.filter((p) => !play.finished.includes(p));
-          if (left.length === 2 && left.includes(seen.me)) couldForfeit++;
-        }
-        for (const a of decision.actions) {
-          if (a.type !== 'forfeit') continue;
-          forfeits++;
-          const inLastTwo = !!play && !play.over && play.order.filter((p) => !play.finished.includes(p)).length === 2;
-          assert.ok(inLastTwo || play?.pendingFinalTwo === seen.me, `game ${g}: forfeit outside the last two`);
-        }
-      },
-    });
+  for (const g of games) {
+    assert.deepEqual(g.forfeitViolations, [], `forfeit outside the last two (${g.players} players, seed ${g.seed})`);
+    couldForfeit += g.couldForfeit;
   }
-  assert.ok(couldForfeit > 100, `the any-time forfeit was open often enough (${couldForfeit})`);
-  assert.ok(forfeits >= 0);
+  assert.ok(couldForfeit > 20, `the any-time forfeit was open often enough (${couldForfeit})`);
 });
