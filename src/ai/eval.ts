@@ -3,7 +3,8 @@
  * bot's memory and its `AiSeen`; nothing reads a hidden card.
  */
 
-import { isStandard, SUITS, type Card, type Suit } from '../rules/cards.ts';
+import { isJoker, isStandard, SUITS, type Card, type Suit } from '../rules/cards.ts';
+import { betweenTricks } from '../rules/play.ts';
 import type { PlayerId } from '../session/types.ts';
 import type { AiSeen } from './seen.ts';
 import { unknownPool, type Memory } from './memory.ts';
@@ -105,6 +106,44 @@ export function slapRiskAfterPlay(
  */
 export function knownSlap(m: Memory, seen: AiSeen, suit: Suit): boolean {
   return activeOthers(m, seen).some((p) => pVoid(m, seen, p, suit) === 1);
+}
+
+/**
+ * 9be.A (3.8.1, CODE.md 9be): true if p is certainly out of `suit`, from public facts only. Same as pVoid being 1,
+ * except when no hidden card is left at all: pVoidWith gives 0 then, which would hide a lock.
+ */
+export function certainlyVoid(m: Memory, seen: AiSeen, p: PlayerId, suit: Suit): boolean {
+  const known = m.known[p] ?? new Map();
+  for (const c of known.values()) if (isStandard(c) && c.suit === suit) return false;
+  if (m.voids[p]?.has(suit)) return true;
+  const k = Math.max(0, cardCountOf(seen, p) - known.size);
+  if (k === 0) return true;
+  return !unknownPool(m, seen).some((c) => isStandard(c) && c.suit === suit);
+}
+
+/**
+ * 9be.A (3.8.1, CODE.md 9be): the trapper. I am about to lead (between tricks, my turn), hold no joker, and at
+ * least three players still hold cards. The next player (clockwise) who holds cards is then certainly out of
+ * every suit I hold, so every card I could lead would be slapped by them. Returns that player, else null.
+ * Public facts only (memory and what anyone at the table could see).
+ */
+export function lockedLead(m: Memory, seen: AiSeen): PlayerId | null {
+  const play = seen.session.play;
+  if (!play || !betweenTricks(play)) return null;
+  if (seen.view.turn !== seen.me) return null;
+  const hand = seen.view.myHand;
+  if (hand.length === 0 || hand.some(isJoker)) return null;
+  if (m.order.filter((p) => cardCountOf(seen, p) > 0).length < 3) return null;
+  const i = m.order.indexOf(m.me);
+  let trapper: PlayerId | null = null;
+  for (let step = 1; step < m.order.length; step++) {
+    const p = m.order[(i + step) % m.order.length] as PlayerId;
+    if (cardCountOf(seen, p) > 0) { trapper = p; break; }
+  }
+  if (trapper === null || trapper === m.me) return null;
+  const suits = new Set(hand.filter(isStandard).map((c) => c.suit));
+  for (const suit of suits) if (!certainlyVoid(m, seen, trapper, suit)) return null;
+  return trapper;
 }
 
 /** Chance that someone still to play in this trick cannot follow `suit` (a slap). */

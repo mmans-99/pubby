@@ -14,7 +14,7 @@ import type { PlayerId, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
 import { provenLost } from './lasttwo.ts';
 import { attackLeadChance, boldLeadsHigh, dangerAverage, dangerTop, isPeoplePlay, jokerEscapes, leadsFromMiddle, peopleAskReady, PEOPLE_TUNING } from './people.ts';
-import { activeOthers, handBadness, handDanger, knownSlap, leadRisk, leadRiskW, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, pVoid, rankValue, yetToPlay } from './eval.ts';
+import { activeOthers, handBadness, handDanger, knownSlap, leadRisk, leadRiskW, lockedLead, pAnyHigherW, pHigherW, pSlapAfterMe, pSlapAfterMeW, pVoid, rankValue, yetToPlay } from './eval.ts';
 import type { TrustMap } from './trust.ts';
 import { situationScale } from './situation.ts';
 import { unknownPool, type Memory } from './memory.ts';
@@ -895,12 +895,23 @@ export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng, persona?: Perso
   if (seen.view.turn !== seen.me) return null;
   // Hard may ask twice a round; Normal and Easy once.
   if (m.asks >= (m.level === 'hard' ? 2 : 1)) return null;
-  if (m.trickCount < takeGateTrick(m.me, m.round, m.level)) return null;
   if (seen.session.takeRequests.some((r) => !r.agreed || r.requester === seen.me)) return null;
   const holders = seen.view.players.filter((p) => p.cardCount > 0);
   if (holders.length < 3) return null;
   const mine = holders.find((p) => p.id === seen.me);
   if (!mine) return null;
+
+  // 9be.B (3.8.1, CODE.md 9be): a computer trapped by the next player asks that player for their cards. Normal and
+  // Hard only, both styles. It skips the trick gate, the stuck test, the gap between asks, the chance roll and
+  // askForHelp. It does not ask again in the same between-tricks window (a refused ask would repeat at once).
+  if (m.level !== 'easy' && m.lastAskTrick !== m.trickCount) {
+    const trapper = lockedLead(m, seen);
+    if (trapper !== null && takeAllowed(play, seen.me, trapper) === null) {
+      return { type: 'requestTake', by: seen.me, target: trapper };
+    }
+  }
+
+  if (m.trickCount < takeGateTrick(m.me, m.round, m.level)) return null;
   const others = holders.filter((p) => p.id !== seen.me);
   const avg = others.reduce((sum, p) => sum + p.cardCount, 0) / others.length;
 

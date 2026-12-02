@@ -740,10 +740,10 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 ## Plan 9be (3.8.1): lock breaker (`CODE.md` 9be, `PROJECT.md` 12ag; approved 2026-12-02 00:30)
 - [x] User approves 9be (2026-12-02 00:30)
-- [ ] A `lockedLead` in `src/ai/eval.ts` (next player void in every suit I hold, no joker)
-- [ ] B `chooseTakeAsk`: ask the trapper first, skipping the usual gates (Normal and Hard, both styles)
-- [ ] C tests from `testbed/recordings/2026-12-01.json` log 1043 (P3 asks P5), not-locked cases, fair play; arena for DEVLOG
-- [ ] D version 3.8.1, MD files, test build; push on "push"
+- [x] A `lockedLead` and `certainlyVoid` in `src/ai/eval.ts` (next player certainly void in every suit I hold, no joker; built 2026-12-02, 3.8.1)
+- [x] B `chooseTakeAsk`: ask the trapper first, skipping the usual gates (Normal and Hard, both styles; built, no second ask in the same window)
+- [x] C `tests/ai/lock.test.ts` (13 tests, incl. recording log 1043: P3 asks P5); `takeask` test for the old 9as.3 hand updated to the lock rule; arena run for DEVLOG
+- [~] D version 3.8.1 and MD files done; test build and the user's phone test pending; push on "push"
 
 ## Plan 9bf (3.9.0): attitude, grudges, payback, taunts (`CODE.md` 9bf, `PROJECT.md` 12ah; approved 2026-12-02 00:37)
 - [x] User approves 9bf; rival deals even though the dealer gets one card fewer; mood never changes votes or play

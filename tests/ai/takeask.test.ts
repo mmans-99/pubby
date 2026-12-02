@@ -116,9 +116,11 @@ test('ask: Normal asks the player whose known card would help (a joker), not the
   assert.equal(askedFor(chooseTakeAsk(p.seen, p.memory, sure)), 'p3');
 });
 
-test('ask: Normal does not ask when every known card would only hurt my hand (9as.3)', () => {
+test('ask: Normal asks p2 here, because my hearts are locked by p2 (9be.B: a lock asks without the askForHelp test)', () => {
+  // 3.8.1 (9be): p2 holds only a club, so every heart I lead is slapped by p2. That is a lock, and a locked
+  // computer asks the trapper before askForHelp runs. Before 3.8.1 the same hand gave null (9as.3).
   const p = loneStuck('normal', 6, { p2: ['clubs-14'], p3: ['spades-14'], p4: ['diamonds-14'] });
-  assert.equal(chooseTakeAsk(p.seen, p.memory, sure), null);
+  assert.equal(askedFor(chooseTakeAsk(p.seen, p.memory, sure)), 'p2');
 });
 
 test('ask: Hard asks when the search says the cards help (the joker holder is among the choices)', () => {

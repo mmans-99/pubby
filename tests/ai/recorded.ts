@@ -37,12 +37,14 @@ export function positionFromRecording(
   rec: Recording,
   logIndex: number,
   seat: PlayerId,
-  opts: { level?: Level; style?: 'classic' | 'people' } = {},
+  opts: { level?: Level; style?: 'classic' | 'people'; order?: PlayerId[] } = {},
 ): Position {
   const at = handsAt(rec, logIndex);
   const start = rec.log.findIndex((l) => (l.entry as { event: { type: string } }).event.type === 'gameStarted');
   const gameStarted = (rec.log[start]?.entry as { event: { players: PlayerId[] } }).event;
-  const order = gameStarted.players.slice();
+  // 9be.C (3.8.1): a game with random seats (CODE.md 9bd) draws its clockwise order at the start (seatsShuffled);
+  // pass it as `order`. Without it the lobby order is used, as before.
+  const order = opts.order ? opts.order.slice() : gameStarted.players.slice();
 
   const round = (rec.log[logIndex]?.entry as { round: number }).round;
   let roundStart = logIndex;

@@ -1030,6 +1030,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **What:** a computer player (Normal or Hard, Classic or Like people) about to lead, holding no joker, can be certain that every card it holds will be slapped by the next player. It then asks that player for their cards. This skips its usual hand-size and chance limits, once or twice a round as now.
 - **Why:** in the 1 Dec game (round 6) the computer was slapped six times in a row by the next player, with no way out except take-cards.
 - Uses only what everyone at the table could know (played cards, slaps, missing suits worked out). No game rule changes.
+- **Status (2026-12-02):** built in 3.8.1 (`CODE.md` 9be). Not committed; the user's phone test is pending.
 
 ### 12ah. Attitude: grudges, payback and taunts (PLAN, user 2026-12-02 00:30; build guide `CODE.md` 9bf; target 3.9.0; APPROVED 2026-12-02 00:37)
 - **User:** "If it slaps someone make it call them a loser, or taunt them more. If it gets slapped by someone it tries to screw them over later, and makes them deal if it wins. Act all arrogant when winning, sore loser when losing."

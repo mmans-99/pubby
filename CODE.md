@@ -5921,6 +5921,15 @@ Version **3.8.1**. The five MD files. A single-player test build. Phone checklis
 1. In single player, get a computer trapped (hard to arrange by hand). Mainly watch that computers sometimes ask for cards when they keep getting slapped by the next player.
 2. Take-cards pop-ups from computers show on every phone as before.
 
+**Built (Haiku, 2026-12-02, 3.8.1; not committed or pushed):**
+- `src/ai/eval.ts`: `lockedLead(m, seen)` (9be.A) and `certainlyVoid(m, seen, p, suit)`. `certainlyVoid` is `pVoid === 1` plus one case `pVoidWith` misses: when no hidden card is left (its `total === 0` returns 0). `pVoidWith` itself is unchanged, so other decisions do not move. `lockedLead` also checks between tricks and my turn itself.
+- `src/ai/moves.ts` `chooseTakeAsk` (9be.B): the lock branch runs after the ask limit, the pending-request check and the holder check, and before the trick gate. It skips the stuck test, the gap, the chance roll and `askForHelp`. Normal and Hard only. Decision: no second lock ask in the same between-tricks window (`m.lastAskTrick === m.trickCount`), so a refused ask is not repeated at once. A later trick can ask again, within the per-round limit (Normal 1, Hard 2).
+- `tests/ai/recorded.ts`: `positionFromRecording` takes an optional `order` (9be.C.1). The 1 Dec game has random seats drawn once at the start, so the order is P1..P5 from `seatsShuffled`, not the lobby order. Without `order` the old lobby order is used, so the 2026-11-28 tests do not change.
+- `tests/ai/lock.test.ts` (new, 13 tests): recording log 1043 (P3 asks P5, Normal and Hard, classic and people); lock true and false cases; elimination; fair play; Easy unchanged; the same-window guard; the per-round limit.
+- `tests/ai/takeask.test.ts`: "Normal does not ask when every known card would only hurt my hand (9as.3)" now expects an ask of p2. In that position p2 holds only a club, so every heart is slapped: a real lock, which 9be asks for before `askForHelp`. Renamed to say so.
+- Arena (9be.C.6): see DEVLOG 2026-12-02 (Haiku, 9be). Baseline is `base-hard` = the frozen 3.7.1 brain (`testbed/ai_base371`), as the plan's command says, not 3.8.0.
+- Checks: `npm run check` clean; `npm test` 839 of 839 (fast set). `npm run test:all` before asking to push.
+
 ## 9bf. Attitude: grudges, payback and taunts (PLAN, Opus, user 2026-12-02 00:30; spec `PROJECT.md` 12ah; written for Haiku; target **3.9.0**, after 9be; APPROVED 2026-12-02 00:37 with the changes below)
 
 **User:** "make it more dynamic in grudges and antagonising. If it slaps someone make it call them a loser, or taunt them more. If it gets slapped by someone it tries to screw them over later, and makes them deal if it wins. Act all arrogant when winning, sore loser when losing."
