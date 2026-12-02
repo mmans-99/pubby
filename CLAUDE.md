@@ -58,6 +58,13 @@ Name the exact next task (for example "build slice 4 from `CODE.md` 9m") so Haik
 
 Every new pop-up goes through `layer()` in `src/ui/layers.ts`, is drawn from `popupStack` (or `gameScreen` for page-level overlays), and is added to `testbed/flash_check.py`.
 
+## Checks (user 2026-12-02, `CODE.md` 9bh.F)
+
+- After each small step: only the test files for what changed (and `npm run check` if types changed).
+- Before the test build: `npm run check`, `npm test` (fast set), `testbed/run_checks.py --since origin/main`, and one 600-game arena run only if the way computers choose cards changed (a report, not a gate).
+- Before asking to push: `npm run test:all` once.
+- Never 2000-game arena runs or `--bars` unless the user asks. Never two heavy jobs at once.
+
 ## Session checklist
 
 - [ ] Read `CLAUDE.md`, `PROJECT.md`, `TODO.md`, and the latest `DEVLOG.md` entry.

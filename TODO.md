@@ -729,6 +729,15 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [~] F phone checklist 9bd.F (`CODE.md` 9bd.F): item 3 passed (user 2026-11-29, 5-person Online game, seats each round; recording `testbed/recordings/2026-11-29.json` confirms a new table every round and play in the new order). Items 1, 2 and 4 not reported yet
 - [ ] Quick rules (`PROJECT.md` 13): one line on random seats, after the phone test
 
+## Plan 9bh: faster checks (`CODE.md` 9bh; approved 2026-12-02 07:52; build before 9be; no new version)
+- [x] User approves 9bh (2026-12-02 07:52)
+- [ ] A fast and slow test sets (`npm test`, `npm run test:slow` / `test:all`); CI runs `test:all`
+- [ ] B trim: random-seat games 200 → 30, fair-play versions share 200 positions, shared bot games
+- [ ] C Pages workflow skips notes-only pushes (`paths-ignore`)
+- [ ] D arena rule (600 games, report only, card-choice changes only)
+- [ ] E browser checks once per build; fix or retire react, lasttrick, lasttwo, ffstop
+- [ ] F/G docs and DEVLOG times (fast under 1 min, all under 3 min); push on "push"
+
 ## Plan 9be (3.8.1): lock breaker (`CODE.md` 9be, `PROJECT.md` 12ag; approved 2026-12-02 00:30)
 - [x] User approves 9be (2026-12-02 00:30)
 - [ ] A `lockedLead` in `src/ai/eval.ts` (next player void in every suit I hold, no joker)

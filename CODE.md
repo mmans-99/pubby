@@ -190,7 +190,7 @@ The `content/` folder keeps catch-phrases and emojis in one editable place, sinc
 - **Single player (Phase 4b, slices A to C built 2026-11-12):** `tests/ai/` unit tests (imports, seen, fairplay, memory, eval, moves, decide, names, react), `testbed/ai_arena.ts` pass bars (run `npx tsx testbed/ai_arena.ts --bars`). `testbed/solo_check.py` comes with slice B (section 9m).
 - **Network votes, take-cards, pause and ready-up (slice 3, 2.5):** `testbed/netvotes_check.py` drives three phones by hand (live ballots, reshuffle and target votes, take-cards held back and answered, pause asked, approved and timed on every phone, ready-up and the Ultimate vote on the results screen), with the bot only to reach the results screen (30 checks, section 9l).
 - **Which checks to run (9q.1, built 2026-11-13):** `python3 testbed/run_checks.py --since origin/main` runs only the browser checks for the files changed since `origin/main` (`--dry-run` lists them; `--all` runs all nine). Its path-to-script table is in the script's header. Network checks (lobby, netgame, netvotes) run only for `src/net/`, the three network screens (`netlobby.ts`, `netplay.ts`, `netscreens.ts`), and rules or session changes; a style or game-screen change does not run them (2026-11-13). Before asking to push, run it with `--since origin/main`, plus `npm run check`, `npm test`, and the arena bars if `src/ai/` changed.
-- **Check speed rules (2.15, section 9o):** Browser checks run on a fake clock (`page.clock`) that moves only when the script advances it; `--real-time` runs the old way. Slice C and D games are one round each. A game with no new log event for 30 seconds fails with a dump of the screen and state. Run only the test files for what changed during each small step; before asking to push, run `npm run check`, `npm test`, the browser checks for the screens touched (all of them if `src/session/` or `src/rules/` changed), and the full `--bars` only if `src/ai/` changed. Never run two heavy jobs (arena, browser checks) at once. `testbed/ai_arena.ts --workers N` splits games across N processes with the same results.
+- **Check speed rules (2.15, section 9o):** Browser checks run on a fake clock (`page.clock`) that moves only when the script advances it; `--real-time` runs the old way. Slice C and D games are one round each. A game with no new log event for 30 seconds fails with a dump of the screen and state. Run only the test files for what changed during each small step; before asking to push, run `npm run check`, `npm test`, the browser checks for the screens touched (all of them if `src/session/` or `src/rules/` changed), and the full `--bars` only if `src/ai/` changed. Never run two heavy jobs (arena, browser checks) at once. `testbed/ai_arena.ts --workers N` splits games across N processes with the same results. **Since 2026-12-02 the working rule is `CODE.md` 9bh.F** (fast and slow test sets, arena only for card-choice changes, 600 games, report only).
 - **Manual:** Pass-and-play playthroughs at 2, 3, 5, and 8 players before each release.
 
 ## 9a. Rules engine modules (built so far)
@@ -837,7 +837,7 @@ In `play_until_over()` (and any loop like it): remember the last time the log gr
 - Slice D Mixed: one Mixed game only, checking every level is Easy, Normal or Hard. Drop "at least one Hard seat in 3 games" from the browser check (the unit test `names.test.ts` already checks Mixed gives Hard).
 - Keep the slice B check (`solo_check.py` with no flag) at 2 rounds: it tests Carry on between rounds.
 
-### 9o.4 Which checks to run when (working rule)
+### 9o.4 Which checks to run when (working rule) — REPLACED by 9bh.F (2026-12-02)
 - **During each small step:** only the test files for what changed (for example `npx tsx --test tests/ai/react.test.ts`), plus `npx tsx testbed/ai_arena.ts --games 200 --levels hard,normal` only if `src/ai/` changed.
 - **Before asking the user to push:** `npm run check`, `npm test`, the fast browser checks for the screens touched (all of them if `src/session/` or `src/rules/` changed), and the full `--bars` only if `src/ai/` changed.
 - **Never run two heavy jobs at once** (arena, browser checks): wait for one to finish.
@@ -5835,6 +5835,58 @@ So, in place of "must still pass" for these two:
 
 **9bd.F phone result (user 2026-11-29):** "the random seats work" in a 5-person Online game with seats each round. Recording `testbed/recordings/2026-11-29.json` (game 0, host's phone, full hands): 15 draws, 15 rounds, never the same table twice in a row (13 of 24 tables seen), next-player changes at chance level, all 1,212 plays in the drawn order, 133 hand snapshots match the replay. Items 1, 2 and 4 not reported.
 
+## 9bh. Faster checks (PLAN, Opus, user 2026-12-02 07:38 to 07:52; written for Haiku; build **before 9be**; no app change, so no new version; APPROVED 07:52)
+
+**User:** "The tests that are undertaken when coding, can you review if they're all necessary and whether it can be made more efficient? Does it need to be after every small change?" Answer approved: "That all sounds fine" and "Push it".
+
+**Measured 2026-12-02 (this 2-core machine, 5c541d7):** `npm run check` 9 s. `npm test` 836 tests in **9.4 minutes**. Nine tests take 505 s of the 545 s of test time; the other 827 take about 40 s together:
+| Test | File | Time |
+|---|---|---|
+| 200 whole games with random seats every round | `tests/session/seating.test.ts` | 210 s |
+| fair play: grudges | `tests/ai/fairplay.test.ts` | 82 s |
+| fair play: trust | `tests/ai/fairplay.test.ts` | 78 s |
+| fair play: reading | `tests/ai/fairplay.test.ts` | 27 s |
+| fair play: Like people | `tests/ai/fairplay.test.ts` | 23 s |
+| fair play: base | `tests/ai/fairplay.test.ts` | 23 s |
+| real 8-player recording size | `tests/session/recording.test.ts` | 22 s |
+| 200 bot games, forfeits only in the last two | `tests/ai/forfeit.test.ts` | 20 s |
+| every move legal in whole games | `tests/ai/decide.test.ts` | 20 s |
+
+### 9bh.A Two test sets (`package.json`, the nine tests above)
+1. Mark the heavy tests slow: `const slow = !process.env.PUBBY_SLOW;` and `test(name, { skip: slow && 'slow (npm run test:slow)' }, ...)`, or move them to `*.slow.test.ts` files. Pick one way and use it for all of them.
+2. Scripts: `"test": "tsx --test \"tests/**/*.test.ts\""` (fast set; target under 1 minute here), `"test:slow": "PUBBY_SLOW=1 tsx --test \"tests/**/*.test.ts\""` (everything), `"test:all"` the same as `test:slow`.
+3. CI (`.github/workflows/pages.yml`) runs `npm run test:all`, so nothing goes live untested.
+
+### 9bh.B Trim the slow tests (same coverage, less repetition)
+1. `seating.test.ts`, random seats every round: 200 games → **30** (3, 5 and 8 players, 10 each). Keep the checks (no refused or crashed moves, new table each round).
+2. `fairplay.test.ts`: the five versions (base, Like people, trust, reading, grudges) share **one set of 200 positions** (made once). For each position, check each version gives the same move (and readout, think time) whatever the hidden cards are. The five test names can stay; they read the shared positions. Target: under 60 s for all five.
+3. `forfeit.test.ts`, `decide.test.ts` and `seen.test.ts` whole-game tests: play one shared set of bot games (cache in a helper module, e.g. `tests/ai/sharedgames.ts`) and run their checks on it. Keep the player counts (2, 3, 5, 8) and levels. Total games: about 60, not 200 + per-test games.
+4. `recording.test.ts`, 8-player size: keep it, but in the slow set only.
+5. After A and B: `npm test` (fast) under 1 minute; `npm run test:all` under 3 minutes. Write both times in DEVLOG. If a trim makes any test fail that passed before, stop and switch to Opus.
+
+### 9bh.C No GitHub build for notes-only pushes (`.github/workflows/pages.yml`)
+1. `on: push: branches: [main]` gets `paths-ignore: ['**.md', 'testbed/recordings/**', 'testbed/**.py']`. `workflow_dispatch` stays. A push with any app, test or build file still runs everything.
+2. Check after the push: GitHub Actions shows no Pages run for a notes-only commit (the user can look, or `gh run list` if it works here).
+
+### 9bh.D Arena rule (no code; working rule)
+1. Run the arena only when the way computers choose cards changes (`src/ai/moves.ts`, `eval.ts`, `search.ts`, `sample.ts`, `people.ts` card logic, `lasttwo.ts`, `read.ts`, `trust.ts`). Not for reactions, phrases, timing, pop-ups or screens.
+2. One run: `npx tsx testbed/ai_arena.ts --games 600 --players 5 --levels <new>,<old> --rotate`. It is a report, not a gate. Stop and switch to Opus only if the new version is worse by more than 0.05 places.
+3. Never 2000 games or `--bars` unless the user asks for it.
+4. For the planned builds: 9be (3.8.1) one run; 9bf (3.9.0) one run (for 9bf.C payback); 9bg (3.10.0) none.
+
+### 9bh.E Browser checks (working rule, plus the flaky four)
+1. Run browser checks **once per build**, just before the test build, with `python3 testbed/run_checks.py --since origin/main` (only the screens touched). Not after each step.
+2. `react_check.py`, `lasttrick_check.py`, `lasttwo_check.py`, `ffstop_check.py` have failed on untouched code in several builds (DEVLOG 3.2.2, 3.2.3, 3.5.0). Run each 3 times on `main`. If it fails at least once, fix the check (not the app) so it waits on the real screen state instead of a fixed time. If it cannot be fixed in about 30 minutes, take it out of `run_checks.py` and list it in DEVLOG as retired. Never rerun a failing check more than once in a build.
+
+### 9bh.F What runs when (replaces 9o.4)
+- **After each small step:** only the test files for what changed (`npx tsx --test tests/ai/react.test.ts`) and `npm run check` if types may have changed. Nothing else.
+- **Before the test build:** `npm run check`, `npm test` (fast set), `run_checks.py --since origin/main`, and one 600-game arena run if 9bh.D item 1 applies.
+- **Before asking to push:** `npm run test:all` once (under 3 minutes).
+- **Never run two heavy jobs at once** (arena, browser checks, `test:all`).
+
+### 9bh.G Docs
+No version change (no app change). The five MD files: CODE.md section 8 Testing and 9o.4 point to 9bh.F; CLAUDE.md gets the short "Checks" section (already added with this plan); TODO; DEVLOG with the before and after times. Push on "push", then build 9be.
+
 ## 9be. Lock breaker: a trapped computer asks for cards (PLAN, Opus, user 2026-12-02 00:30 "Yes"; spec `PROJECT.md` 12ag; written for Haiku; target **3.8.1**; APPROVED)
 
 **Why (recording `testbed/recordings/2026-12-01.json`, game 0: 3.8.0, Online, host's phone, so every hand is in it; P3 is the computer, Hard, Like people):** in round 6 (logs 1039 to 1083) the players still in were P3, P5 and P2, in that order. P5 had no hearts, P2 had no clubs or diamonds, and every other diamond had been played. From log 1043, every card P3 held was certain to be slapped. It had no joker, and nobody sat between it and P5. P3 led hearts-7 into P5 five times and was slapped every time. It did lead the two spades it was slapped with (logs 1059, 1067); those were safe. The way out it never took was take-cards: at log 1043, taking P5's 10 cards (clubs, spades, two jokers) takes P5 out (P5 came 3rd anyway), which ends the trap. It did not ask because Like people only asks with 6 cards or fewer (`askMaxCards`), it had 7, and each slap made the hand bigger. There is also a chance roll, and `askForHelp`'s gain test (more cards means more danger) would likely say no anyway.
@@ -5857,7 +5909,7 @@ So, in place of "must still pass" for these two:
 3. Not locked: a hand with one suit the next player can follow gives `null`.
 4. Elimination counts: a suit whose other cards have all been played counts as void.
 5. Fair play: a test that `lockedLead` reads only `seen` and memory (no hidden hands), in the style of the existing fair-play tests.
-6. Arena, for DEVLOG only, no bar: `testbed/ai_arena.ts --games 600 --players 5 --levels hard,base-hard --rotate`. Note asks per round before and after.
+6. Arena (9bh.D), one run, report only: `testbed/ai_arena.ts --games 600 --players 5 --levels hard,base-hard --rotate`. Note asks per round before and after.
 
 ### 9be.D Version, docs, test build
 Version **3.8.1**. The five MD files. A single-player test build. Phone checklist:
@@ -5901,7 +5953,7 @@ Version **3.8.1**. The five MD files. A single-player test build. Phone checklis
 - `tests/ai/grudge.test.ts`: new fade and pick-up weights; `moodOf` cases (won last round, first alone on points, last on points, both).
 - `tests/ai/react.test.ts`: each new line group fires on its event; `{name}` filled; the 5 s and 2-per-trick caps; reactions-off gives none; the phrase list is only appended (the old indexes are unchanged).
 - `tests/ai/dealer.test.ts`: rival chosen about 70% over 1000 seeds; no rival means as before.
-- Arena, DEVLOG only, no bar.
+- Arena (9bh.D): one 600-game run for 9bf.C, report only.
 
 ### 9bf.E Version, docs, test build
 Version **3.9.0**. The five MD files. `PROJECT.md` 12ah. Test build (single player). Phone checklist:
@@ -5934,7 +5986,7 @@ So: no tuning to hit people's averages. Lead choice, ask rules (apart from 9be) 
 4. Optional line when accepted: "Watching you, {name}..." (appended to the phrase list, as 9bf.B).
 
 ### 9bg.D Version, docs, test build
-Version **3.10.0**. The five MD files. `PROJECT.md` 12ai. Test build. Arena 600 games, Hard Like people vs base, for DEVLOG (no bar; switch to Opus if worse by more than 0.05). Phone checklist:
+Version **3.10.0**. The five MD files. `PROJECT.md` 12ai. Test build. No arena (9bh.D: no card-choice change). Phone checklist:
 1. A computer with a bad hand votes yes to Deal again; with a good hand, no.
 2. Computers no longer snap their follow cards down instantly.
 3. After going out, a computer asks to watch someone.

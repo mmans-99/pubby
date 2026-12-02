@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-02 (Opus, 07:38 to 07:55) — test review; plan 9bh (faster checks) (docs only, still 3.8.0)
+- Measured on this machine: `npm run check` 9 s; `npm test` 836 of 836 pass in 9.4 minutes, of which 9 tests take 505 s (random-seat games 210 s, five fair-play versions 233 s, three whole-game bot tests and the recording size test 81 s). The other 827 tests take about 40 s.
+- User approved plan 9bh: fast and slow test sets, trimmed slow tests (same coverage), no Pages build for notes-only pushes, arena only for card-choice changes (600 games, report only; never 2000 unless asked), browser checks once per build, fix or retire the four flaky checks. Haiku builds 9bh before 9be.
+- MD files: CODE (9bh; 9o.4 and section 8 point to 9bh.F; arena lines in 9be, 9bf, 9bg), CLAUDE (new "Checks" section, approved by the user), TODO, DEVLOG. PROJECT: no changes (no game change).
+
 ## 2026-12-02 (Opus, 00:03 to 00:45) — 1 Dec recording analysed; plans 9be (3.8.1), 9bf (3.9.0), 9bg (3.10.0) (docs and data only, still 3.8.0)
 - New game in the user's file: 1 Dec, 3.8.0, Online, 4 people plus one computer (Hard, Like people), random seats each game, 20 rounds, host's phone (full hands). Added as `testbed/recordings/2026-12-01.json` (that game only). 153 snapshots match the replay; play in seat order. 9bd.F item 2 (each game) passed.
 - Friends' tags changed since 29 Nov (only the host's matched). The user confirmed who was who; the style match (12 measures) had guessed all four. Analysis in project doc `claude/pubby-recordings-analysis-2026-12-02.md`.
