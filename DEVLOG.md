@@ -2,6 +2,13 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-02 (Opus, 00:03 to 00:45) — 1 Dec recording analysed; plans 9be (3.8.1), 9bf (3.9.0), 9bg (3.10.0) (docs and data only, still 3.8.0)
+- New game in the user's file: 1 Dec, 3.8.0, Online, 4 people plus one computer (Hard, Like people), random seats each game, 20 rounds, host's phone (full hands). Added as `testbed/recordings/2026-12-01.json` (that game only). 153 snapshots match the replay; play in seat order. 9bd.F item 2 (each game) passed.
+- Friends' tags changed since 29 Nov (only the host's matched). The user confirmed who was who; the style match (12 measures) had guessed all four. Analysis in project doc `claude/pubby-recordings-analysis-2026-12-02.md`.
+- Computer: best average place (2.6) and most points (29), but came last in the Ultimate Round. Round 6 lock (logs 1039 to 1083): slapped six times by the next player with no safe lead; the missed way out was take-cards (Like people's `askMaxCards` 6 blocked it). User approved the lock breaker (9be).
+- User asked for more attitude (taunts, grudges, payback, making the rival deal, cocky and sore moods) and more human play. 00:37: approved, but no tuning to match people's averages (the computer already plays well): Deal again votes depend only on the cards, with no random rolls; lowest-card leads and asks unchanged apart from 9be; the rival still deals. Plans 9bf (3.9.0) and 9bg (3.10.0) rewritten to match.
+- MD files: CODE (9be, 9bf, 9bg), PROJECT (12ag, 12ah, 12ai), TODO, DEVLOG. CLAUDE.md: no changes.
+
 ## 2026-11-30 (Opus, 2026-11-29 23:49 to 00:05) — 29 Nov recording analysed and added (docs and data only, still 3.8.0)
 - The user's file holds 9 games; one is new: 29 Nov, 3.8.0, Online, 5 people, no computers, seats each round, 15 rounds, recorded on the host's phone (full hands), first game with player tags. Added as `testbed/recordings/2026-11-29.json` (that game only; tags are the anonymous profile ids).
 - Random seats (9bd.F item 3): user says they work. Recording: a new table before every round, never the same as the round before; all plays in the drawn order; 133 snapshots match. Rules checked and right: no Deal again or swap in the Ultimate Round, slowest Reaction Tap leads, winner picks the dealer.

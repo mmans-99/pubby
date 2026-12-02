@@ -1026,6 +1026,22 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **"New seats" pop-up** each time the seats are drawn, with the order clockwise from you. It closes like other no-choice pop-ups: tap in single player; 3.5 s in multiplayer, or sooner when everyone taps.
 - The host still deals round 1.
 
+### 12ag. Lock breaker (PLAN, user 2026-12-02 00:30 "Yes"; build guide `CODE.md` 9be; target 3.8.1; APPROVED)
+- **What:** a computer player (Normal or Hard, Classic or Like people) about to lead, holding no joker, can be certain that every card it holds will be slapped by the next player. It then asks that player for their cards. This skips its usual hand-size and chance limits, once or twice a round as now.
+- **Why:** in the 1 Dec game (round 6) the computer was slapped six times in a row by the next player, with no way out except take-cards.
+- Uses only what everyone at the table could know (played cards, slaps, missing suits worked out). No game rule changes.
+
+### 12ah. Attitude: grudges, payback and taunts (PLAN, user 2026-12-02 00:30; build guide `CODE.md` 9bf; target 3.9.0; APPROVED 2026-12-02 00:37)
+- **User:** "If it slaps someone make it call them a loser, or taunt them more. If it gets slapped by someone it tries to screw them over later, and makes them deal if it wins. Act all arrogant when winning, sore loser when losing."
+- **Mood:** cocky (won the last round, or first on points), sore (lost the last round, or last on points), or level.
+- **Taunts:** new computer-only lines for slapping ("Loser!!", "Get slapped, {name}!!"), cocky lines ("Bow down!!"), sore lines ("This game is broken!!"), grudge lines ("You'll pay for that, {name}!!") and making someone deal ("Your turn to deal, {name}!!"). At most 2 computer lines a trick; the reactions switch still turns them off.
+- **Payback:** grudges last longer. In close choices the computer leans harder against its rival, aims attack leads at the rival, refuses the rival's take-cards asks more often, and as round winner usually makes the rival deal (the dealer usually gets one card fewer; the user wants it anyway). Mood never changes votes or card play.
+- No game rule changes; public information only.
+
+### 12ai. Small refinements to Like people (PLAN, user 2026-12-02 00:30 and 00:37; build guide `CODE.md` 9bg; target 3.10.0; APPROVED)
+- **User (00:37):** no changes to make the numbers match people; the computer already plays well. Deal again depends only on the cards: a bad hand votes yes (and a rubbish one calls), a good hand votes no, with no random rolls.
+- Like people no longer snaps its follow cards down instantly (at least 0.6 to 1.4 s), and after going out it may ask to watch someone (what it sees is never used).
+
 ## 13. Quick rules (in-game help)
 
 - **What it is:** A short, simplified rules guide inside the app.

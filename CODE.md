@@ -5835,6 +5835,110 @@ So, in place of "must still pass" for these two:
 
 **9bd.F phone result (user 2026-11-29):** "the random seats work" in a 5-person Online game with seats each round. Recording `testbed/recordings/2026-11-29.json` (game 0, host's phone, full hands): 15 draws, 15 rounds, never the same table twice in a row (13 of 24 tables seen), next-player changes at chance level, all 1,212 plays in the drawn order, 133 hand snapshots match the replay. Items 1, 2 and 4 not reported.
 
+## 9be. Lock breaker: a trapped computer asks for cards (PLAN, Opus, user 2026-12-02 00:30 "Yes"; spec `PROJECT.md` 12ag; written for Haiku; target **3.8.1**; APPROVED)
+
+**Why (recording `testbed/recordings/2026-12-01.json`, game 0: 3.8.0, Online, host's phone, so every hand is in it; P3 is the computer, Hard, Like people):** in round 6 (logs 1039 to 1083) the players still in were P3, P5 and P2, in that order. P5 had no hearts, P2 had no clubs or diamonds, and every other diamond had been played. From log 1043, every card P3 held was certain to be slapped. It had no joker, and nobody sat between it and P5. P3 led hearts-7 into P5 five times and was slapped every time. It did lead the two spades it was slapped with (logs 1059, 1067); those were safe. The way out it never took was take-cards: at log 1043, taking P5's 10 cards (clubs, spades, two jokers) takes P5 out (P5 came 3rd anyway), which ends the trap. It did not ask because Like people only asks with 6 cards or fewer (`askMaxCards`), it had 7, and each slap made the hand bigger. There is also a chance roll, and `askForHelp`'s gain test (more cards means more danger) would likely say no anyway.
+
+### 9be.A Lock test (`src/ai/eval.ts`, new `lockedLead`)
+1. `lockedLead(m, seen): PlayerId | null`. I am about to lead, between tricks; 3 or more players hold cards; I hold no joker; and for **every** suit in my hand the next player holding cards after me (clockwise, `m.order`) is known void in it (`pVoid(...) === 1`). Then return that next player (the trapper); otherwise `null`.
+2. A suit with no cards left outside my hand counts as void for everyone. Check that `pVoidWith` already gives 1 when the unseen pool has none of the suit and the player has no known card of it. If it does not, add that case. Public information only: played cards, slaps, the elimination rule (9bc.B).
+3. Only the next player matters. If they can follow, someone further round may slap, but then the highest card so far (often not mine) is picked up, which is a normal risk and not a lock.
+
+### 9be.B Asking when locked (`src/ai/moves.ts`, `chooseTakeAsk`)
+1. At the top of `chooseTakeAsk` (after the between-tricks and my-turn checks, before the stuck test): if `lockedLead` gives a trapper, `takeAllowed(play, me, trapper)` is null, no request of mine is waiting, and the per-round ask limit is not used up (Hard 2, Normal 1), ask the trapper. Skip the stuck test, `askMaxCards`, `askLateBy`, the trick gate, the chance roll and `askForHelp`.
+2. Levels: Normal and Hard, both styles (Classic and Like people). Easy is unchanged.
+3. If the trapper refuses, the computer plays on as now. It does not ask anyone else in the same lock, because taking someone else's cards does not remove the trapper.
+4. It counts as an ask (`m.asks`, `lastAskTrick`), so the normal gaps still apply to later non-lock asks.
+5. Reaction: when the ask is accepted, use the normal `cardsTaken` line.
+
+### 9be.C Tests (`tests/ai/lock.test.ts`, new)
+1. Recording position: `positionFromRecording(rec, 1043, 'P3', { level: 'hard', style: 'people' })` on `testbed/recordings/2026-12-01.json`. `lockedLead` returns `P5`, and `chooseTakeAsk` (any rng) returns `{ type: 'requestTake', by: 'P3', target: 'P5' }`. Do the same for Normal Classic and Hard Classic. Note: `positionFromRecording` uses `gameStarted.players` as the order. For this game set the order from the `seatsShuffled` event (P1 P2 P3 P4 P5), or add an `order` option. If `positionFromRecording` is changed, check that the 2026-11-28 tests still pass.
+2. Not locked: the same position with a joker added to P3's hand gives `null`.
+3. Not locked: a hand with one suit the next player can follow gives `null`.
+4. Elimination counts: a suit whose other cards have all been played counts as void.
+5. Fair play: a test that `lockedLead` reads only `seen` and memory (no hidden hands), in the style of the existing fair-play tests.
+6. Arena, for DEVLOG only, no bar: `testbed/ai_arena.ts --games 600 --players 5 --levels hard,base-hard --rotate`. Note asks per round before and after.
+
+### 9be.D Version, docs, test build
+Version **3.8.1**. The five MD files. A single-player test build. Phone checklist:
+1. In single player, get a computer trapped (hard to arrange by hand). Mainly watch that computers sometimes ask for cards when they keep getting slapped by the next player.
+2. Take-cards pop-ups from computers show on every phone as before.
+
+## 9bf. Attitude: grudges, payback and taunts (PLAN, Opus, user 2026-12-02 00:30; spec `PROJECT.md` 12ah; written for Haiku; target **3.9.0**, after 9be; APPROVED 2026-12-02 00:37 with the changes below)
+
+**User:** "make it more dynamic in grudges and antagonising. If it slaps someone make it call them a loser, or taunt them more. If it gets slapped by someone it tries to screw them over later, and makes them deal if it wins. Act all arrogant when winning, sore loser when losing."
+
+**Now (3.8.0):** grudges come from slaps on me (+1), refusals (+2) and takes of my last cards (+0.5), fading ×0.7 each round (`src/ai/grudge.ts`). The rival is the top grudge if ≥ 2. Effects: Normal leads into the rival's strong suit between close options; Hard tie-breaks within 0.05; take refusals; rival lines ("Payback, {name}!!") at chance 0.4 + 0.1 × grudge. The winner's dealer pick is weighted to whoever is ahead (`chooseDealer`), never the rival. Reactions: `src/ai/react.ts`. Phrases: `src/content/catch-phrases.md`, "Computer players only" section.
+
+### 9bf.A Mood (`src/ai/grudge.ts`, new `moodOf`)
+1. `moodOf(session, me): 'cocky' | 'sore' | 'level'`, from public scores and the last round only.
+   - **cocky:** I won the last round, or I am first on points (alone) with 2 or more rounds played.
+   - **sore:** I lost the last round, or I am last on points with 2 or more rounds played.
+   - **level:** anything else. If both cocky and sore apply, the last round decides.
+2. Easy uses mood for lines only; Normal and Hard use it for lines and for 9bf.C item 4.
+
+### 9bf.B Taunts (`src/ai/react.ts`, `src/content/catch-phrases.md`)
+1. New lines at the end of the "Computer players only" list. Append only: earlier lines keep their numbers, so phones on the same version agree. Lines with `{name}` use the existing rival-name mechanism (`fillRivalName`, the reaction carries the player id). Extend it to carry any one target player, not only the rival.
+   - **I slap a person:** "Loser!!", "Pick them up, loser!!", "Get slapped, {name}!!", "Too easy, {name}!!", "Sit down, {name}!!"
+   - **Cocky** (I go out first, win a round, or slap while cocky): "Too good!!", "Bow down!!", "Learn from the best!!", "Easy game!!", "Is that all you've got?!", "Read it and weep!!"
+   - **Sore** (I am slapped, pick up or lose a round while sore): "This game is broken!!", "You all cheated!!", "I wasn't even trying!!", "Lucky, {name}. Pure luck.", "Shuffle properly next time!!", "Whatever!!"
+   - **Slapped by someone (grudge starts):** "You'll pay for that, {name}!!", "I won't forget that, {name}", "Big mistake, {name}!!"
+   - **Making the rival deal (9bf.C item 3):** "Your turn to deal, {name}!!", "Deal, {name}. Chop chop!!"
+2. Chances: slap on a person 0.6 × reactRate (was 1.5 × rate on four lines). Cocky or sore lines replace the normal line with chance 0.5 when the mood matches. Rival lines as now (0.4 + 0.1 × grudge, max 0.8).
+3. **No spam:** at most one line per computer per 5 s (the existing `lastReact`), and at most 2 computer lines per trick across all computers. Reactions off in setup still turns all of it off.
+4. The windup personality gets 1.3 × these chances (max 0.9).
+
+### 9bf.C Payback in play (Normal and Hard, both styles; public information only)
+1. **Grudges last longer:** fade 0.85 per round (was 0.7). Slap on me +1 as now; a slap that makes me pick up 4 or more cards +1.5.
+2. **Close choices lean harder:** when the rival is a person, the close margin grows with grudge: `0.05 + 0.02 × grudge`, max 0.12 (Normal lead choice and Hard search tie-break).
+3. **The rival deals:** as round winner, `chooseDealer` picks the rival (any rival, grudge ≥ 2) with chance 0.7, otherwise as now, and says a 9bf.B "deal" line. In 54-card games the dealer is usually dealt one card fewer; the user knows and wants this anyway (2026-12-02 00:37).
+4. **Attack leads aimed at the rival:** Like people's attack lead (9bb.C) is taken with chance `attackLead × (1 + 0.5 × grudge)` (max 0.5) when the player likely to be slapped is the rival. Classic gets an attack lead only at the rival, only with grudge ≥ 3, at chance 0.15, with the same conditions (a person between me and the void player likely to hold a higher card).
+5. **Refusing the rival:** `refuseHasReason` treats grudge ≥ 2 as a reason (was `rivalAt` and other rules: check and keep the existing ones). Refuse chance 0.5 + 0.1 × grudge, max 0.8. While sore, +0.1.
+6. **Mood never changes votes or card play** (user 2026-12-02 00:37: votes depend only on the cards). Mood is for lines only.
+7. Fair play: grudges and mood use only public events (slaps, takes, scores, places). The fair-play tests must still pass.
+
+### 9bf.D Tests
+- `tests/ai/grudge.test.ts`: new fade and pick-up weights; `moodOf` cases (won last round, first alone on points, last on points, both).
+- `tests/ai/react.test.ts`: each new line group fires on its event; `{name}` filled; the 5 s and 2-per-trick caps; reactions-off gives none; the phrase list is only appended (the old indexes are unchanged).
+- `tests/ai/dealer.test.ts`: rival chosen about 70% over 1000 seeds; no rival means as before.
+- Arena, DEVLOG only, no bar.
+
+### 9bf.E Version, docs, test build
+Version **3.9.0**. The five MD files. `PROJECT.md` 12ah. Test build (single player). Phone checklist:
+1. Get slapped by the computer: it says a slap line, sometimes with your name.
+2. Slap it a few times: it says a grudge line, then later its rival lines appear and it picks you to deal when it wins.
+3. When it is winning on points it brags; when it is last it complains.
+4. Never more than two computer lines in one trick.
+
+## 9bg. Small refinements to Like people (PLAN, Opus, user 2026-12-02 00:30 and 00:37; spec `PROJECT.md` 12ai; written for Haiku; target **3.10.0**, after 9bf; APPROVED 00:37)
+
+**User (00:37):** "I don't like the percentages changing. Like voting yes to deal again going up, that should only depend on what cards they're holding. If it's rubbish then yeah go ahead now yes, if it's not, then no. Same with leading its lowest suit, the ai player on this latest game was actually really good. Did things to get past other players like playing a low card etc. I just need to refine it a little more."
+
+So: no tuning to hit people's averages. Lead choice, ask rules (apart from 9be) and the play brain are unchanged. Only the three items below.
+
+### 9bg.A Deal again by the cards only (`src/ai/moves.ts`, `chooseVote`, `chooseCallVote`)
+1. **Vote:** yes when the hand is worse than average (`handBadness(hand) > 0` or, for Like people, `handDanger(hand) > dangerAverage(hand.length)`), otherwise no. **No random roll** (remove the `PEOPLE_TUNING.dealAgainYes` roll). Same hand gives the same vote every time.
+2. **Call:** a rubbish hand calls (the existing `handBadness > 0.25 × reshuffleBar` rule, Easy keeps its coin toss). Like people's weak-hand call (`dangerTop`) stays but without the `dealAgainCall` roll: a hand in the worst quarter always calls.
+3. No mood, grudge or personality effect on Deal again votes or calls (personality's `reshuffleBar` stays, as it is about the cards).
+4. Tests: the same hand gives the same ballot over 100 seeds; a rubbish hand votes yes and calls; a good hand votes no and does not call.
+
+### 9bg.B Timing (`src/ai/persona.ts`)
+1. Like people: forced moves (one legal card) 600 to 1400 ms (was 300 to 700); following suit with a choice at least 900 ms. On 1 Dec its median follow was 0.7 s, quicker than every person (1.1 to 2.6 s).
+2. Leads unchanged (cap and after-wait unchanged).
+3. Test: 1000 rolls in range.
+
+### 9bg.C Watching after going out (Like people)
+1. When a Like-people computer goes out and 2 or more others still hold cards, it asks to watch one of them: its rival if still in, otherwise the player with the fewest cards. It stops after 3 to 6 tricks or when that player goes out.
+2. **Watched cards never reach the computer's memory** (fair-play test: a watch adds nothing to `m.known`).
+3. After a refusal it does not ask the same player again that round.
+4. Optional line when accepted: "Watching you, {name}..." (appended to the phrase list, as 9bf.B).
+
+### 9bg.D Version, docs, test build
+Version **3.10.0**. The five MD files. `PROJECT.md` 12ai. Test build. Arena 600 games, Hard Like people vs base, for DEVLOG (no bar; switch to Opus if worse by more than 0.05). Phone checklist:
+1. A computer with a bad hand votes yes to Deal again; with a good hand, no.
+2. Computers no longer snap their follow cards down instantly.
+3. After going out, a computer asks to watch someone.
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.

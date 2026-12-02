@@ -728,3 +728,24 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [~] E version 3.8.0 and MD files done; test build made; push waits for "push" and the phone test
 - [~] F phone checklist 9bd.F (`CODE.md` 9bd.F): item 3 passed (user 2026-11-29, 5-person Online game, seats each round; recording `testbed/recordings/2026-11-29.json` confirms a new table every round and play in the new order). Items 1, 2 and 4 not reported yet
 - [ ] Quick rules (`PROJECT.md` 13): one line on random seats, after the phone test
+
+## Plan 9be (3.8.1): lock breaker (`CODE.md` 9be, `PROJECT.md` 12ag; approved 2026-12-02 00:30)
+- [x] User approves 9be (2026-12-02 00:30)
+- [ ] A `lockedLead` in `src/ai/eval.ts` (next player void in every suit I hold, no joker)
+- [ ] B `chooseTakeAsk`: ask the trapper first, skipping the usual gates (Normal and Hard, both styles)
+- [ ] C tests from `testbed/recordings/2026-12-01.json` log 1043 (P3 asks P5), not-locked cases, fair play; arena for DEVLOG
+- [ ] D version 3.8.1, MD files, test build; push on "push"
+
+## Plan 9bf (3.9.0): attitude, grudges, payback, taunts (`CODE.md` 9bf, `PROJECT.md` 12ah; approved 2026-12-02 00:37)
+- [x] User approves 9bf; rival deals even though the dealer gets one card fewer; mood never changes votes or play
+- [ ] A mood (cocky, sore, level)
+- [ ] B new computer-only lines (appended), name filling for any target, 2 lines per trick cap
+- [ ] C payback: fade 0.85, close margin with grudge, rival deals, attack leads at the rival, refusals
+- [ ] D tests; E version 3.9.0, test build
+
+## Plan 9bg (3.10.0): small refinements to Like people (`CODE.md` 9bg, `PROJECT.md` 12ai; approved 2026-12-02 00:37)
+- [x] User approves 9bg (no rate tuning; lowest-card leads and asks unchanged)
+- [ ] A Deal again by the cards only, no random rolls
+- [ ] B follow timing (forced 600 to 1400 ms, choice at least 900 ms)
+- [ ] C watching after going out (never into memory)
+- [ ] D version 3.10.0, test build, arena for DEVLOG
