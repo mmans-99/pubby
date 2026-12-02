@@ -10,6 +10,7 @@ import { isBlank } from '../../src/net/netgame.ts';
 import type { PlayerId, Session } from '../../src/session/types.ts';
 import { seenBy } from '../../src/ai/seen.ts';
 import { playBotGame } from './botgame.ts';
+import { slow } from '../slow.ts';
 
 /** Every real card id a player other than `me` holds right now, plus the hidden piles. */
 function unseenIds(s: Session, me: PlayerId): Set<string> {
@@ -31,7 +32,7 @@ function realIdsIn(cs: readonly Card[]): string[] {
   return cs.filter((c) => !isBlank(c)).map((c) => c.id);
 }
 
-test('a computer player never receives a card but its own, in whole games at 2, 3, 5 and 8 players', () => {
+test('a computer player never receives a card but its own, in whole games at 2, 3, 5 and 8 players', slow, () => {
   for (const n of [2, 3, 5, 8]) {
     let checks = 0;
     playBotGame({

@@ -14,6 +14,7 @@ import { trustFrom } from '../../src/ai/trust.ts';
 import { seenBy } from '../../src/ai/seen.ts';
 import { playBotGame } from './botgame.ts';
 import { beliefLines } from '../../src/ai/readout.ts';
+import { slow } from '../slow.ts';
 
 /**
  * The same session with every unseen card moved around (for the bot `me`).
@@ -56,7 +57,7 @@ export function scrambled(full: Session, me: PlayerId, seed: number): Session {
   };
 }
 
-test('the bot makes the same move whatever the hidden cards are (at least 500 positions)', () => {
+test('the bot makes the same move whatever the hidden cards are (at least 500 positions)', slow, () => {
   let positions = 0;
   let changed = 0;
   for (const n of [2, 3, 5, 8]) {
@@ -83,7 +84,7 @@ test('the bot makes the same move whatever the hidden cards are (at least 500 po
 
 // CODE.md 9az.4 (3.7.0): the same check for Like people. Its new rules read only public facts (counts, grudges,
 // the log, my hand), so hidden cards must not change a move there either.
-test('Like people: the move is the same whatever the hidden cards are (at least 500 positions)', () => {
+test('Like people: the move is the same whatever the hidden cards are (at least 500 positions)', slow, () => {
   let positions = 0;
   let changed = 0;
   for (const n of [2, 3, 5, 8]) {
@@ -112,7 +113,7 @@ test('Like people: the move is the same whatever the hidden cards are (at least 
 // CODE.md 9at.3 (3.4.0): the same check with trust on. Trust is replayed from the public log and the
 // bot's own view, so hidden cards must still not change a move. Trust must change some moves, or the check
 // would prove nothing.
-test('with trust on, the bot makes the same move whatever the hidden cards are (at least 500 positions)', () => {
+test('with trust on, the bot makes the same move whatever the hidden cards are (at least 500 positions)', slow, () => {
   let positions = 0;
   let changed = 0;
   let influenced = 0;
@@ -166,7 +167,7 @@ test('scrambling keeps every pile the same size and the bot\'s own hand', () => 
 // CODE.md 9at.1 item 1 and 9aw.3 step 2 (3.3.0): with reading on, the move AND the hidden readout text
 // (what a computer player believes about the others) are the same whatever the hidden cards are. The
 // readout is built from the same memory and public view as the move, so it must not change either.
-test('with reading on, the move and the readout text are the same whatever the hidden cards are (at least 500 positions)', () => {
+test('with reading on, the move and the readout text are the same whatever the hidden cards are (at least 500 positions)', slow, () => {
   let positions = 0;
   let changed = 0;
   let readoutChanged = 0;
@@ -204,7 +205,7 @@ test('with reading on, the move and the readout text are the same whatever the h
 
 // 3.5.0 (CODE.md 9at.4 step 4): grudges and the human timing. Grudges are worked out from public events only,
 // and the think time reads only the decision's effort and stakes, so hidden cards must change neither.
-test('with grudges, the move and its think time are the same whatever the hidden cards are (at least 500 positions)', async () => {
+test('with grudges, the move and its think time are the same whatever the hidden cards are (at least 500 positions)', slow, async () => {
   const { grudgesFrom, rivalOf } = await import('../../src/ai/grudge.ts');
   const { thinkMs } = await import('../../src/ai/persona.ts');
   let positions = 0;

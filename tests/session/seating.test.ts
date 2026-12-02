@@ -8,6 +8,7 @@ import { applyAction, createSession, sameTable } from '../../src/session/session
 import type { PlayerId, Session, SeatingMode, SessionSetup } from '../../src/session/types.ts';
 import { act, dealAll, pickDealer, playRound, setupFor, startedRound } from './helpers.ts';
 import { playBotGame } from '../ai/botgame.ts';
+import { slow } from '../slow.ts';
 import { finishRecording, recordStep, startRecording } from '../../src/session/recording.ts';
 import { replayRecording } from '../../src/session/recording_replay.ts';
 
@@ -109,16 +110,28 @@ test('a save from before 3.8.0 (no seating field) plays as host', () => {
   assert.deepEqual(drawn(nextRound(old, 14)), []);
 });
 
-test("200 whole games with random seats every round (3, 5 and 8 players): no refused or crashed moves", () => {
+test("3 whole games with random seats every round (one each at 3, 5 and 8 players): fast smoke (9bh.A)", () => {
   let finished = 0;
-  for (let seed = 1; seed <= 200; seed++) {
+  for (let seed = 1; seed <= 3; seed++) {
     const n = [3, 5, 8][seed % 3]!;
     const r = playBotGame({ players: n, levels: ['normal', 'hard', 'easy'], rounds: 2, seed: 700 + seed, seating: 'round' });
     assert.equal(r.refused, 0, `seed ${seed}, ${n} players: refused moves`);
     assert.equal(r.crashed, 0, `seed ${seed}, ${n} players: crashed decisions`);
     if (r.finished) finished += 1;
   }
-  assert.equal(finished, 200, 'every game finished');
+  assert.equal(finished, 3, 'every game finished');
+});
+
+test("30 whole games with random seats every round (3, 5 and 8 players): no refused or crashed moves (9bh.B.1, slow set)", slow, () => {
+  let finished = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const n = [3, 5, 8][seed % 3]!;
+    const r = playBotGame({ players: n, levels: ['normal', 'hard', 'easy'], rounds: 2, seed: 700 + seed, seating: 'round' });
+    assert.equal(r.refused, 0, `seed ${seed}, ${n} players: refused moves`);
+    assert.equal(r.crashed, 0, `seed ${seed}, ${n} players: crashed decisions`);
+    if (r.finished) finished += 1;
+  }
+  assert.equal(finished, 30, 'every game finished');
 });
 
 test("random seats per game, whole games at 3, 5 and 8 players: no refused or crashed moves", () => {

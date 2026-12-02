@@ -731,12 +731,12 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 ## Plan 9bh: faster checks (`CODE.md` 9bh; approved 2026-12-02 07:52; build before 9be; no new version)
 - [x] User approves 9bh (2026-12-02 07:52)
-- [ ] A fast and slow test sets (`npm test`, `npm run test:slow` / `test:all`); CI runs `test:all`
-- [ ] B trim: random-seat games 200 → 30, fair-play versions share 200 positions, shared bot games
-- [ ] C Pages workflow skips notes-only pushes (`paths-ignore`)
-- [ ] D arena rule (600 games, report only, card-choice changes only)
-- [ ] E browser checks once per build; fix or retire react, lasttrick, lasttwo, ffstop
-- [ ] F/G docs and DEVLOG times (fast under 1 min, all under 3 min); push on "push"
+- [x] A fast and slow test sets (`npm test`; `npm run test:slow` and `test:all` run everything); CI runs `test:all`
+- [ ] B trim: seating 200 → 30 games done (30 in the slow set, 3 as fast smoke); fair-play versions sharing 200 positions and shared bot games NOT done, so the slow set is still ~8 min (target under 3)
+- [x] C Pages workflow skips notes-only pushes (`paths-ignore`)
+- [ ] D arena rule written in CODE 9bh.D (working rule, no code); nothing to run now
+- [ ] E browser checks once per build; react, lasttrick, lasttwo, ffstop still to be fixed or retired (not run in this build)
+- [x] F/G docs and DEVLOG times (fast set 64 s, full set 8 min 5 s on this machine); push on "push"
 
 ## Plan 9be (3.8.1): lock breaker (`CODE.md` 9be, `PROJECT.md` 12ag; approved 2026-12-02 00:30)
 - [x] User approves 9be (2026-12-02 00:30)

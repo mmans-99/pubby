@@ -2,6 +2,14 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-02 (Haiku, build of plan 9bh) — faster checks, part 1 (no app change, still 3.8.0)
+- Fast/slow sets: `tests/slow.ts` (`slow` option, skipped unless `PUBBY_SLOW=1`). `npm test` = fast set; `npm run test:slow` and `npm run test:all` = everything. Marked slow: fair-play five (9bh.B.2 not done yet), forfeit 200 games, decide whole-game, seen whole-game, 8-player recording size.
+- Seating: 200 random-seat games → 30 in the slow set, plus a 3-game fast smoke (one per player count).
+- CI (`.github/workflows/pages.yml`): `paths-ignore` for `**.md`, `testbed/recordings/**`, `testbed/**.py` (9bh.C); CI runs `npm run test:all`.
+- Measured here: fast set 64 s (was 9.4 min for the old full set), all 837 tests 8 min 5 s (target under 3 min, not met). All 827 fast tests pass; 0 fail.
+- Not done: 9bh.B.2 (fair-play versions sharing one 200-position set) and 9bh.B.3 (shared bot games for forfeit, decide, seen); 9bh.E (react, lasttrick, lasttwo, ffstop flaky checks). Stopped before these so the next session can take them, and nothing from 9be, 9bf, 9bg was started.
+- Environment note: this clone had no `node_modules`; linked to `/opt/npm-tools/node_modules` (git-ignored).
+
 ## 2026-12-02 (Opus, 07:38 to 07:55) — test review; plan 9bh (faster checks) (docs only, still 3.8.0)
 - Measured on this machine: `npm run check` 9 s; `npm test` 836 of 836 pass in 9.4 minutes, of which 9 tests take 505 s (random-seat games 210 s, five fair-play versions 233 s, three whole-game bot tests and the recording size test 81 s). The other 827 tests take about 40 s.
 - User approved plan 9bh: fast and slow test sets, trimmed slow tests (same coverage), no Pages build for notes-only pushes, arena only for card-choice changes (600 games, report only; never 2000 unless asked), browser checks once per build, fix or retire the four flaky checks. Haiku builds 9bh before 9be.

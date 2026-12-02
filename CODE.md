@@ -172,6 +172,8 @@ The `content/` folder keeps catch-phrases and emojis in one editable place, sinc
 
 ## 8. Testing
 
+- **Which checks run when (9bh.F, replaces 9o.4):** `npm test` is the fast set (about 1 minute; slow tests skipped). `npm run test:all` runs everything (CI and before asking to push). Heavy whole-game and position-sweep tests import `slow` from `tests/slow.ts`.
+
 - **Rules engine:** Unit tests for every rule in `PROJECT.md`. Each open question gets a test once it is decided.
 - **Scoring:** A table-driven test for each player count, copied from section 11 of `PROJECT.md`.
 - **Hidden information:** Tests that a client's view never contains another player's hand or hidden deck.

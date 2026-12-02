@@ -8,6 +8,8 @@
     "build": "node build.mjs",
     "check": "tsc --noEmit -p tsconfig.rules.json && tsc --noEmit -p tsconfig.json",
     "test": "tsx --test \"tests/**/*.test.ts\"",
+    "test:slow": "PUBBY_SLOW=1 tsx --test \"tests/**/*.test.ts\"",
+    "test:all": "PUBBY_SLOW=1 tsx --test \"tests/**/*.test.ts\"",
     "testbed": "node testbed/build.mjs",
     "recordings": "tsx testbed/recordings_check.ts"
   },

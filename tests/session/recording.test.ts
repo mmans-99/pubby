@@ -17,6 +17,7 @@ import type { Session } from '../../src/session/types.ts';
 // so the ceiling is that measured figure plus 10%. The format is unchanged (see DEVLOG 3.4.0).
 const SIZE_CEILING = 233_500;
 import { seededRng } from '../../src/rules/rng.ts';
+import { slow } from '../slow.ts';
 
 const NOW = Date.UTC(2026, 10, 22, 10, 0, 0);
 const ANN = 'Annabelle Quill';
@@ -145,7 +146,7 @@ test('the replay catches a hand that does not match the log (9av.B)', () => {
   assert.ok(report.problem?.includes('snapshot says'), report.problem ?? '');
 });
 
-test('a real 8-player, 10-round game: size and replay (target 100 KB, ceiling measured + 10%)', () => {
+test('a real 8-player, 10-round game: size and replay (target 100 KB, ceiling measured + 10%)', slow, () => {
   const { recording, session } = recordBotGame(8, 10, 22, 2);
   assert.equal(session.rounds.length >= 10, true);
   const json = JSON.stringify(recording);

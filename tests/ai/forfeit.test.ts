@@ -4,9 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { playBotGame } from './botgame.ts';
+import { slow } from '../slow.ts';
 
 // 3.6.0 (9ay.E): computers now forfeit a last two they cannot win, so the rule is: only in the last two.
-test('200 bot games: a computer player forfeits only in the last two (9ay.E)', () => {
+test('200 bot games: a computer player forfeits only in the last two (9ay.E)', slow, () => {
   let forfeits = 0;
   let couldForfeit = 0;
   for (let g = 0; g < 200; g++) {

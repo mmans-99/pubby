@@ -5,6 +5,8 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+    # 9bh.C: notes-only pushes (docs, recordings, Python testbed scripts) do not rebuild or redeploy the app.
+    paths-ignore: ['**.md', 'testbed/recordings/**', 'testbed/**.py']
   workflow_dispatch:
 
 permissions:
@@ -26,7 +28,7 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm run check
-      - run: npm test
+      - run: npm run test:all  # 9bh.A.3: CI runs the full set so nothing goes live untested
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

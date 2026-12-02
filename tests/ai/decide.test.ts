@@ -10,8 +10,9 @@ import { seededRng } from '../../src/rules/rng.ts';
 import { applyAction, createSession } from '../../src/session/session.ts';
 import { cards, position } from './position.ts';
 import { playBotGame, type SeatLevel } from './botgame.ts';
+import { slow } from '../slow.ts';
 
-test('every move is legal in whole games at 2, 3, 5 and 8 players, at every level', () => {
+test('every move is legal in whole games at 2, 3, 5 and 8 players, at every level', slow, () => {
   const levelSets: SeatLevel[][] = [['normal'], ['easy'], ['hard'], ['normal', 'easy', 'hard', 'random']];
   for (const n of [2, 3, 5, 8]) {
     for (const levels of levelSets) {
