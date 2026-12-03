@@ -2,7 +2,7 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
-## 2026-12-03 (Haiku, build of plan 9bf, 21:10 to 22:10) — attitude: grudges, payback, taunts (3.9.0, not committed; not pushed)
+## 2026-12-03 (Haiku, build of plan 9bf, 21:10 to 22:10) — attitude: grudges, payback, taunts (3.9.0, pushed to main as 348f2b7)
 - Repo: cloned shallow to `/home/claude/pubby` at 38f5fef (3.8.1 on main, plan 9be built). `node_modules` linked to `/opt/npm-tools` (git-ignored). Plan check: `CODE.md` 9bf approved (2026-12-02 00:37, with the changes there). Built by Haiku under the CLAUDE.md exception.
 - Mood (9bf.A, `src/ai/grudge.ts` `moodOf`): cocky or sore from the last round first, then points alone after two or more completed rounds (`session.rounds.length`). Mood is for lines only; votes and card play unchanged.
 - Taunts (9bf.B, `src/ai/react.ts` `attitudeFor`, `src/content/catch-phrases.md`): 22 lines appended to "Computer players only" (existing numbers unchanged). Slap on a person 0.6 × rate (taunt pool with the old "You got slapped" and "Take my cards!"); a person's slap on me starts a grudge line (0.5 × rate); cocky and sore lines replace the normal line with 0.5; the rival I make deal gets a deal line. At most 2 computer lines a trick (`trickLines` in `src/ui/bots.ts`).
@@ -19,7 +19,7 @@ Newest entries at the top. One entry per session, added before each commit.
   2. Slap it a few times: it says a grudge line; later its rival lines appear and, when it wins, it picks you to deal.
   3. When it is winning on points it brags; when it is last it complains.
   4. Never more than two computer lines in one trick.
-- Not done: commit and push (waiting for the phone test and "push").
+- Pushed to main as 348f2b7 on the user's "push" (2026-12-03 21:58), before the phone test; the user will test later.
 
 ## 2026-12-02 (Haiku, build of plan 9be, 12:00 to 12:15) — lock breaker: a trapped computer asks the trapper (3.8.1, not committed; not pushed)
 - Repo: the session had no clone; the user asked for it and it was attached read-only (add_repo, read). Cloned to `/home/claude/mmans-99/pubby` at 089efa2 (plan 9bh on main, 3.8.0). This clone cannot push; push needs access attached with push rights.
