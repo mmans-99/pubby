@@ -12,7 +12,7 @@
  * The rival is the player with the highest grudge, if it is at least `rivalAt`.
  */
 
-import type { PlayerId, SessionEvent } from '../session/types.ts';
+import type { PlayerId, Session, SessionEvent } from '../session/types.ts';
 
 /** Grudge per player; a missing player counts as 0. */
 export type GrudgeMap = Readonly<Partial<Record<PlayerId, number>>>;
@@ -20,11 +20,15 @@ export type GrudgeMap = Readonly<Partial<Record<PlayerId, number>>>;
 /** 3.5.0 tuning: one place to change. `closeMargin` is how close two choices must be to count as close. */
 export const GRUDGE_TUNING = {
   slap: 1,
+  /** 9bf.C item 1 (3.9.0): a slap that makes me pick up this many cards or more counts `slapBig`. */
+  bigPickup: 4,
+  slapBig: 1.5,
   refuse: 2,
   takeMine: 0.5,
   /** A take of my cards counts only when I had this many cards or fewer (see the file comment). */
   fewCards: 2,
-  fade: 0.7,
+  /** 9bf.C item 1 (3.9.0): was 0.7; grudges last longer. */
+  fade: 0.85,
   /** The rival is the highest grudge if it is at least this. */
   rivalAt: 2,
   /** Close choices: within this much of the best (search average for Hard, lead risk for Normal). */
@@ -44,7 +48,7 @@ export function grudgesFrom(events: readonly SessionEvent[], me: PlayerId, order
     if (e.type === 'roundStarted') {
       for (const p of order) grudge[p] = (grudge[p] ?? 0) * GRUDGE_TUNING.fade;
     } else if (e.type === 'slapped' && e.slapped === me && e.slapper !== me) {
-      add(e.slapper, GRUDGE_TUNING.slap);
+      add(e.slapper, e.cardsPickedUp >= GRUDGE_TUNING.bigPickup ? GRUDGE_TUNING.slapBig : GRUDGE_TUNING.slap);
     } else if (e.type === 'takeAnswered' && e.requester === me && e.target !== me && !e.accepted) {
       add(e.target, GRUDGE_TUNING.refuse);
     } else if (e.type === 'cardsTaken' && e.target === me && e.requester !== me && e.count <= GRUDGE_TUNING.fewCards) {
@@ -66,4 +70,24 @@ export function rivalOf(grudges: GrudgeMap, order: readonly PlayerId[]): PlayerI
     }
   }
   return best !== null && bestValue >= GRUDGE_TUNING.rivalAt ? best : null;
+}
+
+/**
+ * 9bf.A (3.9.0): the mood a computer player shows in its lines. Public scores and the last round only; it never
+ * changes votes or card play. Cocky: I won the last round, or I am first on points alone after 2 or more rounds.
+ * Sore: I lost the last round, or I am last on points alone after 2 or more rounds. If both apply, the last round decides.
+ */
+export type Mood = 'cocky' | 'sore' | 'level';
+
+export function moodOf(session: Session, me: PlayerId): Mood {
+  if (session.previous?.winner === me) return 'cocky';
+  if (session.previous?.loser === me) return 'sore';
+  // Completed rounds (session.rounds): points count only after two or more.
+  if (session.rounds.length < 2) return 'level';
+  const mine = session.scores[me] ?? 0;
+  const others = session.order.filter((p) => p !== me).map((p) => session.scores[p] ?? 0);
+  if (others.length === 0) return 'level';
+  if (others.every((o) => mine > o)) return 'cocky';
+  if (others.every((o) => mine < o)) return 'sore';
+  return 'level';
 }

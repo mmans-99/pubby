@@ -22,8 +22,8 @@
  */
 
 import { decide, type Decision } from '../ai/decide.ts';
-import { reactionFor, rivalReactionFor } from '../ai/react.ts';
-import { grudgesFrom, rivalOf, type GrudgeMap } from '../ai/grudge.ts';
+import { attitudeFor, reactionFor, rivalReactionFor } from '../ai/react.ts';
+import { grudgesFrom, moodOf, rivalOf, type GrudgeMap } from '../ai/grudge.ts';
 import { rebuild, remember, type Memory } from '../ai/memory.ts';
 import { afterWaitMs, onlyQuiet, thinkMs, type Level, type Persona } from '../ai/persona.ts';
 import { isPeoplePlay } from '../ai/people.ts';
@@ -84,6 +84,8 @@ interface Driver {
   readonly trust: Map<PlayerId, { len: number; map: Record<PlayerId, number> }>;
   /** 3.5.0 (9at.4 step 1): each computer player's grudges, cached by the log length it was made at. */
   readonly grudges: Map<PlayerId, { len: number; map: GrudgeMap }>;
+  /** 9bf.B.3 (3.9.0): computer lines shown in the current trick (at most 2 across all computer players). */
+  trickLines: number;
 }
 
 let driver: Driver | null = null;
@@ -198,6 +200,7 @@ function driverFor(g: SavedGame): Driver {
     lastReact: new Map(),
     trust: new Map(),
     grudges: new Map(),
+    trickLines: 0,
   };
   return driver;
 }
@@ -236,14 +239,19 @@ function reactTo(d: Driver, s: Session, events: readonly SessionEvent[], bots: r
     let shown = 0;
     for (const id of bots) {
       if (shown >= REACT_PER_EVENT) break;
+      // 9bf.B.3 (3.9.0): at most 2 computer lines per trick across all computer players.
+      if (d.trickLines >= 2) break;
       if (now - (d.lastReact.get(id) ?? 0) < REACT_GAP_MS) continue;
       // 3.5.0 (9at.4 step 1): a rival line replaces the normal one, with chance 0.4 + 0.1 × grudge.
       const rival = seats[id]!.level === 'easy' ? null : rivalOf(grudgesOf(d, s, id), s.order);
       const rivalLine = rivalReactionFor(e, id, humans, rng, CATCH_PHRASES, rival, rival ? (grudgesOf(d, s, id)[rival] ?? 0) : 0);
-      const r = rivalLine ?? reactionFor(e, id, humans, seats[id]!, rng, CATCH_PHRASES);
+      // 9bf.B (3.9.0): attitude lines (taunts, mood, grudge, the rival's deal) before the normal line.
+      const attitude = rivalLine === null ? attitudeFor(e, id, humans, seats[id]!, rng, CATCH_PHRASES, { mood: moodOf(s, id), rival }) : null;
+      const r = rivalLine ?? attitude?.index ?? reactionFor(e, id, humans, seats[id]!, rng, CATCH_PHRASES);
       if (r === null) continue;
-      const about = rivalLine !== null ? rival ?? undefined : undefined;
+      const about = rivalLine !== null ? rival ?? undefined : attitude?.about;
       d.lastReact.set(id, now);
+      d.trickLines += 1;
       shown += 1;
       const delay = fast ? Math.random() * 300 : 300 + Math.random() * 900;
       window.setTimeout(() => {
@@ -252,6 +260,8 @@ function reactTo(d: Driver, s: Session, events: readonly SessionEvent[], bots: r
         if (getState().game?.net?.role === 'host') hostSendReaction(id, r, about);
       }, delay);
     }
+    // 9bf.B.3: a new trick (or round) starts a new count of computer lines.
+    if (e.type === 'trickResolved' || e.type === 'roundStarted') d.trickLines = 0;
   }
 }
 

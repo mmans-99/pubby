@@ -747,10 +747,11 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 ## Plan 9bf (3.9.0): attitude, grudges, payback, taunts (`CODE.md` 9bf, `PROJECT.md` 12ah; approved 2026-12-02 00:37)
 - [x] User approves 9bf; rival deals even though the dealer gets one card fewer; mood never changes votes or play
-- [ ] A mood (cocky, sore, level)
-- [ ] B new computer-only lines (appended), name filling for any target, 2 lines per trick cap
-- [ ] C payback: fade 0.85, close margin with grudge, rival deals, attack leads at the rival, refusals
-- [ ] D tests; E version 3.9.0, test build
+- [x] A mood (cocky, sore, level) (`moodOf`, grudge.ts; built 3.9.0)
+- [x] B new computer-only lines (appended), name filling for any target, 2 lines per trick cap (react.ts `attitudeFor`, bots.ts)
+- [x] C payback: fade 0.85, close margin with grudge, rival deals, attack leads at the rival, refusals (moves.ts)
+- [x] D tests (`tests/ai/attitude.test.ts`, 14 new; react and grudge tests updated)
+- [~] E version 3.9.0 set; test build made; waiting for the phone checklist (CODE 9bf.E) before "push"
 
 ## Plan 9bg (3.10.0): small refinements to Like people (`CODE.md` 9bg, `PROJECT.md` 12ai; approved 2026-12-02 00:37)
 - [x] User approves 9bg (no rate tuning; lowest-card leads and asks unchanged)

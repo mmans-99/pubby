@@ -2,6 +2,25 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-03 (Haiku, build of plan 9bf, 21:10 to 22:10) — attitude: grudges, payback, taunts (3.9.0, not committed; not pushed)
+- Repo: cloned shallow to `/home/claude/pubby` at 38f5fef (3.8.1 on main, plan 9be built). `node_modules` linked to `/opt/npm-tools` (git-ignored). Plan check: `CODE.md` 9bf approved (2026-12-02 00:37, with the changes there). Built by Haiku under the CLAUDE.md exception.
+- Mood (9bf.A, `src/ai/grudge.ts` `moodOf`): cocky or sore from the last round first, then points alone after two or more completed rounds (`session.rounds.length`). Mood is for lines only; votes and card play unchanged.
+- Taunts (9bf.B, `src/ai/react.ts` `attitudeFor`, `src/content/catch-phrases.md`): 22 lines appended to "Computer players only" (existing numbers unchanged). Slap on a person 0.6 × rate (taunt pool with the old "You got slapped" and "Take my cards!"); a person's slap on me starts a grudge line (0.5 × rate); cocky and sore lines replace the normal line with 0.5; the rival I make deal gets a deal line. At most 2 computer lines a trick (`trickLines` in `src/ui/bots.ts`).
+- Payback (9bf.C): grudge fade 0.85; a slap that makes me pick up 4 or more adds 1.5; close margin with a person rival 0.05 + 0.02 × grudge (max 0.12); Like people's attack at the rival with chance × (1 + 0.5 × grudge) (max 0.5); Classic attacks only the rival at grudge 3 or more, chance 0.15; refusal chance at least 0.5 + 0.1 × grudge (max 0.8), +0.1 while sore; the rival deals with chance 0.7 as round winner (about 85% in all, since the weighted pick still runs otherwise).
+- Reading of two plan points: "refusal chance" is applied only when the asker has a grudge (the personality chance is kept as the floor); the rival deal uses `rivalOf` (grudge at least 2), so a rival with grudge 1 does not get it.
+- Tests: `tests/ai/attitude.test.ts` (new, 14); `tests/ai/react.test.ts` (2 tests moved from `reactionFor` to `attitudeFor`, 1 added). `npm run check` clean; `npm test` 854 of 854 pass (865 total with slow tests skipped).
+- Arena (9bh.D, one 600-game run, report only): `testbed/ai_arena.ts --games 600 --players 5 --levels hard,base-hard --rotate`. 600 of 600 finished, refused 0, crashed 0. Average place: hard 3.013, base-hard (frozen 3.7.1) 2.980, so 0.033 places behind (the stop line is 0.05). Under the stop line, so 9bf stays. Asks per computer round 0.256 (was 0.161 in base).
+- Browser checks (`run_checks.py --since origin/main`): solo 37 of 37; lobby 73; netgame 97; netvotes 31; online 81; offline 20; sound 44; back 14; tablet 155; playthrough 53 (after a fix). drawer_check failed once on "the sheet stays scrolled after a redraw" and passed on re-run (9 of 9): timing noise, not this change.
+- Fix to a checker: `testbed/playthrough.py` clicked `label.toggle`, which since 3.8.0 matches three toggles (seating switches too). It now clicks the one labelled "Joker rule".
+- Version 3.9.0 in `package.json`. MD files: CODE (9bf built notes), PROJECT (12ah status), TODO (9bf A to E), DEVLOG. CLAUDE.md: no rule change.
+- Test build: https://claude.ai/artifact/P5auZooLv6Ki6VqY7RrwKs (single player, from `dist/index.html`). Its stats download may not work in the artifact viewer (same as 3.8.0).
+- Phone checklist (CODE 9bf.E), still to test:
+  1. Get slapped by the computer: it says a slap line, sometimes with your name.
+  2. Slap it a few times: it says a grudge line; later its rival lines appear and, when it wins, it picks you to deal.
+  3. When it is winning on points it brags; when it is last it complains.
+  4. Never more than two computer lines in one trick.
+- Not done: commit and push (waiting for the phone test and "push").
+
 ## 2026-12-02 (Haiku, build of plan 9be, 12:00 to 12:15) — lock breaker: a trapped computer asks the trapper (3.8.1, not committed; not pushed)
 - Repo: the session had no clone; the user asked for it and it was attached read-only (add_repo, read). Cloned to `/home/claude/mmans-99/pubby` at 089efa2 (plan 9bh on main, 3.8.0). This clone cannot push; push needs access attached with push rights.
 - Plan check: CODE 9be approved (2026-12-02 00:30); 9bh finished before it (on main). Haiku builds it per the exception in CLAUDE.md (approved plan written for Haiku).

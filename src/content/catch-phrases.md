@@ -59,3 +59,25 @@ The "Everyone" list is the 😂 reactions sheet, on every phone, and the compute
 - Not a chance, {name}!!
 - Keep them, {name}
 - Not done yet!!
+- Loser!!
+- Pick them up, loser!!
+- Get slapped, {name}!!
+- Too easy, {name}!!
+- Sit down, {name}!!
+- Too good!!
+- Bow down!!
+- Learn from the best!!
+- Easy game!!
+- Is that all you've got?!
+- Read it and weep!!
+- This game is broken!!
+- You all cheated!!
+- I wasn't even trying!!
+- Lucky, {name}. Pure luck.
+- Shuffle properly next time!!
+- Whatever!!
+- You'll pay for that, {name}!!
+- I won't forget that, {name}
+- Big mistake, {name}!!
+- Your turn to deal, {name}!!
+- Deal, {name}. Chop chop!!

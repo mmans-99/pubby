@@ -94,7 +94,7 @@ export function decide(
   }
 
   // 9ar.2 (L): the winner picks who deals, before the deal.
-  if (v.phase === 'chooseDealer' && v.chooser === me) return one(chooseDealer(seen, rng), 'hard', 0.5);
+  if (v.phase === 'chooseDealer' && v.chooser === me) return one(chooseDealer(seen, rng, persona.level === 'easy' ? {} : grudges), 'hard', 0.5);
   if (v.chooser === me) return one(chooseLeader(seen, rng), 'hard', 0.5);
 
   if (v.phase === 'playing') {

@@ -21,7 +21,7 @@ import { unknownPool, type Memory } from './memory.ts';
 import { HARD_POOL, HARD_SAMPLES, imagine, pickUpShare, scoreRound, searchScores, wastePileFrom } from './search.ts';
 import { sampleDeals } from './sample.ts';
 import { weightedDeals, weightedSample, type Weighted } from './read.ts';
-import { GRUDGE_TUNING, rivalOf, type GrudgeMap } from './grudge.ts';
+import { GRUDGE_TUNING, moodOf, rivalOf, type GrudgeMap } from './grudge.ts';
 import type { AiSeen } from './seen.ts';
 
 function pickRandom<T>(items: readonly T[], rng: Rng): T | undefined {
@@ -101,7 +101,7 @@ function rivalLeadChoice(
   best: number,
 ): string | undefined {
   if (seen.view.ledSuit !== null || ctx.rival === null) return undefined;
-  const close = options.filter((o) => o.value >= best - GRUDGE_TUNING.closeMargin);
+  const close = options.filter((o) => o.value >= best - ctx.rivalMargin);
   if (close.length < 2) return undefined;
   const weighted = ctx.deals ?? weightedSample(m, seen, NORMAL_SAMPLES, rng, trust);
   let pick: { id: string; hurt: number } | undefined;
@@ -134,6 +134,10 @@ interface CardContext {
   readonly rng: Rng;
   /** 3.5.0: the rival (grudge.ts), or null. Never set for Easy. */
   readonly rival: PlayerId | null;
+  /** 9bf.C item 2 (3.9.0): the rival's grudge (0 with no rival), for the attack and the close margin. */
+  readonly rivalGrudge: number;
+  /** 9bf.C item 2 (3.9.0): how close two lead choices must be: wider against a rival who is a person. */
+  readonly rivalMargin: number;
   /** Set by the rule that decides: Normal's risk for the card it chose (for the timing effort). */
   risk: number | null;
   /** Set by Hard's search: the gap between its best and second-best card (for the timing effort). */
@@ -195,11 +199,15 @@ export function chooseCardDetail(
   const normalDeals = persona.level === 'easy' ? null : weightedSample(m, seen, NORMAL_SAMPLES, rng, trust);
   // 3.5.0: the rival only changes Normal and Hard; Easy never reads grudges.
   const rival = persona.level === 'easy' ? null : rivalOf(grudges, seen.session.order);
+  const rivalGrudge = rival === null ? 0 : (grudges[rival] ?? 0);
+  const rivalIsPerson = rival !== null && seen.session.players.find((p) => p.id === rival)?.computer === false;
   const ctx: CardContext = {
     deals: normalDeals,
     scale: persona.level === 'easy' ? 1 : situationScale(seen),
     rng,
     rival,
+    rivalGrudge,
+    rivalMargin: rivalIsPerson ? Math.min(0.12, 0.05 + 0.02 * rivalGrudge) : GRUDGE_TUNING.closeMargin,
     risk: null,
     gap: null,
   };
@@ -296,8 +304,9 @@ function leadCard(
   const people = isPeoplePlay(persona.style, persona.level);
   if (people && jokerId && jokerEscapes(hand.length, options.map((o) => o.chance))) return jokerId;
   // 9bb.C (Like people): before the normal lead, attack a suit someone still holding cards is known to be missing.
-  if (people) {
-    const attack = attackLead(seen, m, persona, options, ctx);
+  // 9bf.C item 4 (3.9.0): Classic also attacks, but only its rival, only with grudge 3 or more, at chance 0.15.
+  if (people || (ctx.rival !== null && ctx.rivalGrudge >= 3)) {
+    const attack = attackLead(seen, m, persona, options, ctx, !people);
     if (attack !== undefined) {
       lastLeadTag = { cardId: attack, kind: 'attack' };
       return attack;
@@ -306,7 +315,7 @@ function leadCard(
   // 3.5.0 (9at.4 step 1): Normal, between suits that are about equally safe, leads the suit the rival holds high in.
   if (persona.level === 'normal' && ctx.rival !== null && ctx.deals && !people) {
     const rival = ctx.rival;
-    const close = options.filter((o) => o.risk <= best!.risk + GRUDGE_TUNING.closeMargin);
+    const close = options.filter((o) => o.risk <= best!.risk + ctx.rivalMargin);
     if (close.length > 1) {
       const hurt = (o: { suit: Suit }): number => pHigherW(ctx.deals!, rival, o.suit, GRUDGE_TUNING.highAbove);
       const pick = close.reduce((a, b) => (hurt(b) > hurt(a) + 1e-9 ? b : a));
@@ -317,7 +326,7 @@ function leadCard(
   if (people && persona.level === 'normal' && ctx.deals) {
     const rival = ctx.rival;
     const leader = fewestCardsOther(seen);
-    const close = options.filter((o) => o.risk <= best!.risk + GRUDGE_TUNING.closeMargin);
+    const close = options.filter((o) => o.risk <= best!.risk + ctx.rivalMargin);
     if (close.length > 1) {
       const hurt = (o: { suit: Suit }): number =>
         (rival !== null ? pHigherW(ctx.deals!, rival, o.suit, GRUDGE_TUNING.highAbove) : 0) +
@@ -355,6 +364,7 @@ function attackLead(
   persona: Persona,
   options: readonly { suit: Suit; cards: readonly StandardCard[] }[],
   ctx: CardContext,
+  classic = false,
 ): string | undefined {
   const deals = ctx.deals;
   if (!deals || seen.view.myHand.length < PEOPLE_TUNING.attackMinCards) return undefined;
@@ -366,6 +376,9 @@ function attackLead(
     if (!low) continue;
     const z = activeOthers(m, seen).find((p) => pVoid(m, seen, p, o.suit) === 1);
     if (z === undefined) continue;
+    // 9bf.C item 4 (3.9.0): the player who would be slapped is my rival.
+    const atRival = ctx.rival !== null && z === ctx.rival;
+    if (classic && !(atRival && ctx.rivalGrudge >= 3)) continue;
     // The players who play after me and before Z in this trick (Z itself is the one who would be slapped).
     const between: PlayerId[] = [];
     for (let step = 1; step < m.order.length; step++) {
@@ -376,7 +389,13 @@ function attackLead(
     const higher = between.some((p) => pHigherW(deals, p, o.suit, low.rank) >= PEOPLE_TUNING.attackHigherChance);
     // 9bc.B.4 (3.7.2): no higher card in this suit, so try the next suit (was `return undefined`).
     if (!higher) continue;
-    return ctx.rng() < attackLeadChance(persona.personality) ? low.id : undefined;
+    // 9bf.C item 4: Like people's attack at the rival is more likely with grudge: chance x (1 + 0.5 × grudge), max 0.5.
+    const chance = classic
+      ? 0.15
+      : atRival
+        ? Math.min(0.5, attackLeadChance(persona.personality) * (1 + 0.5 * ctx.rivalGrudge))
+        : attackLeadChance(persona.personality);
+    return ctx.rng() < chance ? low.id : undefined;
   }
   return undefined;
 }
@@ -720,8 +739,20 @@ export function chooseTakeAnswer(
   }
   if (!refuseHasReason(seen, m, requester, grudges)) return yes;
   if (!refuseCostsNothing(seen, m, persona, requester, rng, trust)) return yes;
-  if (rng() < REFUSE_CHANCE[persona.personality]) return { type: 'answerTake', by: seen.me, requester, accept: false };
+  if (rng() < refuseChance(seen, persona, requester, grudges)) return { type: 'answerTake', by: seen.me, requester, accept: false };
   return yes;
+}
+
+/**
+ * 9bf.C item 5 (3.9.0): the refusal chance. With a grudge against the asker it is at least 0.5 + 0.1 × grudge (max 0.8),
+ * and while I am sore (mood, grudge.ts) it is 0.1 higher, never above 0.8.
+ */
+export function refuseChance(seen: AiSeen, persona: Persona, requester: PlayerId, grudges: GrudgeMap): number {
+  const base = REFUSE_CHANCE[persona.personality];
+  const grudge = grudges[requester] ?? 0;
+  const sore = moodOf(seen.session, seen.me) === 'sore' ? 0.1 : 0;
+  const withGrudge = grudge > 0 ? Math.max(base, 0.5 + 0.1 * grudge) : base;
+  return Math.min(0.8, withGrudge + sore);
 }
 
 /** 9ay.F (3.5.0): a refusal chance by personality (Normal and Hard). Windup refuses most often, careful least. */
@@ -970,7 +1001,10 @@ export function chooseLeader(seen: AiSeen, rng: Rng): SessionAction {
  * 9ar.2 (L): as last round's winner, who deals. A random other player, weighted to whoever is ahead
  * (weight = 1 + total score). Never myself: the computer deals only when no one else is left.
  */
-export function chooseDealer(seen: AiSeen, rng: Rng): SessionAction {
+export function chooseDealer(seen: AiSeen, rng: Rng, grudges: GrudgeMap = {}): SessionAction {
+  // 9bf.C item 3 (3.9.0): as round winner, usually make my rival (grudge at least rivalAt) deal.
+  const rival = rivalOf(grudges, seen.session.order);
+  if (rival !== null && rival !== seen.me && rng() < 0.7) return { type: 'chooseDealer', by: seen.me, dealer: rival };
   const others = seen.session.order.filter((p) => p !== seen.me);
   const weights = others.map((p) => 1 + Math.max(0, seen.session.scores[p] ?? 0));
   const total = weights.reduce((a, b) => a + b, 0);

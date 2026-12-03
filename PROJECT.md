@@ -1038,6 +1038,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Taunts:** new computer-only lines for slapping ("Loser!!", "Get slapped, {name}!!"), cocky lines ("Bow down!!"), sore lines ("This game is broken!!"), grudge lines ("You'll pay for that, {name}!!") and making someone deal ("Your turn to deal, {name}!!"). At most 2 computer lines a trick; the reactions switch still turns them off.
 - **Payback:** grudges last longer. In close choices the computer leans harder against its rival, aims attack leads at the rival, refuses the rival's take-cards asks more often, and as round winner usually makes the rival deal (the dealer usually gets one card fewer; the user wants it anyway). Mood never changes votes or card play.
 - No game rule changes; public information only.
+- **Status (3.9.0, built 2026-12-03):** mood, taunt lines, payback and tests are in; phone checklist (CODE 9bf.E) pending.
 
 ### 12ai. Small refinements to Like people (PLAN, user 2026-12-02 00:30 and 00:37; build guide `CODE.md` 9bg; target 3.10.0; APPROVED)
 - **User (00:37):** no changes to make the numbers match people; the computer already plays well. Deal again depends only on the cards: a bad hand votes yes (and a rubbish one calls), a good hand votes no, with no random rolls.

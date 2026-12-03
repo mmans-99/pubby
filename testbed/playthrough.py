@@ -49,7 +49,8 @@ def setup_game(page, n, jokers):
             page.get_by_label('New player name').fill(name)
             page.get_by_role('button', name='Add', exact=True).click()
     if not jokers:
-        page.locator('label.toggle').click()
+        # 3.8.0 added the seating switches (also label.toggle); the joker rule is the one with this text.
+        page.locator('label.toggle').filter(has_text='Joker rule').click()
     page.get_by_role('button', name=f'Start game · {n} players').click()
 
 

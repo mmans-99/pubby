@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LAUGH, reactionFor } from '../../src/ai/react.ts';
+import { attitudeFor, LAUGH, reactionFor } from '../../src/ai/react.ts';
 import { seededRng } from '../../src/rules/rng.ts';
 import type { SessionEvent } from '../../src/session/types.ts';
 import { PERSONALITY_WEIGHTS, type Persona } from '../../src/ai/persona.ts';
@@ -12,22 +12,33 @@ const PHRASES = ['Hurry up!!', 'You got slapped', 'You got slapped by a kiiid', 
 const windup: Persona = { level: 'normal', personality: 'windup' };
 const slap = (slapper: string, slapped: string): SessionEvent => ({ type: 'slapped', slapper, slapped, cardsPickedUp: 2 });
 
-test('a slap by me gets "You got slapped" (or the kiiid version) most of the time for a wind-up player', () => {
+test('a slap by me of a computer gets "You got slapped" (or the kiiid version) most of the time for a wind-up player', () => {
   const seen = new Set<string>();
   for (let s = 1; s <= 200; s++) {
-    const r = reactionFor(slap('p1', 'p2'), 'p1', ['p1', 'p2'], windup, seededRng(s), PHRASES);
+    const r = reactionFor(slap('p1', 'p2'), 'p1', ['p3'], windup, seededRng(s), PHRASES);
     if (r !== null) seen.add(PHRASES[r] ?? '?');
   }
   assert.ok(seen.size > 0);
   for (const text of seen) assert.ok(['You got slapped', 'You got slapped by a kiiid'].includes(text), text);
 });
 
-test('a slap by me of a person may also offer my cards ("Take my cards!")', () => {
+test('a slap by me of a person may also offer my cards ("Take my cards!") (9bf.B: attitudeFor)', () => {
   const texts = ['You got slapped', 'You got slapped by a kiiid', 'Take my cards!'];
   let offered = 0;
   for (let s = 1; s <= 300; s++) {
-    const r = reactionFor(slap('p1', 'p2'), 'p1', ['p2'], windup, seededRng(s), texts);
+    const r = attitudeFor(slap('p1', 'p2'), 'p1', ['p2'], windup, seededRng(s), texts, { mood: 'level', rival: null })?.index ?? null;
     if (r !== null && texts[r] === 'Take my cards!') offered++;
+  }
+  assert.ok(offered > 0);
+});
+
+test('a person slapping me no longer gets the old revenge line from reactionFor (9bf: grudge lines instead)', () => {
+  for (let s = 1; s <= 50; s++) {
+    assert.equal(reactionFor(slap('p2', 'p1'), 'p1', ['p2'], windup, seededRng(s), PHRASES), null);
+  }
+  let offered = 0;
+  for (let s = 1; s <= 50; s++) {
+    if (attitudeFor(slap('p2', 'p1'), 'p1', ['p2'], windup, seededRng(s), PHRASES, { mood: 'level', rival: null })) offered++;
   }
   assert.ok(offered > 0);
 });

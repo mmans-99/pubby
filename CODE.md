@@ -5976,6 +5976,18 @@ Version **3.9.0**. The five MD files. `PROJECT.md` 12ah. Test build (single play
 3. When it is winning on points it brags; when it is last it complains.
 4. Never more than two computer lines in one trick.
 
+### 9bf built notes (3.9.0, Haiku, 2026-12-03)
+- `src/ai/grudge.ts`: `GRUDGE_TUNING.fade` 0.85 (was 0.7); a slap on me that picks up 4 or more adds `slapBig` 1.5 (`bigPickup` 4); `moodOf(session, me)` (9bf.A). "Two or more rounds played" counts `session.rounds.length`, and points count only from that point. The last round decides when both moods apply.
+- `src/ai/react.ts`: new `attitudeFor` (9bf.B). Slap on a person: 0.6 × reactRate, taking the old 1.5 × rate "You got slapped" / "Take my cards!" pool with the new "I slap a person" lines; `reactionFor` no longer answers a slap on a person, or a person's slap on me. Grudge start: 0.5 × rate. Cocky (win the round, go out first, slap while cocky) and sore (lose the round, pick up, slapped while sore): 0.5 replacement. Deal line: the rival I made deal, chance 1. `{name}` lines name a person only; with no person they are left out of the pool.
+- `src/ui/bots.ts` `reactTo`: order is rival line, then `attitudeFor`, then `reactionFor`. At most 2 computer lines per trick (`trickLines`, reset on `trickResolved` and `roundStarted`). The existing 5 s per computer player gap and `REACT_PER_EVENT` still apply.
+- Phrases: 22 new lines appended to the end of the "Computer players only" list. Nothing moved, so phone indexes still match.
+- Payback (9bf.C), `src/ai/moves.ts`: `CardContext` gets `rivalGrudge` and `rivalMargin` (0.05 + 0.02 × grudge, max 0.12, when the rival is a person; else 0.05). Used in `rivalLeadChoice` and the Normal and Like people close-choice rules. Attack lead: Like people uses attackLead chance × (1 + 0.5 × grudge), max 0.5, when the player likely slapped is the rival; Classic attacks only the rival, with grudge 3 or more, at 0.15 (`attackLead(..., classic)`). `refuseChance`: max(personality chance, 0.5 + 0.1 × grudge) with grudge, +0.1 while sore, max 0.8. Read as: grudge against the asker. `chooseDealer(seen, rng, grudges)`: as round winner, the rival (grudge at least 2) deals with chance 0.7; otherwise the weighted pick as before (so about 85% in total). Easy gets `{}`.
+- Mood never changes votes or card play (plan rule 6). Mood reads only public scores and rounds.
+- Fair play: grudges, mood and rival use public events (slaps, takes, scores, dealer), so the fair-play tests are unchanged and pass.
+- Tests: `tests/ai/attitude.test.ts` (new, 14); `tests/ai/react.test.ts` (2 tests moved to `attitudeFor`, 1 added). All 854 fast tests pass.
+- Browser checks (`run_checks.py --since origin/main`): solo 37 of 37, lobby 73 of 73, netgame 97, netvotes 31, online 81, offline 20, sound 44, back 14, tablet 155 (alone), playthrough 53 (after one fix: `testbed/playthrough.py` now clicks the "Joker rule" toggle by text; 3.8.0's seating switches made `label.toggle` ambiguous). drawer_check failed once (the sheet's scroll after a redraw, timing) and passed on re-run 9 of 9.
+- Arena (9bh.D, report only): see DEVLOG 2026-12-03.
+
 ## 9bg. Small refinements to Like people (PLAN, Opus, user 2026-12-02 00:30 and 00:37; spec `PROJECT.md` 12ai; written for Haiku; target **3.10.0**, after 9bf; APPROVED 00:37)
 
 **User (00:37):** "I don't like the percentages changing. Like voting yes to deal again going up, that should only depend on what cards they're holding. If it's rubbish then yeah go ahead now yes, if it's not, then no. Same with leading its lowest suit, the ai player on this latest game was actually really good. Did things to get past other players like playing a low card etc. I just need to refine it a little more."

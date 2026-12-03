@@ -11,6 +11,7 @@
 import type { Rng } from '../rules/rng.ts';
 import type { PlayerId, SessionEvent } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Persona } from './persona.ts';
+import type { Mood } from './grudge.ts';
 
 /** Returned for the 😂 button. Otherwise an index into the phrase list. */
 export const LAUGH = -1;
@@ -59,12 +60,12 @@ export function reactionFor(
 
   switch (e.type) {
     case 'slapped':
-      // 2.22: slapping a person can also offer my cards ("Take my cards!").
+      // 9bf.B (3.9.0): a slap on a person is attitudeFor's (taunts, 0.6 x rate); a person's slap on me is its grudge line.
       if (e.slapper === me) {
-        const texts = ['You got slapped', 'You got slapped', 'You got slapped', 'You got slapped by a kiiid'];
-        return roll(rate * 1.5, human(e.slapped) ? [...texts, 'Take my cards!'] : texts);
+        if (human(e.slapped)) return null;
+        return roll(rate * 1.5, ['You got slapped', 'You got slapped', 'You got slapped', 'You got slapped by a kiiid']);
       }
-      if (e.slapped === me) return roll(rate * 0.5, ['Revenge time!!']);
+      if (e.slapped === me) return human(e.slapper) ? null : roll(rate * 0.5, ['Revenge time!!']);
       // 2.21: a person slapped always gets 😂 (was a chance).
       if (human(e.slapped)) return LAUGH;
       return null;
@@ -150,4 +151,87 @@ export function rivalReactionFor(
 /** 3.5.0: fills a rival line's {name} with the rival's table name (game.ts shows it on every phone the same way). */
 export function fillRivalName(text: string, name: string): string {
   return text.split('{name}').join(name);
+}
+
+/** 9bf.B (3.9.0): a line with an optional target player (`about` fills {name} on every phone, as 3.5.0's rival lines). */
+export interface Taunt {
+  readonly index: number;
+  readonly about?: PlayerId;
+}
+
+/** 9bf.B: the lines (Computer players only list). Lines with {name} need a person to name. */
+export const SLAP_TAUNTS: readonly string[] = ['Loser!!', 'Pick them up, loser!!', 'Get slapped, {name}!!', 'Too easy, {name}!!', 'Sit down, {name}!!'];
+export const COCKY_LINES: readonly string[] = ['Too good!!', 'Bow down!!', 'Learn from the best!!', 'Easy game!!', 'Is that all you\'ve got?!', 'Read it and weep!!'];
+export const SORE_LINES: readonly string[] = ['This game is broken!!', 'You all cheated!!', "I wasn't even trying!!", 'Lucky, {name}. Pure luck.', 'Shuffle properly next time!!', 'Whatever!!'];
+export const GRUDGE_LINES: readonly string[] = ["You'll pay for that, {name}!!", "I won't forget that, {name}", 'Big mistake, {name}!!'];
+export const DEAL_LINES: readonly string[] = ['Your turn to deal, {name}!!', 'Deal, {name}. Chop chop!!'];
+
+/**
+ * 9bf.B (3.9.0): the attitude lines (taunts for a slap on a person, mood lines, grudge lines, and the rival making
+ * someone deal). `target` is the player a `{name}` line names (a person), or null when there is none.
+ * Chances: slap on a person 0.6 × reactRate; grudge start 0.5 × reactRate; mood lines replace the normal line
+ * with chance 0.5 when the mood matches; the deal line always when the rival is the one dealt. The windup
+ * personality gets 1.3 × these chances (max 0.9).
+ */
+export function attitudeFor(
+  e: SessionEvent,
+  me: PlayerId,
+  humanIds: readonly PlayerId[],
+  persona: Persona,
+  rng: Rng,
+  phrases: readonly string[],
+  ctx: { readonly mood: Mood; readonly rival: PlayerId | null },
+): Taunt | null {
+  const rate = PERSONALITY_WEIGHTS[persona.personality].reactRate;
+  const human = (p: PlayerId | null | undefined): p is PlayerId => !!p && humanIds.includes(p);
+  const scale = (c: number): number => (persona.personality === 'windup' ? Math.min(0.9, c * 1.3) : c);
+  const pick = (chance: number, lines: readonly string[], target: PlayerId | null): Taunt | null => {
+    if (rng() >= chance) return null;
+    const usable = lines.filter((t) => !t.includes('{name}') || target !== null);
+    if (usable.length === 0) return null;
+    const text = usable[Math.floor(rng() * usable.length)] ?? usable[0];
+    if (text === undefined) return null;
+    const index = phraseIndex(phrases, text);
+    if (index === null) return null;
+    return text.includes('{name}') && target !== null ? { index, about: target } : { index };
+  };
+
+  switch (e.type) {
+    case 'slapped': {
+      if (e.slapper === me) {
+        // I slap: cocky mood first (0.5), then the slap-on-a-person taunts (0.6 x rate, a person only).
+        if (ctx.mood === 'cocky') {
+          const cocky = pick(scale(0.5), COCKY_LINES, null);
+          if (cocky) return cocky;
+        }
+        if (!human(e.slapped)) return null;
+        return pick(scale(0.6 * rate), [...SLAP_TAUNTS, 'You got slapped', 'Take my cards!'], e.slapped);
+      }
+      if (e.slapped === me) {
+        if (!human(e.slapper)) return null;
+        // Sore: a person slapped me (0.5); a grudge starts (0.5 x rate).
+        if (ctx.mood === 'sore') {
+          const sore = pick(scale(0.5), SORE_LINES, e.slapper);
+          if (sore) return sore;
+        }
+        return pick(scale(0.5 * rate), [...GRUDGE_LINES, 'Revenge time!!'], e.slapper);
+      }
+      return null;
+    }
+    case 'wastePilePickedUp':
+      return e.player === me && ctx.mood === 'sore' ? pick(scale(0.5), SORE_LINES, null) : null;
+    case 'playerOut':
+      return e.player === me && e.place === 1 && ctx.mood === 'cocky' ? pick(scale(0.5), COCKY_LINES, null) : null;
+    case 'roundEnded': {
+      const winner = e.finishingOrder[0] ?? null;
+      if (winner === me && ctx.mood === 'cocky') return pick(scale(0.5), COCKY_LINES, null);
+      if (e.loser === me && ctx.mood === 'sore') return pick(scale(0.5), SORE_LINES, human(winner) ? winner : null);
+      return null;
+    }
+    case 'dealerChosen':
+      // 9bf.C item 3: the rival I made deal gets the deal line.
+      return e.by === me && human(e.dealer) && ctx.rival === e.dealer ? pick(1, DEAL_LINES, e.dealer) : null;
+    default:
+      return null;
+  }
 }
