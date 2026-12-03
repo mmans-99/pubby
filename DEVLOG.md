@@ -2,6 +2,24 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-03 (Haiku, build of plan 9bg, 22:30 to 23:30) — small refinements to Like people (3.10.0, not committed; not pushed)
+- Repo: this session had no clone; attached read-only (add_repo, read) and cloned shallow to `/home/claude/mmans-99/pubby` at 7cfdb5c (3.9.0 on main, plan 9bf built). This clone cannot push; push needs the repo attached with push rights.
+- Plan check: `CODE.md` 9bg approved (2026-12-02 00:37, with the changes there). Built by Haiku under the CLAUDE.md exception.
+- Deal again by the cards only (9bg.A, `src/ai/moves.ts`): the random rolls are removed. Yes when the hand is worse than average (`handBadness > 0`, or Like people's `handDanger > dangerAverage`); a call in the worst quarter for Like people. Easy keeps its coin toss on a rubbish hand.
+- Timing (9bg.B, `src/ai/persona.ts`, `src/ai/decide.ts`, `src/ui/bots.ts`): Like people's one-card moves 600 to 1400 ms (was 300 to 700); a follow with a real choice has a 900 ms floor (`Decision.minMs`). Leads unchanged.
+- Watching after going out (9bg.C): `chooseWatch` and `chooseWatchStop` in `src/ai/moves.ts`. Like people only (all levels). Asks its rival if still in, otherwise the fewest cards; once per player per round; stops after 3 to 6 tricks (coin toss from 3, always by 6). Session rule "Computer players do not watch hands" removed so the AI may ask. Memory tracks only its own watch start and asks (`src/ai/memory.ts`); the watched hand is never read. The optional "Watching you" line is not built.
+- The AI may not import the session logic (`tests/ai/imports.test.ts`), so the one-person watch rule (`peeksOn`) is copied into `moves.ts` with a note.
+- Tests: `tests/ai/watchvote.test.ts` (new, 12); updated `tests/ai/people.test.ts` (forced timing; call with no roll) and `tests/session/peek.test.ts` (computer may ask). `npm run check` clean; `npm test` 866 of 866; `npm run test:all` 877 of 877.
+- Arena: none (9bh.D, no change to which card is played).
+- Browser checks (`testbed/run_checks.py --since origin/main`, 19.4 min): 16 ran; 13 passed first time. Three failed in the batch run: landscape_check (no "Sam" profile button), results_check (same step), lasttwo_check (360x740 forfeit on the bottom row). All three pass on a standalone run on this build, and landscape, results and lasttwo also pass on an untouched 3.9.0 worktree, so they look like timing flakes under the parallel run, not this change.
+- Version 3.10.0 in `package.json`. MD files: CODE (9bg built notes), PROJECT (12ai status), TODO (9bg A to C done, D open), DEVLOG. CLAUDE.md: no rule change.
+- Test build (single player): https://claude.ai/artifact/BnwQ3YQ99cxoooraxaYkt7 . Its stats download link may not work in the artifact viewer (same as 3.8.0 and 3.9.0).
+- Phone checklist (CODE 9bg.D), still to test:
+  1. A computer with a bad hand votes yes to Deal again; with a good hand, no.
+  2. Computers no longer snap their follow cards down instantly.
+  3. After going out, a computer asks to watch someone (in a one-person game with computers; check the watch pop-up on your phone if you are the one asked).
+- Not committed or pushed: waiting for the phone test and "push".
+
 ## 2026-12-03 (Haiku, build of plan 9bf, 21:10 to 22:10) — attitude: grudges, payback, taunts (3.9.0, pushed to main as 348f2b7)
 - Repo: cloned shallow to `/home/claude/pubby` at 38f5fef (3.8.1 on main, plan 9be built). `node_modules` linked to `/opt/npm-tools` (git-ignored). Plan check: `CODE.md` 9bf approved (2026-12-02 00:37, with the changes there). Built by Haiku under the CLAUDE.md exception.
 - Mood (9bf.A, `src/ai/grudge.ts` `moodOf`): cocky or sore from the last round first, then points alone after two or more completed rounds (`session.rounds.length`). Mood is for lines only; votes and card play unchanged.

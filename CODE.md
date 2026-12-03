@@ -6017,6 +6017,21 @@ Version **3.10.0**. The five MD files. `PROJECT.md` 12ai. Test build. No arena (
 2. Computers no longer snap their follow cards down instantly.
 3. After going out, a computer asks to watch someone.
 
+### 9bg built notes (3.10.0, Haiku, 2026-12-03)
+- Votes (9bg.A, `src/ai/moves.ts` `chooseVote`, `chooseCallVote`): the random rolls `dealAgainYes` and `dealAgainCall` are removed from `PEOPLE_TUNING`. Yes when `handBadness > 0`, or (Like people) `handDanger > dangerAverage`. A call when Like people's `handDanger > dangerTop`; Easy keeps its coin toss on a rubbish hand.
+- Timing (9bg.B, `src/ai/persona.ts` `thinkMs`): Like people's forced (one-card) moves are 600 to 1400 ms before the speed setting (Classic keeps 300 to 700). A Like people follow with a real choice has a 900 ms floor: `Decision.minMs` (`src/ai/decide.ts`), applied in `src/ui/bots.ts` `schedule`. Leads have no floor.
+- Watching (9bg.C): `chooseWatch` and `chooseWatchStop` in `src/ai/moves.ts`, called from `decide` in the playing phase after the person-watch answer. A Like people computer that is out asks when two or more others still hold cards: its rival (grudge at least 2) if still in, otherwise the player with the fewest cards; one ask per player per round (`m.watchAsked`, cleared at round start). Watching for a computer is only for one-person games, the same rule as `peeksOn` (copied into `moves.ts`, because `src/ai` may not import the session logic; `tests/ai/imports.test.ts`).
+- Watch length: the plan says 3 to 6 tricks. Built as: from 3 tricks a stop is a coin toss on each decision, and at 6 tricks it always stops (`PEOPLE_TUNING.watchTricksMin` and `watchTricksMax`). A watch also ends when the watched player goes out (`tidyPeeks` in the session).
+- Memory (`src/ai/memory.ts`): `watchAsked` and `watchStart` are set from the public `peekRequested` event (for my own watch) and cleared by `peekStopped`. The watched hand is never in memory: a watcher's session copy is redacted, and no decision reads the hand.
+- Session (`src/session/session.ts`): the rule "Computer players do not watch hands" is removed, so the AI may request a watch. `tests/session/peek.test.ts` now checks that the request is made.
+- Not built: the optional "Watching you, {name}..." line (9bg.C item 4). It needs its own phrase-list entry and can follow.
+- Tests: `tests/ai/watchvote.test.ts` (new, 12): the ballot follows the cards on 100 rolls; a weak hand always calls; the follow floor; the watch choice (rival, fewest cards, two holders needed, Like people only, one ask per player); the stop rule; the decision path; memory unchanged. Updated: `tests/ai/people.test.ts` (forced timing, call with no roll), `tests/session/peek.test.ts` (computer may ask). `npm run check` clean; `npm test` 866 of 866 (fast); `npm run test:all` 877 of 877.
+- No arena (9bh.D: no card-choice change). Browser checks: see DEVLOG 2026-12-03 (Haiku, build of 9bg).
+- Version 3.10.0 in `package.json`. Phone checklist (9bg.D):
+  1. A computer with a bad hand votes yes to Deal again; with a good hand, no.
+  2. Computers no longer snap their follow cards down instantly.
+  3. After going out, a computer asks to watch someone.
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.

@@ -362,9 +362,11 @@ function arm(p: Pending, ms: number): void {
 
 function schedule(d: Driver, id: PlayerId, decision: Decision, logLen: number, speed: BotsInfo['speed'], level: Level, people: boolean): void {
   // 3.5.0: Normal and Hard think like people (effort and stakes); Easy and the reaction tap keep their times.
-  const ms = level !== 'easy' && decision.effort !== undefined
+  const base = level !== 'easy' && decision.effort !== undefined
     ? thinkMs(decision.think, speed, rng, decision.effort, decision.stakes ?? false, people)
     : thinkMs(decision.think, speed, rng);
+  // 9bg.B (3.10.0): a decision can ask for a minimum (Like people following suit with a choice).
+  const ms = Math.max(base, decision.minMs ?? 0);
   const wait = fastForwardMs(ms, fastForwardOn());
   const p: Pending = { bot: id, logLen, actions: decision.actions, timer: null, dueAt: Date.now() + wait, waiting: false };
   pending = p;

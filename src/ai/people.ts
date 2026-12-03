@@ -45,10 +45,9 @@ export const PEOPLE_TUNING = {
   askChanceMult: 1.5,
   /** Quick quitter forfeits a locked last two 1.5 times as often, capped at certain (9az.2 item 4). */
   quitterChanceMult: 1.5,
-  /** Deal again (9az.2 item 5): a weak hand (top quarter) calls it with this chance. */
-  dealAgainCall: 0.35,
-  /** Yes to others' Deal again calls with this chance when my hand is below average. */
-  dealAgainYes: 0.6,
+  /** 9bg.C (3.10.0): a computer that is out watches for 3 to 6 tricks: from the minimum a stop is a coin toss each trick, and the maximum always stops. */
+  watchTricksMin: 3,
+  watchTricksMax: 6,
   /** Watching (9az.2 item 6): agree to all, except a rival (grudge at least this) who is refused with this chance. */
   watchRivalGrudge: 2,
   watchRefuse: 0.5,

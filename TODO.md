@@ -755,7 +755,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 ## Plan 9bg (3.10.0): small refinements to Like people (`CODE.md` 9bg, `PROJECT.md` 12ai; approved 2026-12-02 00:37)
 - [x] User approves 9bg (no rate tuning; lowest-card leads and asks unchanged)
-- [ ] A Deal again by the cards only, no random rolls
-- [ ] B follow timing (forced 600 to 1400 ms, choice at least 900 ms)
-- [ ] C watching after going out (never into memory)
-- [ ] D version 3.10.0, test build, arena for DEVLOG
+- [x] A Deal again by the cards only, no random rolls (built 3.10.0)
+- [x] B follow timing (forced 600 to 1400 ms, choice at least 900 ms) (built 3.10.0)
+- [x] C watching after going out (never into memory) (built 3.10.0; the optional "Watching you" line not built)
+- [~] D version 3.10.0 set; test build made; no arena (9bh.D); waiting for the phone checklist (CODE 9bg.D) before "push"

@@ -73,13 +73,15 @@ test('watch: only a player who is out can ask, and only one player at a time', (
   assert.match(failure(asked, { type: 'requestPeek', by: out, target: notOut }, rng), /one player at a time/);
 });
 
-test('watch: a computer player who is out never asks (computers never watch)', () => {
+test('watch: a computer player who is out may ask (9bg.C, the AI asks; the rules allow it)', () => {
   const { s: start, rng } = table(4, true, [2]);
   let s = start;
   while (s.phase === 'playing' && handOf(s, 'p2').length > 0) s = step(s, rng);
   assert.equal(s.phase, 'playing', 'seat 2 went out during the round');
   assert.equal(handOf(s, 'p2').length, 0);
-  assert.match(failure(s, { type: 'requestPeek', by: 'p2', target: 'p1' }, rng), /Computer players do not watch hands/);
+  const holder = ['p1', 'p3', 'p4'].find((id) => handOf(s, id).length > 0)!;
+  const asked = act(s, { type: 'requestPeek', by: 'p2', target: holder }, rng);
+  assert.deepEqual(asked.peeks, [{ viewer: 'p2', target: holder, showing: false }]);
 });
 
 test('watch: accept shows the hand; refuse removes the request', () => {

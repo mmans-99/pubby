@@ -39,6 +39,8 @@ import {
   chooseTakeAsk,
   chooseTap,
   chooseVote,
+  chooseWatch,
+  chooseWatchStop,
 } from './moves.ts';
 import type { TrustMap } from './trust.ts';
 import type { GrudgeMap } from './grudge.ts';
@@ -53,6 +55,8 @@ export interface Decision {
   readonly effort?: number;
   /** 3.5.0: a stake (my last card, the final two, an ask, a pick-up choice). */
   readonly stakes?: boolean;
+  /** 9bg.B (3.10.0): the least time to show thinking, in ms (Like people following suit with a choice: 900). */
+  readonly minMs?: number;
 }
 
 /**
@@ -103,6 +107,11 @@ export function decide(
     // 9an.3 (2.38): a person out of the round asked to watch my hand.
     const peekAnswer = choosePeekAnswer(seen, persona, rng, grudges);
     if (peekAnswer) return one(peekAnswer, 'easy', 0.2);
+    // 9bg.C (3.10.0): a Like people computer that is out stops its watch, or asks to watch someone.
+    const watchStop = chooseWatchStop(seen, m, rng);
+    if (watchStop) return one(watchStop, 'easy', 0.2);
+    const watch = chooseWatch(seen, m, persona, grudges);
+    if (watch) return one(watch, 'easy', 0.2);
   }
 
   if (v.pendingFinalTwo === me) return one(chooseFinalTwo(seen, persona, rng, m, trust), 'hard', 0.6, true);
@@ -123,7 +132,10 @@ export function decide(
     }
     const choice = chooseCardDetail(seen, m, persona, rng, trust, grudges);
     if (choice.action === null) return null;
-    return one(choice.action, v.legalCardIds.length === 1 ? 'forced' : 'hard', choice.effort, choice.stakes);
+    // 9bg.B (3.10.0): Like people following suit with a real choice takes at least 0.9 s (leads are not held up).
+    const follow = persona.style === 'people' && v.legalCardIds.length > 1 && !!s.play && !betweenTricks(s.play);
+    const think: ThinkKind = v.legalCardIds.length === 1 ? 'forced' : 'hard';
+    return { actions: [choice.action], think, effort: choice.effort, stakes: choice.stakes, minMs: follow ? 900 : undefined };
   }
 
   if (v.phase === 'reshuffle') {

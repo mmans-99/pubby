@@ -10,7 +10,7 @@
 import { isJoker, isStandard, type Card, type StandardCard, type Suit, SUITS } from '../rules/cards.ts';
 import { betweenTricks, canForfeit, takeAllowed, type PlayState } from '../rules/play.ts';
 import { seededRng, type Rng } from '../rules/rng.ts';
-import type { PlayerId, SessionAction } from '../session/types.ts';
+import type { PlayerId, Session, SessionAction } from '../session/types.ts';
 import { PERSONALITY_WEIGHTS, type Level, type Persona, type Personality } from './persona.ts';
 import { provenLost } from './lasttwo.ts';
 import { attackLeadChance, boldLeadsHigh, dangerAverage, dangerTop, isPeoplePlay, jokerEscapes, leadsFromMiddle, peopleAskReady, PEOPLE_TUNING } from './people.ts';
@@ -599,9 +599,9 @@ export function chooseVote(seen: AiSeen, persona: Persona, rng: Rng): SessionAct
   let yes: boolean;
   if (vote.kind === 'reshuffle') {
     // 9ap.D item 2 (2.38.2): yes for a worse-than-average hand (was above 0.35 × the bar, which nearly never passed).
+    // 9bg.A (3.10.0): by the cards only. Like people: a hand below average (handDanger) says yes too; no random roll.
     yes = handBadness(v.myHand) > 0;
-    // 9az.2 item 5 (Like people, every level): a hand below average says yes to a call, most of the time.
-    if (!yes && persona.style === 'people' && handDanger(v.myHand) > dangerAverage(v.myHand.length) && rng() < PEOPLE_TUNING.dealAgainYes) yes = true;
+    if (!yes && persona.style === 'people' && handDanger(v.myHand) > dangerAverage(v.myHand.length)) yes = true;
   } else if (vote.kind === 'target') {
     // Yes if my score is in the top half of the table.
     const place = 1 + v.players.filter((p) => p.id !== me && p.score > myScore).length;
@@ -630,10 +630,57 @@ export function chooseCallVote(seen: AiSeen, persona: Persona, rng: Rng): Sessio
     if (persona.level === 'easy' && rng() >= 0.5) return null;
     return { type: 'callVote', by: seen.me, kind: 'reshuffle' };
   }
-  // 9az.2 item 5 (Like people, every level): a weak hand (top quarter of deals) calls it, sometimes.
-  if (persona.style === 'people' && handDanger(seen.view.myHand) > dangerTop(seen.view.myHand.length) && rng() < PEOPLE_TUNING.dealAgainCall) {
+  // 9bg.A (3.10.0): Like people, a weak hand (top quarter of deals) always calls. No random roll.
+  if (persona.style === 'people' && handDanger(seen.view.myHand) > dangerTop(seen.view.myHand.length)) {
     return { type: 'callVote', by: seen.me, kind: 'reshuffle' };
   }
+  return null;
+}
+
+/**
+ * Mirrors session.ts peeksOn (watching is for games with exactly one person, or the network wait-for-all
+ * setting). The AI may not import the session logic (tests/ai/imports.test.ts), so the rule is copied here.
+ */
+function watchingOn(s: Session): boolean {
+  if (s.waitForAll) return true;
+  const persons = s.players.filter((p) => !p.computer).length;
+  return s.players.length > persons && persons === 1;
+}
+
+/**
+ * 9bg.C (3.10.0, Like people, every level): a computer that is out asks to watch one player still holding
+ * cards: its rival if that player is still in, otherwise the one with the fewest cards. One ask per player
+ * each round. Its view of a watched hand is only the redacted copy, and no decision reads it.
+ */
+export function chooseWatch(seen: AiSeen, m: Memory, persona: Persona, grudges: GrudgeMap = {}): SessionAction | null {
+  const s = seen.session;
+  const me = seen.me;
+  if (persona.style !== 'people' || seen.view.phase !== 'playing' || !s.play) return null;
+  if (seen.view.myHand.length > 0 || !watchingOn(s) || s.peeks.some((p) => p.viewer === me)) return null;
+  // During play the hands are in play.hands (session.ts handOf); counts are all the AI sees of other hands.
+  const count = (id: PlayerId): number => (s.play?.hands[id] ?? s.hands[id])?.length ?? 0;
+  const holders = s.players.map((p) => p.id).filter((id) => id !== me && count(id) > 0);
+  if (holders.length < 2) return null;
+  const open = holders.filter((id) => !m.watchAsked.includes(id));
+  if (open.length === 0) return null;
+  const rival = rivalOf(grudges, m.order);
+  let target: PlayerId | undefined = rival && open.includes(rival) ? rival : undefined;
+  if (!target) {
+    target = open.reduce((best, id) => (count(id) < count(best) ? id : best));
+  }
+  return { type: 'requestPeek', by: me, target };
+}
+
+/**
+ * 9bg.C (3.10.0): a computer's watch ends after 3 to 6 tricks. From the minimum, each decision is a coin toss
+ * to stop; at the maximum it always stops. (A watch that ends by going out is tidied by the session.)
+ */
+export function chooseWatchStop(seen: AiSeen, m: Memory, rng: Rng): SessionAction | null {
+  const peek = seen.session.peeks.find((p) => p.viewer === seen.me);
+  if (!peek || !peek.showing || m.watchStart < 0) return null;
+  const tricks = m.trickCount - m.watchStart;
+  if (tricks < PEOPLE_TUNING.watchTricksMin) return null;
+  if (tricks >= PEOPLE_TUNING.watchTricksMax || rng() < 0.5) return { type: 'stopPeek', by: seen.me, other: peek.target };
   return null;
 }
 

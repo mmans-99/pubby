@@ -94,12 +94,11 @@ test('Like people Easy keeps the four old personalities (Easy stays a beginner)'
 
 // ---- Human timing (9az.2 item 7) ----
 
-test('forced moves take the same time in both styles', () => {
-  for (const seed of [1, 2, 3]) {
-    const a = thinkMs('forced', 'normal', seededRng(seed), 0.3, false);
-    const b = thinkMs('forced', 'normal', seededRng(seed), 0.3, false, true);
-    assert.equal(a, b);
-  }
+test('forced moves: Classic keeps 0.3 to 0.7 s; Like people takes 0.6 to 1.4 s (9bg.B)', () => {
+  const classic = drawsOf(1000, (r) => thinkMs('forced', 'normal', r, 0.3, false));
+  const people = drawsOf(1000, (r) => thinkMs('forced', 'normal', r, 0.3, false, true));
+  assert.ok(Math.min(...classic) >= 300 && Math.max(...classic) <= 700);
+  assert.ok(Math.min(...people) >= 600 && Math.max(...people) <= 1400);
 });
 
 test('Like people thinks longer than Classic on a considered move, and never more than 6 s', () => {
@@ -201,14 +200,14 @@ function callSeen(style: 'classic' | 'people') {
   return { seen: { ...pos.seen, view } as typeof pos.seen, persona: pos.persona };
 }
 
-test('Like people calls Deal again with a weak hand about a third of the time', () => {
+test('Like people always calls Deal again with a weak hand (9bg.A: no random roll)', () => {
   assert.ok(7.83 > dangerTop(14));
   const { seen, persona } = callSeen('people');
   const persona2: Persona = { ...persona, style: 'people' };
-  const yes = chooseCallVote(seen, persona2, () => 0.1);
-  const no = chooseCallVote(seen, persona2, () => 0.9);
-  assert.ok(yes && yes.type === 'callVote' && yes.kind === 'reshuffle');
-  assert.equal(no, null);
+  for (const roll of [0.01, 0.5, 0.99]) {
+    const call = chooseCallVote(seen, persona2, () => roll);
+    assert.ok(call && call.type === 'callVote' && call.kind === 'reshuffle', `roll ${roll}`);
+  }
 });
 
 test('Classic does not call Deal again on that hand', () => {

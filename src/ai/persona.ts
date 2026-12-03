@@ -79,7 +79,8 @@ export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort?: number
   }
   let ms: number;
   if (kind === 'forced') {
-    ms = 300 + rng() * 400;
+    // 9bg.B (3.10.0): Like people's one-card moves take 0.6 to 1.4 s (were 0.3 to 0.7 s): a person's median follow is 1.1 s or more.
+    ms = people ? 600 + rng() * 800 : 300 + rng() * 400;
   } else {
     ms = 500 + effort * 1800 + rng() * 500;
     if (stakes) {

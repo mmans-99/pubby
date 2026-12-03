@@ -83,6 +83,10 @@ export interface Memory {
   lastAskTrick: number;
   /** 9ap.C (2.38.2): pick-ups since my last ask (reset by the ask; only counts when I have asked before). */
   pickupsSinceAsk: number;
+  /** 9bg.C (3.10.0): players I have asked to watch this round (a refusal is not asked again). Cleared at round start. */
+  watchAsked: PlayerId[];
+  /** 9bg.C (3.10.0): the trick count when my watch started, or -1 when I am not watching. */
+  watchStart: number;
   /** 9at.2 (3.3.0): this round's play notes, Normal and Hard only (cleared at round start). */
   history: PlayNote[];
   /** 9at.2: counts every note and every reset, so their order is known. */
@@ -114,6 +118,8 @@ function emptyRound(m: Memory): void {
   m.pickups = 0;
   m.lastAskTrick = -99;
   m.pickupsSinceAsk = 0;
+  m.watchAsked = [];
+  m.watchStart = -1;
   m.slappedMe = {};
   m.iSlapped = {};
   m.history = [];
@@ -158,6 +164,8 @@ export function newMemory(me: PlayerId, level: Level, order: readonly PlayerId[]
     pickups: 0,
     lastAskTrick: -99,
     pickupsSinceAsk: 0,
+    watchAsked: [],
+    watchStart: -1,
     slappedMe: {},
     iSlapped: {},
     history: [],
@@ -368,6 +376,16 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
           m.lastAskTrick = m.trickCount;
           m.pickupsSinceAsk = 0;
         }
+        break;
+      case 'peekRequested':
+        // 9bg.C (3.10.0): my own watch: who I asked, and when it began. The watched hand itself is never read.
+        if (e.viewer === m.me) {
+          m.watchAsked.push(e.target);
+          m.watchStart = m.trickCount;
+        }
+        break;
+      case 'peekStopped':
+        if (e.viewer === m.me) m.watchStart = -1;
         break;
       default:
         // Nothing to remember from the other events.

@@ -460,7 +460,7 @@ function reduce(s: Session, a: SessionAction, rng: Rng, out: Out): Session {
       assertPhase(s, 'playing');
       if (!s.play) fail('Not allowed right now (no trick)');
       if (!peeksOn(s)) fail('Watching a hand is for network games and single player');
-      if (s.players.find((p) => p.id === a.by)?.computer) fail('Computer players do not watch hands');
+      // 9bg.C (3.10.0): a computer that is out may ask (only the AI does, moves.ts chooseWatch).
       if (a.target === a.by) fail('You cannot watch your own hand');
       if (handOf(s, a.by).length > 0) fail('Only players who are out can watch');
       if (s.peeks.some((p) => p.viewer === a.by)) fail('You can watch one player at a time');

@@ -1043,6 +1043,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 ### 12ai. Small refinements to Like people (PLAN, user 2026-12-02 00:30 and 00:37; build guide `CODE.md` 9bg; target 3.10.0; APPROVED)
 - **User (00:37):** no changes to make the numbers match people; the computer already plays well. Deal again depends only on the cards: a bad hand votes yes (and a rubbish one calls), a good hand votes no, with no random rolls.
 - Like people no longer snaps its follow cards down instantly (at least 0.6 to 1.4 s), and after going out it may ask to watch someone (what it sees is never used).
+- **Status (3.10.0, built 2026-12-03):** built as written. Deal again votes and calls follow the cards only (worse than average votes yes; a weak hand in the worst quarter always calls). Like people's one-card moves take 0.6 to 1.4 s, and a follow with a real choice takes at least 0.9 s. An out Like people computer asks to watch its rival, or else the player with fewest cards, once per player per round; it stops after 3 to 6 tricks. The watched hand is never read by the computer.
 
 ## 13. Quick rules (in-game help)
 
