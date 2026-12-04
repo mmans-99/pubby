@@ -1733,3 +1733,11 @@ button.voice-mute.gold { border: 2px solid var(--gold); }
 
 /* 3.2.3 (9au.1): the lobby says a game is recorded for AI tuning. */
 .record-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--gold); color: var(--cream); font-size: 0.85em; }
+
+/* 3.10.1 (CODE.md 9bi): the AI recordings panel on Past games uses the dark panel style, not the playing-card face. */
+.record-row { margin-top: 16px; }
+.record-panel-head { display: flex; align-items: center; gap: 10px; }
+.record-panel-head h2 { margin: 0; flex: 1 1 auto; }
+.record-panel-head .ic { flex: none; width: 22px; height: 22px; color: var(--gold); }
+.record-panel-head .ic svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.record-row .small { margin: 0; }

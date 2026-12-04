@@ -2,6 +2,17 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-04 (Haiku, build of plan 9bi, 06:55 to 07:20) — AI recordings panel (3.10.1, pushed to main on the user's "push")
+- `src/ui/recordings.ts`: panel is `panel record-row` (was `card`); head row with bot icon, "AI recordings" and a count pill; one-line empty state "None yet. Turn on Record games for AI tuning in Sound."; size line joined with " · ". Styles appended to `src/ui/styles.css` (3.10.1 block, own class names so the game rows' `.record-head` is untouched).
+- `testbed/record_check.py` and its test string updated to the new empty-state wording: 26 of 26 pass.
+- Version 3.10.1 in `package.json`. `npm run check` clean; `npm test` 860 pass, 6 fail (relay_server and recordshare tests; same 6 fail on untouched 3.10.0 because the clone had no node_modules for spawned children).
+- `solo_check` 37 of 37 (one earlier flake), `netvotes_check` 31 of 31; `netgame_check` 96 of 97 on both runs (pop-up count in an online game, not the Past games panel; not verified on untouched code).
+- Local `node_modules` is a symlink to /opt/npm-tools/node_modules (do not git add).
+- Test build: https://claude.ai/artifact/GiqMadxgAcWPfzFz3Kv2VQ. Its Share and Save buttons cannot download there (artifact viewer blocks downloads); test them on the live app after push.
+
+## 2026-12-04 (Opus, plan 9bi, 06:55) — AI recordings panel (docs only, still 3.10.0)
+- User: the AI recordings box on Past games is a big white box. Cause: the section uses the playing-card class `.card`. Plan `CODE.md` 9bi (3.10.1) written: use `.panel`, game-row style head with count pill, one-line empty state, one button row, space above. Not approved or pushed.
+
 ## 2026-12-03 (Haiku, build of plan 9bg, 22:30 to 23:30) — small refinements to Like people (3.10.0, not committed; not pushed)
 - Repo: this session had no clone; attached read-only (add_repo, read) and cloned shallow to `/home/claude/mmans-99/pubby` at 7cfdb5c (3.9.0 on main, plan 9bf built). This clone cannot push; push needs the repo attached with push rights.
 - Plan check: `CODE.md` 9bg approved (2026-12-02 00:37, with the changes there). Built by Haiku under the CLAUDE.md exception.

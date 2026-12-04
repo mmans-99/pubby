@@ -89,16 +89,20 @@ export function recordingsRow(): HTMLElement {
   const s = summary;
   const live = s?.count ?? 0;
   const binned = s?.binned ?? 0;
-  return h('section', { class: 'card record-row' },
-    h('h2', null, 'AI recordings'),
-    h('p', { class: 'muted' },
+  return h('section', { class: 'panel record-row' },
+    h('div', { class: 'record-panel-head' },
+      icon('bot'),
+      h('h2', null, 'AI recordings'),
+      live > 0 ? h('span', { class: 'count' }, String(live)) : null,
+    ),
+    h('p', { class: 'muted small' },
       s === null
         ? 'Counting…'
         : live === 0
           ? (binned > 0
             ? 'No games on this phone. Restore the deleted ones below.'
-            : 'No games recorded yet. Turn on “Record games for AI tuning” in Sound.')
-          : `${live} ${live === 1 ? 'game' : 'games'} recorded (${mb(s.bytes)})`),
+            : 'None yet. Turn on Record games for AI tuning in Sound.')
+          : `${live === 1 ? '1 game' : `${live} games`} recorded · ${mb(s.bytes)}`),
     s && live > 0
       ? h('div', { class: 'action-row' },
         h('button', {

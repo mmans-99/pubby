@@ -90,7 +90,7 @@ def run(browser):
 
     page.get_by_role('button', name='Past games').first.click()
     page.get_by_role('heading', name='AI recordings').wait_for()
-    check(page.get_by_text('No games recorded yet').count() == 1, 'Past games: the AI recordings row starts empty')
+    check(page.get_by_text('None yet. Turn on Record games').count() == 1, 'Past games: the AI recordings row starts empty')
     page.get_by_role('button', name='‹ Back').first.click()
     page.wait_for_selector('h1:has-text("Pubby")')
 
@@ -102,7 +102,7 @@ def run(browser):
     page.get_by_role('button', name='Home (game is kept)').click()
     page.get_by_role('button', name='Past games').first.click()
     page.get_by_role('heading', name='AI recordings').wait_for()
-    check(page.get_by_text('No games recorded yet').count() == 1, 'a single-player game is not recorded')
+    check(page.get_by_text('None yet. Turn on Record games').count() == 1, 'a single-player game is not recorded')
     check(not page.errors, f'no page errors ({page.errors[:2]})')
     ctx.close()
 

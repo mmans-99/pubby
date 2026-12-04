@@ -759,3 +759,5 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] B follow timing (forced 600 to 1400 ms, choice at least 900 ms) (built 3.10.0)
 - [x] C watching after going out (never into memory) (built 3.10.0; the optional "Watching you" line not built)
 - [~] D version 3.10.0 set; test build made; no arena (9bh.D); waiting for the phone checklist (CODE 9bg.D) before "push"
+
+- [~] **9bi** AI recordings panel matches the game (3.10.1, `CODE.md` 9bi): built and pushed 2026-12-04 (3.10.1); phone checklist 9bi.G open
