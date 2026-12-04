@@ -1,6 +1,7 @@
 /**
- * Pubby's sound engine (CODE.md 9g). Every sound is made live with the Web
- * Audio API: no audio files, works offline. The building blocks and
+ * Pubby's sound engine (CODE.md 9g). Most sounds are made live with the Web
+ * Audio API; a few are recorded files bundled into the page (CODE.md 9bj), so
+ * it still works offline. The building blocks and
  * instruments come from the sample page the user chose the sounds on
  * (https://claude.ai/artifact/Q54YRtsC8xME6LN7uAHzvZ).
  *
@@ -23,6 +24,48 @@ let sfxBus: GainNode;
 let noiseBuf: AudioBuffer;
 let reverbIR: AudioBuffer | null = null;
 const readyFns: (() => void)[] = [];
+
+/** 9bj.B (3.11.0): the recorded sounds. `main.ts` hands the bytes over (registerSamples). */
+export type SampleName = 'card-down' | 'card-pickup' | 'card-pull-down' | 'card-pull-up' | 'shuffle' | 'slap' | 'sf-hadouken' | 'sf-shoryuken' | 'sf-yoga-fire' | 'sf-tiger' | 'sf-sonic-boom';
+let sampleBytes: Partial<Record<SampleName, Uint8Array>> = {};
+const samples = new Map<SampleName, AudioBuffer>();
+let sampleWarned = false;
+
+/** Keeps the recorded sound files; they are decoded once the audio context exists. */
+export function registerSamples(files: Partial<Record<SampleName, Uint8Array>>): void {
+  sampleBytes = files;
+  if (ctx) decodeSamples();
+}
+
+function decodeSamples(): void {
+  const c = ctx as AudioContext;
+  for (const [name, bytes] of Object.entries(sampleBytes) as [SampleName, Uint8Array][]) {
+    if (samples.has(name)) continue;
+    // Decoding detaches the buffer, so decode a copy.
+    c.decodeAudioData(bytes.slice().buffer as ArrayBuffer).then(
+      (buf) => { samples.set(name, buf); },
+      () => {
+        if (!sampleWarned) { sampleWarned = true; console.warn(`Pubby: sound ${name} could not be decoded; the synth sound is used`); }
+      },
+    );
+  }
+}
+
+/** Length in seconds of a decoded recorded sound, or null while it is not decoded yet. */
+export function sampleLength(name: SampleName): number | null {
+  return samples.get(name)?.duration ?? null;
+}
+
+/**
+ * Plays a recorded sound at `at` (context time) on the effects bus. Returns its length in
+ * seconds, or null if it is not decoded yet (the caller then plays the synth sound).
+ */
+export function playSample(name: SampleName, at: number): number | null {
+  const buf = samples.get(name);
+  if (!ctx || !buf) return null;
+  const s = ctx.createBufferSource(); s.buffer = buf; s.connect(sfxOut()); s.start(at);
+  return buf.duration;
+}
 
 /** Called once the context exists (music starts then). */
 export function onAudioReady(fn: () => void): void {
@@ -50,6 +93,7 @@ function make(): void {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  decodeSamples();
   for (const fn of readyFns) fn();
 }
 

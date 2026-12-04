@@ -28,7 +28,8 @@ const result = await build({
   format: 'iife',
   target: 'es2020',
   minify: true,
-  loader: { '.md': 'text' },
+  // .mp3: the recorded sounds are bytes in the page (CODE.md 9bj.A), so the app works offline.
+  loader: { '.md': 'text', '.mp3': 'binary' },
   define: {
     __PUBBY_VERSION__: JSON.stringify(appVersion),
     // The room server (CODE.md 9r.5.1). PUBBY_SERVER overrides it for a test build.

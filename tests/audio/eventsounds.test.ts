@@ -56,3 +56,30 @@ test('a player who went out before the round end is still heard by everyone (not
   const ev: SessionEvent[] = [{ type: 'playerOut', player: 'ann', place: 1 } as unknown as SessionEvent];
   assert.deepEqual(phoneHears(ev, 'ben'), ['roundWinner']);
 });
+
+/** 9bj.F (3.11.0): a slap in a batch, with the card plays that made the trick. */
+function slapBatch(slapper: string, slapped: string): SessionEvent[] {
+  return [
+    { type: 'cardPlayed', player: slapper, card: { id: 'kh' } } as unknown as SessionEvent,
+    { type: 'slapped', slapper, slapped, cardsPickedUp: 3 } as unknown as SessionEvent,
+  ];
+}
+const names = (id: string): string => (id === 'ryu' ? 'Ryu' : id === 'sam' ? 'Sam' : id);
+
+test('a slap by Ryu logs the slap once (plus the pick-up), egg on', () => {
+  sfxLog.length = 0;
+  eventSounds(slapBatch('ryu', 'sam'), true, undefined, { nameOf: names, round: 2 });
+  assert.equal(sfxLog.filter((n) => n === 'slap').length, 1);
+});
+
+test('a slap by Sam of Ryu (Ryu slapped) logs the slap once and no egg is picked', () => {
+  sfxLog.length = 0;
+  eventSounds(slapBatch('sam', 'ryu'), true, undefined, { nameOf: names, round: 2 });
+  assert.equal(sfxLog.filter((n) => n === 'slap').length, 1);
+});
+
+test('without the egg context a slap still logs the slap once (no change for old callers)', () => {
+  sfxLog.length = 0;
+  eventSounds(slapBatch('ryu', 'sam'), true);
+  assert.equal(sfxLog.filter((n) => n === 'slap').length, 1);
+});

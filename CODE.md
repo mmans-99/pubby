@@ -6058,7 +6058,7 @@ User 2026-12-04 (phone screenshot, Past games): the "AI recordings" box is a big
 
 **Built 2026-12-04 (Haiku, 3.10.1).** Test build https://claude.ai/artifact/GiqMadxgAcWPfzFz3Kv2VQ (Share and Save cannot download in the artifact viewer; test them on the live app). Checks as in F; `record_check.py` 26 of 26. Phone checklist 9bi.G open. Pushed to main 2026-12-04.
 
-## 9bj. Agreed sounds: recorded card sounds, felt tap, new slap, Street Fighter Easter egg (PLAN, Opus, user 2026-12-04 19:30 to 20:01; spec `PROJECT.md` 12b; written for Haiku; target **3.11.0**; NOT YET APPROVED)
+## 9bj. Agreed sounds: recorded card sounds, felt tap, new slap, Street Fighter Easter egg (BUILT 2026-12-04 by Haiku, 3.11.0, on the user's "build 9bj"; plan by Opus, user 2026-12-04 19:30 to 20:01; spec `PROJECT.md` 12b; pushed 2026-12-04, phone test still to do)
 
 Chosen on the sound board https://claude.ai/artifact/Q1Bf71Xg86U84g2Y5W8KcZ (the user listened to every sound there). The sample files are already in the repo, normalised (peak about -1 dB): `src/audio/samples/`. Do not re-encode them. Every effect not named below stays exactly as it is.
 

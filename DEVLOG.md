@@ -2,6 +2,18 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-04 (Haiku, build of plan 9bj, 20:08 to 20:20) — agreed sounds (3.11.0, pushed to main on the user's "push", before the phone test)
+- User said "build 9bj". Plan `CODE.md` 9bj was marked not approved, but it was written for Haiku, so built under the CLAUDE.md exception. - Repo: add_repo with push access was refused at first; built in a read-only clone, then push access was granted at 20:20 and the changes were copied to `/home/claude/pubby` (3c117a1) and pushed.
+- Pushed BEFORE the phone test: the user chose to test on the live app after the push (20:19 to 20:20), overriding CLAUDE.md rule 5 for this change.
+- Version 3.11.0 in `package.json`. `build.mjs`: `.mp3` loader `binary`.
+- Sounds (9bj.A to 9bj.D): `src/audio/samplefiles.ts` (only `src/main.ts` imports it; `registerSamples` in `engine.ts` decodes the 11 files once the audio context exists); `sfx.ts` plays `card-down` (play), `card-pull-up` (deal), `card-pull-down` (trickDone), `card-pickup` (pickUp), `shuffle`, `slap`, with the synth as fallback; felt tap replaces `FX.tap`; `DUR` for shuffle, slap, pickUp uses the new lengths; `startShuffle` plays the shuffle once.
+- Easter egg (9bj.E): `src/audio/egg.ts` (pure, FNV-1a seed, no Math.random). The slapper's name decides; `TrickAnim.slapClip` (trick animation path) and `eventSounds(..., egg)` (batch path) both use the seed `round:card ids in play order`. Calm catch-up keeps the clip too.
+- Tests: `tests/audio/egg.test.ts` (new, 6); `tests/audio/eventsounds.test.ts` (3 new). `npm run check` clean; `npm test` 875 pass, 0 fail, 11 skipped; `npm run test:all` 886 of 886; `npm run build` ok (index.html 684.6 KB).
+- `testbed/sound_check.py` 44 of 44 pass, including all 22 effects played with no error.
+- Test build (single player; the Street Fighter names are not checked in the headless run): https://claude.ai/artifact/LVRKMBQXFhbttyMdV5uE94 . Its stats download may not work in the artifact viewer (as before).
+- Not done: online/Nearby egg check (9bj.G item 9, needs the live app after push); the other browser checks in `run_checks.py --since origin/main` (all of them are selected because `build.mjs` changed; only `sound_check` run). Licences (9bj.H) still to check before any public release.
+- Phone checklist: `CODE.md` 9bj.G.2 items 1 to 10, all on the live app (not yet tested).
+
 ## 2026-12-04 (Opus, plan 9bj, 19:23 to 20:05) — agreed sounds (docs and sample files only, still 3.10.1)
 - Listed every in-game sound, then built a sound board with all effects and music (https://claude.ai/artifact/Q1Bf71Xg86U84g2Y5W8KcZ) so the user could choose by ear.
 - User chose: recorded card sounds (KPatience) for play, deal, trick done and pick-up; their own uploaded shuffle, played once; the "felt tap" synth for tap; their own uploaded hard slap; a Street Fighter Easter egg (any Street Fighter name at the table: each slap plays one of five clips at random, the same on every phone; "Ken" kept). Everything else unchanged.

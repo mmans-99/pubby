@@ -762,4 +762,4 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 - [~] **9bi** AI recordings panel matches the game (3.10.1, `CODE.md` 9bi): built and pushed 2026-12-04 (3.10.1); phone checklist 9bi.G open
 
-- [ ] **9bj** Agreed sounds (3.11.0, `CODE.md` 9bj): recorded card sounds, felt tap, shuffle once, recorded hard slap, Street Fighter slap Easter egg. Plan written 2026-12-04 (Opus); sample files in `src/audio/samples/`; waiting for "push", then Haiku builds it
+- [x] **9bj** Agreed sounds (3.11.0, `CODE.md` 9bj): recorded card sounds, felt tap, shuffle once, recorded hard slap, Street Fighter slap Easter egg. Built and pushed 2026-12-04 (Haiku build, Opus push); phone checklist 9bj.G.2 still to test on the live app

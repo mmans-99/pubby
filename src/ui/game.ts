@@ -32,8 +32,10 @@ import { addLogLines, ageText, clearLog, recentLines, type LogLine } from './eve
 import { saveFinishedGame } from './history.ts';
 import { miniDisc, reshuffleStage, resetTap, roundStartHolder, roundStartScreen, voteAlertBody, voteOutcome, voteResultBody } from './roundstart.ts';
 import { lockedSeats } from '../rules/deal.ts';
-import { cardSound, eventSounds, setCalm, sfx } from '../audio/sfx.ts';
+import { cardSound, eventSounds, setCalm, sfx, type SfxOpts } from '../audio/sfx.ts';
 import { soundSettings } from '../audio/settings.ts';
+import { eggClip } from '../audio/egg.ts';
+import type { SampleName } from '../audio/engine.ts';
 import { icon, type IconName } from './icons.ts';
 import { botsOnlyFor, botsTick, startFastForward, startSkip, stopFastForward } from './bots.ts';
 import { fastForwardOn, hostIsSkipping, instantSkipping, skipNote, skipping } from '../ai/fastforward.ts';
@@ -152,6 +154,8 @@ interface TrickAnim {
   final: boolean;
   /** The player tapped the final trick away. */
   tapped: boolean;
+  /** 9bj.E (3.11.0): the Street Fighter clip for this slap, or null (the hard slap). */
+  slapClip: SampleName | null;
 }
 let trickAnim: TrickAnim | null = null;
 
@@ -166,7 +170,6 @@ let shuffleUntil = 0;
 export function startShuffle(): void {
   shuffleUntil = Date.now() + SHUFFLE_MS;
   sfx('shuffle');
-  sfx('shuffle', 750);
   window.setTimeout(() => { if (getState().screen === 'game') update({}); else afterRender(); }, SHUFFLE_MS + 30);
 }
 
@@ -448,7 +451,7 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   let trickLog = g.trickLog.slice();
   let lastTrick: LastTrick | null = g.lastTrick;
   let slap: LastTrick['slap'] = null;
-  let finished: { plays: TrickPlay[]; slapped: PlayerId | null } | null = null;
+  let finished: { plays: TrickPlay[]; slapped: PlayerId | null; slapper: PlayerId | null } | null = null;
   for (const e of events) {
     if (e.type === 'roundStarted') { trickLog = []; lastTrick = null; }
     if (e.type === 'cardPlayed') trickLog.push({ player: e.player, card: e.card.id, label: shortLabel(e.card) });
@@ -457,7 +460,7 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
     if (e.type === 'trickResolved') {
       if (trickLog.length) {
         lastTrick = { plays: trickLog, slap, nextLeader: e.nextLeader };
-        finished = { plays: trickLog, slapped: slap?.slapped ?? null };
+        finished = { plays: trickLog, slapped: slap?.slapped ?? null, slapper: slap?.slapper ?? null };
       }
       trickLog = [];
       slap = null;
@@ -466,7 +469,7 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
     // with no trickResolved: the cards on the felt are still the last trick, so show it.
     if (e.type === 'roundEnded' && trickLog.length) {
       lastTrick = { plays: trickLog, slap, nextLeader: null };
-      finished = { plays: trickLog, slapped: slap?.slapped ?? null };
+      finished = { plays: trickLog, slapped: slap?.slapped ?? null, slapper: slap?.slapper ?? null };
       trickLog = [];
       slap = null;
     }
@@ -563,9 +566,13 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
         // 9aq.1 (2.39): a round-ending slap is the round-end pop-up (its head is SLAP! unless a forfeit came first).
         slapPopup: finished.slapped ? fresh.find((p) => p.kind === 'slap' || (p.kind === 'roundEnd' && p.slap !== undefined)) ?? null : null,
         final: roundOver, tapped: false,
+        // 9bj.E (3.11.0): the seed is the round and the trick's cards in play order (the same on every phone).
+        slapClip: finished.slapped && finished.slapper
+          ? eggClip(nameOf(session, finished.slapper), `${session.round}:${finished.plays.map((p) => p.card).join(',')}`)
+          : null,
       };
     } else {
-      eventSounds(events, true, seat ?? undefined);
+      eventSounds(events, true, seat ?? undefined, { nameOf: (id) => nameOf(session, id as PlayerId), round: session.round });
     }
     if (events.some((e) => e.type === 'reshuffled' || e.type === 'roundStarted')) startShuffle();
   }
@@ -1233,8 +1240,9 @@ function driveTrickAnim(): void {
     a.timer = window.setTimeout(() => {
       a.timer = null;
       if (trickAnim !== a) return;
-      if (a.slapped && a.slapPopup && getState().popups.includes(a.slapPopup)) { a.step = 'wait'; sfx('slap'); }
-      else { a.step = 'fly'; if (a.slapped) sfx('slap'); }
+      const slapOpts: SfxOpts | undefined = a.slapClip ? { clip: a.slapClip } : undefined;
+      if (a.slapped && a.slapPopup && getState().popups.includes(a.slapPopup)) { a.step = 'wait'; sfx('slap', 0, slapOpts); }
+      else { a.step = 'fly'; if (a.slapped) sfx('slap', 0, slapOpts); }
       update({});
     }, trickMs(TRICK_HOLD_MS));
   } else if (a.step === 'wait' && !(a.slapPopup && getState().popups.includes(a.slapPopup))) {
