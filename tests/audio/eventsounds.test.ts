@@ -4,7 +4,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eventSounds, sfxLog, type Sfx } from '../../src/audio/sfx.ts';
+import { eventSounds, sfxClipLog, sfxLog, type Sfx } from '../../src/audio/sfx.ts';
 import type { SessionEvent } from '../../src/session/types.ts';
 
 /** A round-end batch: `out` lists players in the order they went out (place 1 first). */
@@ -82,4 +82,48 @@ test('without the egg context a slap still logs the slap once (no change for old
   sfxLog.length = 0;
   eventSounds(slapBatch('ryu', 'sam'), true);
   assert.equal(sfxLog.filter((n) => n === 'slap').length, 1);
+});
+
+/** 9bk.E (3.12.0): Perfect and You Lose. Reads the sound queue (sfxLog) and the clip log (sfxClipLog). */
+function eggHears(events: SessionEvent[], me: string | undefined, withEgg = true): { names: Sfx[]; clips: string[] } {
+  sfxLog.length = 0;
+  sfxClipLog.length = 0;
+  eventSounds(events, false, me, withEgg ? { nameOf: names, round: 3 } : undefined);
+  return { names: [...sfxLog], clips: [...sfxClipLog] };
+}
+
+test('9bk: Ryu goes out 1st mid-round: the round-winner sound is Perfect', () => {
+  const ev = [{ type: 'playerOut', player: 'ryu', place: 1 } as unknown as SessionEvent];
+  assert.deepEqual(eggHears(ev, 'sam'), { names: ['roundWinner'], clips: ['sf-perfect'] });
+});
+
+test('9bk: a 1st place by a normal name plays no Perfect', () => {
+  const ev = [{ type: 'playerOut', player: 'ann', place: 1 } as unknown as SessionEvent];
+  assert.deepEqual(eggHears(ev, 'sam'), { names: ['roundWinner'], clips: [] });
+});
+
+test('9bk: 4 players, Ryu is second to last: every phone hears only You Lose', () => {
+  const ev = roundEnd(['ann', 'ben', 'ryu', 'dan']);
+  for (const me of ['ann', 'ben', 'ryu', 'dan']) {
+    assert.deepEqual(eggHears(ev, me), { names: ['lastPlace'], clips: ['sf-you-lose'] }, `phone ${me}`);
+  }
+});
+
+test('9bk: 2 players, Ryu wins: every phone hears Perfect then You Lose', () => {
+  const ev = roundEnd(['ryu', 'sam']);
+  for (const me of ['ryu', 'sam']) {
+    assert.deepEqual(eggHears(ev, me), { names: ['roundWinner', 'lastPlace'], clips: ['sf-perfect', 'sf-you-lose'] }, `phone ${me}`);
+  }
+});
+
+test('9bk: Ryu comes last: no egg, the trombone as usual', () => {
+  const ev = roundEnd(['sam', 'ryu']);
+  assert.deepEqual(eggHears(ev, 'ryu'), { names: ['lastPlace'], clips: [] });
+  assert.deepEqual(eggHears(ev, 'sam'), { names: ['roundWinner'], clips: [] });
+});
+
+test('9bk: no egg context passed: the same round end as before, no clips', () => {
+  const ev = roundEnd(['ryu', 'sam']);
+  assert.deepEqual(eggHears(ev, 'ryu', false), { names: ['roundWinner'], clips: [] });
+  assert.deepEqual(eggHears(ev, undefined, false), { names: ['roundWinner', 'lastPlace'], clips: [] });
 });

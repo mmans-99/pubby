@@ -15,8 +15,12 @@ import sfShoryuken from './samples/sf-shoryuken.mp3';
 import sfYogaFire from './samples/sf-yoga-fire.mp3';
 import sfTiger from './samples/sf-tiger.mp3';
 import sfSonicBoom from './samples/sf-sonic-boom.mp3';
+import sfPerfect from './samples/sf-perfect.mp3';
+import sfYouLose from './samples/sf-you-lose.mp3';
 
 export const SAMPLE_FILES: Record<SampleName, Uint8Array> = {
+  'sf-perfect': sfPerfect,
+  'sf-you-lose': sfYouLose,
   'card-down': cardDown,
   'card-pickup': cardPickup,
   'card-pull-down': cardPullDown,

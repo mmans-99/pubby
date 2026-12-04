@@ -762,4 +762,6 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 
 - [~] **9bi** AI recordings panel matches the game (3.10.1, `CODE.md` 9bi): built and pushed 2026-12-04 (3.10.1); phone checklist 9bi.G open
 
-- [x] **9bj** Agreed sounds (3.11.0, `CODE.md` 9bj): recorded card sounds, felt tap, shuffle once, recorded hard slap, Street Fighter slap Easter egg. Built and pushed 2026-12-04 (Haiku build, Opus push); phone checklist 9bj.G.2 still to test on the live app
+- [x] **9bj** Agreed sounds (3.11.0, `CODE.md` 9bj): recorded card sounds, felt tap, shuffle once, recorded hard slap, Street Fighter slap Easter egg. Built and pushed 2026-12-04 (Haiku build, Opus push); single player tested OK by the user 20:31; multiplayer (9bj.G.2 item 9) and offline (item 10) still to test
+- [x] **9bk** Street Fighter round end (3.12.0, `CODE.md` 9bk): Perfect for a Street Fighter name in 1st, You Lose when one gets away in the final two, every phone. Plan written 2026-12-04 (Opus); sample files in `src/audio/samples/`; built 3.12.0 (20:50); test build made, waiting for the user's phone test, then "push"
+- [x] **9bk.H** Full Street Fighter roster for the egg (3.12.0, `CODE.md` 9bk.H): every distinctive name from SF1 to SF6, no ordinary first names, no guests. Built 2026-12-04 (Haiku); new test build made; waiting for the user's phone test, then "push"

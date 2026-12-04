@@ -32,7 +32,7 @@ import { addLogLines, ageText, clearLog, recentLines, type LogLine } from './eve
 import { saveFinishedGame } from './history.ts';
 import { miniDisc, reshuffleStage, resetTap, roundStartHolder, roundStartScreen, voteAlertBody, voteOutcome, voteResultBody } from './roundstart.ts';
 import { lockedSeats } from '../rules/deal.ts';
-import { cardSound, eventSounds, setCalm, sfx, type SfxOpts } from '../audio/sfx.ts';
+import { cardSound, eventSounds, setCalm, sfx, type EggContext, type SfxOpts } from '../audio/sfx.ts';
 import { soundSettings } from '../audio/settings.ts';
 import { eggClip } from '../audio/egg.ts';
 import type { SampleName } from '../audio/engine.ts';
@@ -156,6 +156,8 @@ interface TrickAnim {
   tapped: boolean;
   /** 9bj.E (3.11.0): the Street Fighter clip for this slap, or null (the hard slap). */
   slapClip: SampleName | null;
+  /** 9bk.D (3.12.0): the egg context for the round-end sounds played after the animation. */
+  egg: EggContext;
 }
 let trickAnim: TrickAnim | null = null;
 
@@ -475,6 +477,8 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
     }
   }
   const roundOver = events.some((e) => e.type === 'roundEnded');
+  // 9bk (3.12.0): the names and round the Street Fighter egg needs, fixed when these moves happened.
+  const eggContext: EggContext = { nameOf: (id) => nameOf(session, id as PlayerId), round: session.round };
 
   // Private notes (take-cards answers): only the requester sees them, on their own hand screen.
   const notes: Record<string, string[]> = {};
@@ -570,9 +574,11 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
         slapClip: finished.slapped && finished.slapper
           ? eggClip(nameOf(session, finished.slapper), `${session.round}:${finished.plays.map((p) => p.card).join(',')}`)
           : null,
+        // 9bk.D (3.12.0): the round-end egg (Perfect, You Lose) at the end of the trick animation.
+        egg: eggContext,
       };
     } else {
-      eventSounds(events, true, seat ?? undefined, { nameOf: (id) => nameOf(session, id as PlayerId), round: session.round });
+      eventSounds(events, true, seat ?? undefined, eggContext);
     }
     if (events.some((e) => e.type === 'reshuffled' || e.type === 'roundStarted')) startShuffle();
   }
@@ -1263,7 +1269,7 @@ function driveTrickAnim(): void {
       trickAnim = null;
       shownTrickCount = 0;
       const g0 = getState().game;
-      eventSounds(a.after, false, (g0 && ownSeat(g0)) || undefined);
+      eventSounds(a.after, false, (g0 && ownSeat(g0)) || undefined, a.egg);
       update({});
     });
   }

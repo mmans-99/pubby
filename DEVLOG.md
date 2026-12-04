@@ -2,6 +2,35 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-04 (Haiku, build of plan 9bk.H, 20:55 to 21:00) — full Street Fighter roster (3.12.0, NOT committed or pushed)
+- `src/audio/egg.ts`: `EGG_NAMES` replaced with the 9bk.H regex (SF1 to SF6 roster; ordinary first names, single letters and guest fighters left out). `isEggName` and `eggClip` unchanged otherwise.
+- `tests/audio/egg.test.ts`: the match list (37 names) and the no-match list (29 names) from 9bk.H. Also 9bk.H regex check run on the same lists before build: 0 mismatches.
+- `npm run check` clean; `npm test` 882 pass, 11 skipped; `npm run test:all` 893 of 893; `npm run build` ok (index.html 734.1 KB); `testbed/sound_check.py` 44 of 44.
+- Test build (republished, same link): https://claude.ai/artifact/LVRKMBQXFhbttyMdV5uE94
+- Phone checklist 9bk.H: name yourself **Zangief** (or Adon or Fei Long): the slap clips, Perfect and You Lose work. Name yourself **Dan** or **Mike**: no Street Fighter sounds.
+- Not done: push (user tests first, CLAUDE.md rule 5).
+
+## 2026-12-04 (Opus, plan 9bk.H, 20:49 to 20:55) — full Street Fighter roster (docs only; 3.12.0 still not pushed)
+- User: "Ryu" was only an example; use every Street Fighter name, old games too. Haiku started widening `EGG_NAMES` without a plan and the command was stopped; Opus put `egg.ts` and `egg.test.ts` back to the tested 3.12.0 state (egg tests 7 of 7).
+- Asked two questions: ordinary first names (Dan, Mike, Joe, Alex, Lily…) left out; guest fighters (Terry Bogard, Mai, Tifa) left out.
+- Plan `CODE.md` 9bk.H: the roster by game (SF1 to SF6), the exact regex, the left-out lists and tests. `PROJECT.md` 12b updated.
+
+## 2026-12-04 (Haiku, build of plan 9bk, 20:38 to 20:50) — Street Fighter round-end sounds (3.12.0, NOT committed or pushed)
+- Plan `CODE.md` 9bk approved by the user at 20:38. Built as written.
+- `src/audio/egg.ts`: `isEggName`. `src/audio/engine.ts` and `samplefiles.ts`: `sf-perfect` and `sf-you-lose`.
+- `src/audio/sfx.ts` `eventSounds`: an egg round (round end with the egg context, `me` known) plays Perfect (1st is a Street Fighter name) and/or You Lose (second to last is one) on every phone, replacing each phone's own round-end sound. No egg context: unchanged. Non-round-end 1st place by an egg name: Perfect. `sfxClipLog` (new, for tests) records clips.
+- `src/ui/game.ts`: the egg context is fixed in `absorb` and stored on `TrickAnim.egg`, so the trick animation's round-end sounds also get it.
+- Tests: `tests/audio/eventsounds.test.ts` (6 new, 9bk), `tests/audio/egg.test.ts` (isEggName). `npm run check` clean; `npm test` 882 pass, 11 skipped; `npm run test:all` 893 of 893; `npm run build` ok (index.html 733.8 KB); `testbed/sound_check.py` 44 of 44.
+- Version 3.12.0 in `package.json`.
+- Test build (republished, same link): https://claude.ai/artifact/LVRKMBQXFhbttyMdV5uE94
+- Phone checklist (`CODE.md` 9bk.F.3): (1) Ryu goes out 1st: Perfect; (2) Ryu second to last: You Lose; (3) 2-player win as Ryu: Perfect then You Lose; (4) Ryu last: trombone; (5) other name: no egg; (6) slap clips unchanged; (7) live app, every phone hears the same for the Street Fighter player (after push).
+- Not done: push (needs user test first, CLAUDE.md rule 5).
+
+## 2026-12-04 (Opus, plan 9bk, 20:33 to 20:45) — Street Fighter round-end sounds (docs and sample files only)
+- User uploaded three Street Fighter clips (Perfect, You, Lose) and asked: a Street Fighter name in 1st gets Perfect; one who gets away from the last player in the final two gets "You Lose". Asked who hears them: every phone, for both.
+- Made `src/audio/samples/sf-perfect.mp3` (0.73 s) and `sf-you-lose.mp3` (You + 0.08 s gap + Lose, 1.54 s), peak about -1 dB.
+- Plan `CODE.md` 9bk (3.12.0) written; `PROJECT.md` 12b updated. Chosen without asking: both at once (2-player win) plays Perfect then You Lose. 20:38: user approved the plan. Not built.
+
 ## 2026-12-04 (Haiku, build of plan 9bj, 20:08 to 20:20) — agreed sounds (3.11.0, pushed to main on the user's "push", before the phone test)
 - User said "build 9bj". Plan `CODE.md` 9bj was marked not approved, but it was written for Haiku, so built under the CLAUDE.md exception. - Repo: add_repo with push access was refused at first; built in a read-only clone, then push access was granted at 20:20 and the changes were copied to `/home/claude/pubby` (3c117a1) and pushed.
 - Pushed BEFORE the phone test: the user chose to test on the live app after the push (20:19 to 20:20), overriding CLAUDE.md rule 5 for this change.
@@ -12,7 +41,7 @@ Newest entries at the top. One entry per session, added before each commit.
 - `testbed/sound_check.py` 44 of 44 pass, including all 22 effects played with no error.
 - Test build (single player; the Street Fighter names are not checked in the headless run): https://claude.ai/artifact/LVRKMBQXFhbttyMdV5uE94 . Its stats download may not work in the artifact viewer (as before).
 - Not done: online/Nearby egg check (9bj.G item 9, needs the live app after push); the other browser checks in `run_checks.py --since origin/main` (all of them are selected because `build.mjs` changed; only `sound_check` run). Licences (9bj.H) still to check before any public release.
-- Phone checklist: `CODE.md` 9bj.G.2 items 1 to 10, all on the live app (not yet tested).
+- Phone checklist: `CODE.md` 9bj.G.2 items 1 to 10, all on the live app. 20:31: user tested single player with bots on 3.11.0: works (items 1 to 8). Still to test: item 9 (multiplayer, same clip on every phone) and item 10 (offline).
 
 ## 2026-12-04 (Opus, plan 9bj, 19:23 to 20:05) — agreed sounds (docs and sample files only, still 3.10.1)
 - Listed every in-game sound, then built a sound board with all effects and music (https://claude.ai/artifact/Q1Bf71Xg86U84g2Y5W8KcZ) so the user could choose by ear.

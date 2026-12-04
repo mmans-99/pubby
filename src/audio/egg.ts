@@ -5,8 +5,12 @@
  */
 import type { SampleName } from './engine.ts';
 
-/** Whole words, any case. The slapper's name only; the slapped player's name does not matter. */
-const EGG_NAMES = /\b(street ?fighter|ryu|ken|guile|sagat|dhalsim|chun[- ]?li|blanka|zangief|e\.? ?honda|honda|balrog|vega|bison|akuma|gouki|cammy|sakura)\b/i;
+/**
+ * Whole words, any case. The slapper's name only; the slapped player's name does not matter.
+ * 9bk.H (3.12.0): the whole Street Fighter roster, SF1 to SF6. Ordinary first names (Dan, Mike,
+ * Alex, Lily and so on), single letters and guest fighters from other games are left out.
+ */
+const EGG_NAMES = /\b(street ?fighter|ryu|ken|sagat|adon|birdie|geki|retsu|guile|chun[- ]?li|blanka|zangief|dhalsim|e\.? ?honda|honda|balrog|vega|m\.? ?bison|bison|cammy|fei ?long|dee ?jay|t\.? ?hawk|akuma|gouki|nash|sodom|rolento|sakura|r\.? ?mika|rainbow ?mika|juni|necro|oro|urien|makoto|ibuki|c\.? ?viper|crimson ?viper|el ?fuerte|gouken|hakan|juri|decapre|rashid|necalli|f\.?a\.?n\.?g|kolin|menat|zeku|falke|kage|a\.k\.i\.?)\b/i;
 
 const EGG_CLIPS: readonly SampleName[] = ['sf-hadouken', 'sf-shoryuken', 'sf-yoga-fire', 'sf-tiger', 'sf-sonic-boom'];
 
@@ -20,8 +24,13 @@ export function hash32(s: string): number {
   return h >>> 0;
 }
 
+/** 9bk.B: true for a Street Fighter name (whole words, any case). */
+export function isEggName(name: string): boolean {
+  return EGG_NAMES.test(name);
+}
+
 /** The clip for a slap by `slapperName`, or null when that name is not a Street Fighter name. */
 export function eggClip(slapperName: string, seed: string): SampleName | null {
-  if (!EGG_NAMES.test(slapperName)) return null;
+  if (!isEggName(slapperName)) return null;
   return EGG_CLIPS[hash32(seed) % EGG_CLIPS.length] ?? null;
 }

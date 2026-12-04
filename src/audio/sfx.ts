@@ -7,7 +7,7 @@
  */
 
 import { bell, brass, ctx, drive, duckMusic, env, filter, gain, hz, kick, noise, osc, playSample, reverb, sampleLength, sfxOut, sfxReady, snare, type SampleName } from './engine.ts';
-import { eggClip } from './egg.ts';
+import { eggClip, isEggName } from './egg.ts';
 import type { SessionEvent } from '../session/types.ts';
 import { instantSkipping, skipping } from '../ai/fastforward.ts';
 
@@ -238,12 +238,16 @@ export function setCalm(on: boolean): void {
   }
 }
 
+/** 9bk.F: for the automated checks: every recorded clip chosen by an egg, newest last. */
+export const sfxClipLog: SampleName[] = [];
+
 export function sfx(name: Sfx, delayMs = 0, opts?: SfxOpts): void {
   if (calm) { calmSlot = opts ? { name, opts } : { name }; return; }
   const run = (): void => {
     sfxLog.push(name);
     sfxSeen.add(name);
     if (sfxLog.length > 200) sfxLog.splice(0, 100);
+    if (opts?.clip) { sfxClipLog.push(opts.clip); if (sfxClipLog.length > 200) sfxClipLog.splice(0, 100); }
     if (!sfxReady()) return;
     const now = (ctx as AudioContext).currentTime;
     const clip = opts?.clip;
@@ -306,7 +310,17 @@ export function eventSounds(events: readonly SessionEvent[], withTrick: boolean,
   }
   if (has('wastePilePickedUp') || has('cardsTaken')) sfx('pickUp');
   const end = events.find((e) => e.type === 'roundEnded');
-  if (end && end.type === 'roundEnded' && me !== undefined) {
+  // 9bk (3.12.0): a Street Fighter name in 1st gets Perfect; one second to last (got away in the final two)
+  // gets You Lose. Only with the egg context (the live game), so tests and old callers are unchanged.
+  const first = events.find((e) => e.type === 'playerOut' && e.place === 1);
+  const perfect = egg !== undefined && first?.type === 'playerOut' && isEggName(egg.nameOf(first.player));
+  const order = end?.type === 'roundEnded' ? end.finishingOrder : [];
+  const youLose = egg !== undefined && order.length >= 2 && isEggName(egg.nameOf(order[order.length - 2] ?? ''));
+  if (end && end.type === 'roundEnded' && me !== undefined && (perfect || youLose)) {
+    // 9bk.C.3: an egg round replaces each phone's own round-end sound on every phone.
+    if (perfect) sfx('roundWinner', 0, { clip: 'sf-perfect' });
+    if (youLose) sfx('lastPlace', 0, { clip: 'sf-you-lose' });
+  } else if (end && end.type === 'roundEnded' && me !== undefined) {
     // 9aq.19 B (3.0.5): at the round end each phone plays only its own sound: the trombone on the
     // loser's phone, the fanfare or bells on every other phone (for its own place). Nobody hears the others'.
     if (end.finishingOrder[end.finishingOrder.length - 1] === me) sfx('lastPlace');
@@ -317,9 +331,9 @@ export function eventSounds(events: readonly SessionEvent[], withTrick: boolean,
   } else {
     const loserPlace = end && end.type === 'roundEnded' ? end.finishingOrder.length : 0;
     for (const e of events) {
-      if (e.type === 'playerOut' && e.place !== loserPlace) sfx(e.place === 1 ? 'roundWinner' : 'gotAway');
+      if (e.type === 'playerOut' && e.place !== loserPlace) sfx(e.place === 1 ? 'roundWinner' : 'gotAway', 0, e.place === 1 && perfect ? { clip: 'sf-perfect' } : undefined);
     }
-    if (end) sfx('lastPlace');
+    if (end) sfx('lastPlace', 0, youLose ? { clip: 'sf-you-lose' } : undefined);
   }
   if (events.some((e) => e.type === 'ultimateLabels' && e.winner)) sfx('ultimateWinner');
   if (has('drawCoward')) sfx('coward');

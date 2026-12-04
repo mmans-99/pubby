@@ -26,7 +26,7 @@ let reverbIR: AudioBuffer | null = null;
 const readyFns: (() => void)[] = [];
 
 /** 9bj.B (3.11.0): the recorded sounds. `main.ts` hands the bytes over (registerSamples). */
-export type SampleName = 'card-down' | 'card-pickup' | 'card-pull-down' | 'card-pull-up' | 'shuffle' | 'slap' | 'sf-hadouken' | 'sf-shoryuken' | 'sf-yoga-fire' | 'sf-tiger' | 'sf-sonic-boom';
+export type SampleName = 'card-down' | 'card-pickup' | 'card-pull-down' | 'card-pull-up' | 'shuffle' | 'slap' | 'sf-hadouken' | 'sf-shoryuken' | 'sf-yoga-fire' | 'sf-tiger' | 'sf-sonic-boom' | 'sf-perfect' | 'sf-you-lose';
 let sampleBytes: Partial<Record<SampleName, Uint8Array>> = {};
 const samples = new Map<SampleName, AudioBuffer>();
 let sampleWarned = false;

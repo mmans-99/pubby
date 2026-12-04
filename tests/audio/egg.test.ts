@@ -3,16 +3,16 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eggClip, hash32 } from '../../src/audio/egg.ts';
+import { eggClip, hash32, isEggName } from '../../src/audio/egg.ts';
 
 test('Street Fighter names match, whole words, any case', () => {
-  for (const name of ['Ryu', 'ryu', 'Ken', 'Chun-Li', 'Chun Li', 'M. Bison', 'E. Honda', 'Street Fighter', 'Sakura']) {
+  for (const name of ['Ryu', 'ryu', 'Ken', 'Chun-Li', 'Chun Li', 'ChunLi', 'M. Bison', 'E. Honda', 'Street Fighter', 'Sakura', 'Adon', 'Geki', 'Retsu', 'Zangief', 'Dee Jay', 'T. Hawk', 'Fei Long', 'Gouki', 'Nash', 'R. Mika', 'Rainbow Mika', 'Juni', 'Oro', 'Makoto', 'Crimson Viper', 'C. Viper', 'El Fuerte', 'Decapre', 'Rashid', 'F.A.N.G', 'FANG', 'Kolin', 'Falke', 'Kage', 'A.K.I.']) {
     assert.notEqual(eggClip(name, '1:a,b'), null, `${name} should match`);
   }
 });
 
-test('other names do not match (no partial words)', () => {
-  for (const name of ['Kenny', 'Ryan', 'Vegan', 'Sam', 'Ben', 'Hondas', 'Kenneth']) {
+test('other names do not match (no partial words, no ordinary first names, no guests)', () => {
+  for (const name of ['Kenny', 'Ryan', 'Vegan', 'Sam', 'Ben', 'Hondas', 'Kenneth', 'Nashville', 'Dan', 'Joe', 'Mike', 'Lee', 'Alex', 'Ed', 'Luke', 'Lily', 'Laura', 'Jamie', 'Rose', 'Guy', 'Karin', 'Hugo', 'Mika', 'Aki', 'Q', 'Terry Bogard', 'Tifa', 'Mai']) {
     assert.equal(eggClip(name, '1:a,b'), null, `${name} should not match`);
   }
 });
@@ -40,4 +40,10 @@ test('200 different seeds reach all five clips', () => {
     if (clip) seen.add(clip);
   }
   assert.equal(seen.size, 5, `reached ${[...seen].join(', ')}`);
+});
+
+test('9bk: isEggName matches the same names as eggClip', () => {
+  assert.equal(isEggName('Ryu'), true);
+  assert.equal(isEggName('Kenny'), false);
+  assert.equal(isEggName('Sam'), false);
 });
