@@ -8,7 +8,7 @@ Newest entries at the top. One entry per session, added before each commit.
 - `npm run check` clean; `npm test` 882 pass, 11 skipped; `npm run test:all` 893 of 893; `npm run build` ok (index.html 734.1 KB); `testbed/sound_check.py` 44 of 44.
 - Test build (republished, same link): https://claude.ai/artifact/LVRKMBQXFhbttyMdV5uE94
 - Phone checklist 9bk.H: name yourself **Zangief** (or Adon or Fei Long): the slap clips, Perfect and You Lose work. Name yourself **Dan** or **Mike**: no Street Fighter sounds.
-- Not done: push (user tests first, CLAUDE.md rule 5).
+- 21:01: user tested (single player) and asked for the push. Pushed to `main` as 8a0222b (on top of 147b1cb).
 
 ## 2026-12-04 (Opus, plan 9bk.H, 20:49 to 20:55) — full Street Fighter roster (docs only; 3.12.0 still not pushed)
 - User: "Ryu" was only an example; use every Street Fighter name, old games too. Haiku started widening `EGG_NAMES` without a plan and the command was stopped; Opus put `egg.ts` and `egg.test.ts` back to the tested 3.12.0 state (egg tests 7 of 7).
