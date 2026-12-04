@@ -454,6 +454,15 @@ Chosen from a sample page the user listens to on their phone: **Pubby sound samp
 
 **Less text:** decided 2026-11-08 09:27, see section 12a.
 
+**New sounds (decided 2026-12-04 19:30 to 20:01, plan `CODE.md` 9bj, 3.11.0).** Chosen on the sound board https://claude.ai/artifact/Q1Bf71Xg86U84g2Y5W8KcZ. Pubby now also plays a few short recorded files (bundled into the page, so it still works offline):
+- **Card sounds are recorded:** play a card, deal, trick done and picking up cards.
+- **Shuffle:** a recorded deck shuffle, played **once** before each deal (was twice).
+- **Tap:** a soft "felt tap", a card landing on the table (was the blip).
+- **SLAP!:** a recorded hard slap (replaces the Huge version; the SLAP! pop-up is unchanged).
+- **Street Fighter Easter egg:** if any player at the table has a Street Fighter name (Ryu, Ken, Chun-Li, Guile, Sagat and so on; whole names only, so "Kenny" doesn't count), each slap plays one of five Street Fighter clips at random instead (Hadouken, Shoryuken, Yoga Fire, Tiger, Sonic Boom). Everyone at the table hears the same clip. It is secret: no setting and no mention in the quick rules.
+- Every other effect and all the music stay as they are.
+- Some files are not Pubby's own (KPatience card sounds, two downloaded clips, and Capcom's Street Fighter clips). Their licences must be checked, and the Street Fighter clips cleared with Capcom or removed, before Pubby is published anywhere public (`CODE.md` 9bj.H).
+
 **Sound controls (decided 2026-11-08 07:29):** the sound settings can be changed at any time, including in the middle of a game, not only from the menu: music on/off and volume, effects on/off and volume. They open from the round sound button (🔊, 🔇 when both are off) next to the quick rules button, on every screen, also over pop-ups and the pause screen. Changing them never pauses the game or affects other players' phones. Settings are kept on the phone.
 
 **Earlier samples the user turned down:** Pub Piano, Knees-Up, Saloon Rag, Skank Night, Darts Night (menu: wanted slower and cosier); Back Room, Bossa Table, Smoky Corner (play); Last Orders (results: "I don't need it sentimental"), Scoreboard, Closing Time Shuffle, Victory Lap; the two other cosy sets (Snug Guitar, Lamplight Keys). The user liked the original Ultimate Round track and Boogie Woogie; both live on in the Fireside Piano set. Paused three-note bells and the first take-cards sound were turned down.

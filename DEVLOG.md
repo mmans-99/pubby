@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-04 (Opus, plan 9bj, 19:23 to 20:05) — agreed sounds (docs and sample files only, still 3.10.1)
+- Listed every in-game sound, then built a sound board with all effects and music (https://claude.ai/artifact/Q1Bf71Xg86U84g2Y5W8KcZ) so the user could choose by ear.
+- User chose: recorded card sounds (KPatience) for play, deal, trick done and pick-up; their own uploaded shuffle, played once; the "felt tap" synth for tap; their own uploaded hard slap; a Street Fighter Easter egg (any Street Fighter name at the table: each slap plays one of five clips at random, the same on every phone; "Ken" kept). Everything else unchanged.
+- Plan `CODE.md` 9bj (3.11.0) written; `PROJECT.md` 12b updated; 11 normalised MP3s (about 140 KB) added in `src/audio/samples/`. Licences to check before any public release (9bj.H).
+
 ## 2026-12-04 (Haiku, build of plan 9bi, 06:55 to 07:20) — AI recordings panel (3.10.1, pushed to main on the user's "push")
 - `src/ui/recordings.ts`: panel is `panel record-row` (was `card`); head row with bot icon, "AI recordings" and a count pill; one-line empty state "None yet. Turn on Record games for AI tuning in Sound."; size line joined with " · ". Styles appended to `src/ui/styles.css` (3.10.1 block, own class names so the game rows' `.record-head` is untouched).
 - `testbed/record_check.py` and its test string updated to the new empty-state wording: 26 of 26 pass.
