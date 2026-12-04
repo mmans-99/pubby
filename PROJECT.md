@@ -459,7 +459,7 @@ Chosen from a sample page the user listens to on their phone: **Pubby sound samp
 - **Shuffle:** a recorded deck shuffle, played **once** before each deal (was twice).
 - **Tap:** a soft "felt tap", a card landing on the table (was the blip).
 - **SLAP!:** a recorded hard slap (replaces the Huge version; the SLAP! pop-up is unchanged).
-- **Street Fighter Easter egg:** if any player at the table has a Street Fighter name (Ryu, Ken, Chun-Li, Guile, Sagat and so on; whole names only, so "Kenny" doesn't count), each slap plays one of five Street Fighter clips at random instead (Hadouken, Shoryuken, Yoga Fire, Tiger, Sonic Boom). Everyone at the table hears the same clip. It is secret: no setting and no mention in the quick rules.
+- **Street Fighter Easter egg (changed 2026-12-04 20:07):** a slap made by a player with a Street Fighter name (Ryu, Ken, Chun-Li, Guile, Sagat and so on; whole names only, so "Kenny" doesn't count) plays one of five Street Fighter clips at random (Hadouken, Shoryuken, Yoga Fire, Tiger, Sonic Boom). A slap by anyone else plays the normal hard slap. Everyone at the table hears the same sound for every slap. It is secret: no setting and no mention in the quick rules.
 - Every other effect and all the music stay as they are.
 - Some files are not Pubby's own (KPatience card sounds, two downloaded clips, and Capcom's Street Fighter clips). Their licences must be checked, and the Street Fighter clips cleared with Capcom or removed, before Pubby is published anywhere public (`CODE.md` 9bj.H).
 

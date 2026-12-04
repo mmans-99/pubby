@@ -6071,7 +6071,7 @@ Chosen on the sound board https://claude.ai/artifact/Q1Bf71Xg86U84g2Y5W8KcZ (the
 | `pickUp` | Recorded cards picked up | `card-pickup.mp3` (0.55 s) |
 | `shuffle` | Recorded deck shuffle, **played once** (was twice) | `shuffle.mp3` (0.67 s) |
 | `slap` | Recorded hard slap (replaces the Huge synth slap; the SLAP! pop-up is unchanged) | `slap.mp3` (0.65 s) |
-| `slap`, Easter egg | A random Street Fighter clip when a player at the table has a Street Fighter name (9bj.E) | `sf-hadouken.mp3`, `sf-shoryuken.mp3`, `sf-yoga-fire.mp3`, `sf-tiger.mp3`, `sf-sonic-boom.mp3` (0.78 to 1.49 s) |
+| `slap`, Easter egg | A random Street Fighter clip when **the slapper** has a Street Fighter name (9bj.E) | `sf-hadouken.mp3`, `sf-shoryuken.mp3`, `sf-yoga-fire.mp3`, `sf-tiger.mp3`, `sf-sonic-boom.mp3` (0.78 to 1.49 s) |
 
 Unchanged: music (all four tracks), joker, gotAway, lastPlace, roundWinner, ultimateWinner, coward, voteResult, tapReady, tapGo, reaction, badboy, yourTurn, notAllowed, knock, paused, resumed, laugh. The alternatives on the board (Smack, Wood knocks, Chirp and so on) were not chosen: do not build them.
 
@@ -6107,21 +6107,21 @@ tap() {
 Remove `sfx('shuffle', 750);`. The shuffle animation (`SHUFFLE_MS`) is unchanged.
 
 ### 9bj.E Street Fighter Easter egg (new `src/audio/egg.ts`, pure, no DOM)
-Rule (user 2026-12-04 19:57 and 20:01): if **any** player at the table has a Street Fighter name, every slap plays one random clip of the five instead of the hard slap, and **everyone at the table hears the same clip**. With no Street Fighter name at the table, the hard slap plays. "Ken" stays in the list (user 20:01). It is a secret: no setting, no text in the quick rules or the UI.
-1. Names checked: each player's `sessionName` (the name shown at the table; it is the same on every phone). Computer players count too (none of today's computer names match).
+Rule (user 2026-12-04 19:57, 20:01 and 20:07): a slap made **by a player with a Street Fighter name** plays one random clip of the five instead of the hard slap. A slap made by anyone else plays the hard slap, even if a Street Fighter name is at the table. **Everyone at the table hears the same sound for the same slap** (both kinds). "Ken" stays in the list (user 20:01). It is a secret: no setting, no text in the quick rules or the UI.
+1. Name checked: the **slapper's** `sessionName` (the name shown at the table; the same on every phone). The slapper is the `slapper` of the `slapped` event (in the trick animation: the player of the off-suit card, the last play of the trick; check this against the rules engine). Computer players count too (none of today's computer names match). The slapped player's name doesn't matter.
 2. `const EGG_NAMES = /\b(street ?fighter|ryu|ken|guile|sagat|dhalsim|chun[- ]?li|blanka|zangief|e\.? ?honda|honda|balrog|vega|bison|akuma|gouki|cammy|sakura)\b/i;` whole words, any case. So "Ken", "ryu", "Chun-Li", "Chun Li", "M. Bison", "E. Honda" match; "Kenny", "Ryan", "Vegan" do not.
 3. `const EGG_CLIPS = ['sf-hadouken', 'sf-shoryuken', 'sf-yoga-fire', 'sf-tiger', 'sf-sonic-boom'] as const;`
-4. `export function eggClip(names: readonly string[], seed: string): SampleName | null`: `null` if no name matches; otherwise `EGG_CLIPS[hash(seed) % 5]`, with a small fixed string hash (FNV-1a, 32-bit). **No `Math.random`**: every phone must pick the same clip.
+4. `export function eggClip(slapperName: string, seed: string): SampleName | null`: `null` if the name doesn't match; otherwise `EGG_CLIPS[hash(seed) % 5]`, with a small fixed string hash (FNV-1a, 32-bit). **No `Math.random`**: every phone must pick the same clip.
 5. The seed is public and the same on every phone: `` `${round}:${card ids of the slapped trick in play order}` ``.
-   - Trick animation path (`game.ts`, the two `sfx('slap')` calls in the trick animation, about line 1236): the ids come from `TrickAnim.plays`.
-   - `eventSounds(events, withTrick = true)` path (no animation): the ids of the `cardPlayed` events in that batch. If there are none, use `` `${round}:${slapper}:${slapped}` `` from the `slapped` event.
+   - Trick animation path (`game.ts`, the two `sfx('slap')` calls in the trick animation, about line 1236): the ids come from `TrickAnim.plays`; the slapper is the player of the last play (add a `slapper` field to `TrickAnim` from the `slapped` event if that is cleaner).
+   - `eventSounds(events, withTrick = true)` path (no animation): the slapper from the `slapped` event; the ids of the `cardPlayed` events in that batch. If there are none, use `` `${round}:${slapper}:${slapped}` ``.
    - `round` is the session's current round number.
-6. `sfx(name, delayMs = 0, opts?: { clip?: SampleName })`: the slap callers in `game.ts` pass `{ clip }` when `eggClip(...)` is not null. `eventSounds` gets the names and round through a new optional last parameter (`egg?: { names: readonly string[]; round: number }`), so `sfx.ts` stays free of UI state and the existing tests keep working.
+6. `sfx(name, delayMs = 0, opts?: { clip?: SampleName })`: the slap callers in `game.ts` pass `{ clip }` when `eggClip(...)` is not null. `eventSounds` gets what it needs through a new optional last parameter (`egg?: { nameOf: (id: PlayerId) => string; round: number }`), so `sfx.ts` stays free of UI state and the existing tests keep working.
 7. Fast forward, Skip, effects off, `calm`: the egg follows the same rules as the normal slap.
 
 ### 9bj.F Tests
-1. New `tests/audio/egg.test.ts`: the matches and non-matches in 9bj.E.2; no Street Fighter name gives `null`; the same names and seed always give the same clip; 200 different seeds reach all five clips.
-2. `tests/audio/eventsounds.test.ts` still passes unchanged; add one case: a slap batch with `egg` names that include "Ryu" logs `slap` once (the sound queue logs the effect name, not the clip).
+1. New `tests/audio/egg.test.ts`: the matches and non-matches in 9bj.E.2; a slapper without a Street Fighter name gives `null`; the same names and seed always give the same clip; 200 different seeds reach all five clips.
+2. `tests/audio/eventsounds.test.ts` still passes unchanged; add cases: a slap by "Ryu" logs `slap` once; a slap by "Sam" of "Ryu" (Ryu slapped) logs `slap` once and plays no clip (the sound queue logs the effect name, not the clip).
 3. Checks as in CLAUDE.md (no arena: card choices don't change). Browser checks once before the test build; any check that counts `shuffle` twice in `window.pubbySound.log` must be changed to once.
 
 ### 9bj.G Version, docs, test build
@@ -6133,9 +6133,9 @@ Rule (user 2026-12-04 19:57 and 20:01): if **any** player at the table has a Str
    4. Playing a card: recorded card put down. A joker still makes the jester sound.
    5. A trick with no slap: recorded slide to the pile. Picking up the waste pile or taking someone's cards: recorded pick-up.
    6. A slap: the new hard slap; the SLAP! pop-up and the music dip as before.
-   7. Name yourself **Ryu** (or Ken): every slap plays one of the five Street Fighter clips, picked at random. Name yourself something else: the hard slap again.
+   7. Name yourself **Ryu** (or Ken): every slap **you** make plays one of the five Street Fighter clips, picked at random; slaps by the computer players (normal names) play the hard slap, including when they slap you. Name yourself something else: only the hard slap.
    8. Effects off: silent. Fast forward and Skip to end of round: silent.
-   9. Online or Nearby, on the live app after push: with one Street Fighter name at the table, every phone hears the same clip for the same slap.
+   9. Online or Nearby, on the live app after push: when the Street Fighter-named player slaps, every phone hears the same clip; when anyone else slaps, every phone hears the hard slap.
    10. Installed app with the phone offline: all the new sounds still play.
 
 ### 9bj.H Where the sounds come from (for later, before Play Store; user 20:01: "I understand about permissions if the time comes")

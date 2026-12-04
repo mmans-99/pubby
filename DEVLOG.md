@@ -5,6 +5,7 @@ Newest entries at the top. One entry per session, added before each commit.
 ## 2026-12-04 (Opus, plan 9bj, 19:23 to 20:05) — agreed sounds (docs and sample files only, still 3.10.1)
 - Listed every in-game sound, then built a sound board with all effects and music (https://claude.ai/artifact/Q1Bf71Xg86U84g2Y5W8KcZ) so the user could choose by ear.
 - User chose: recorded card sounds (KPatience) for play, deal, trick done and pick-up; their own uploaded shuffle, played once; the "felt tap" synth for tap; their own uploaded hard slap; a Street Fighter Easter egg (any Street Fighter name at the table: each slap plays one of five clips at random, the same on every phone; "Ken" kept). Everything else unchanged.
+- 20:07: Easter egg changed: only slaps made BY a player with a Street Fighter name play a clip; everyone else's slaps play the hard slap; everyone hears both.
 - Plan `CODE.md` 9bj (3.11.0) written; `PROJECT.md` 12b updated; 11 normalised MP3s (about 140 KB) added in `src/audio/samples/`. Licences to check before any public release (9bj.H).
 
 ## 2026-12-04 (Haiku, build of plan 9bi, 06:55 to 07:20) — AI recordings panel (3.10.1, pushed to main on the user's "push")
