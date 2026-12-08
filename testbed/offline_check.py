@@ -122,10 +122,10 @@ def main():
         page.reload()
         title1 = page.title()
         idx = site2 / 'index.html'
-        idx.write_text(idx.read_text().replace('<title>Pubby</title>', '<title>Pubby v2</title>'))
+        idx.write_text(idx.read_text(encoding='utf-8').replace('<title>Pubby</title>', '<title>Pubby v2</title>'), encoding='utf-8')
         sw = site2 / 'sw.js'
-        old = sw.read_text().split('"')[1]
-        sw.write_text(sw.read_text().replace(old, 'testupdate02'))
+        old = sw.read_text(encoding='utf-8').split('"')[1]
+        sw.write_text(sw.read_text(encoding='utf-8').replace(old, 'testupdate02'), encoding='utf-8')
         page.reload()  # served from cache; browser checks sw.js and installs v2
         for _ in range(50):  # up to 10 s for the new version to install and take over
             keys = page.evaluate('caches.keys()')

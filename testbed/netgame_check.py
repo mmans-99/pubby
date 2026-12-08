@@ -29,7 +29,7 @@ from playwright.sync_api import sync_playwright
 from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BOT = (ROOT / 'testbed' / 'bot.js').read_text()
+BOT = (ROOT / 'testbed' / 'bot.js').read_text(encoding='utf-8')
 NAMES = ['Amy', 'Ben', 'Cat', 'Dan', 'Eve', 'Fay', 'Gus', 'Hal']
 results = []
 

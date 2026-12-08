@@ -28,7 +28,7 @@ def main():
         # 9ar.1 I (3.0.6): the sheet shows the "Everyone" list only; "Computer players only" is not in it.
         phrases = 0
         in_everyone = False
-        for line in (pathlib.Path(__file__).resolve().parent.parent / 'src' / 'content' / 'catch-phrases.md').read_text().splitlines():
+        for line in (pathlib.Path(__file__).resolve().parent.parent / 'src' / 'content' / 'catch-phrases.md').read_text(encoding='utf-8').splitlines():
             if line.startswith('## '):
                 in_everyone = line.lower().startswith('## everyone')
             elif in_everyone and line.startswith('- '):

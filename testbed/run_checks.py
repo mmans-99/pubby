@@ -177,7 +177,7 @@ def main():
         t0 = time.time()
         log_path = LOG_DIR / (s.replace('.py', '') + '.log')
         print(f'\nRunning {s} ...', flush=True)
-        env = dict(os.environ, PYTHONIOENCODING='utf-8')
+        env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1')  # UTF-8 mode: files read without an encoding are UTF-8 (Windows defaults to cp1252)
         with open(log_path, 'w', encoding='utf-8') as log:
             try:
                 proc = subprocess.run([sys.executable, str(ROOT / 'testbed' / s)], cwd=ROOT, env=env,

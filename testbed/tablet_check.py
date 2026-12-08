@@ -31,7 +31,7 @@ from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
-BOT = (ROOT / 'testbed' / 'bot.js').read_text()
+BOT = (ROOT / 'testbed' / 'bot.js').read_text(encoding='utf-8')
 OUT = pathlib.Path(SHOTS + '/tablet')
 OUT.mkdir(exist_ok=True)
 for old in OUT.glob('*.png'):

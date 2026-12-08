@@ -13,7 +13,7 @@ from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri() + '?onephone=1'  # one-phone button (hidden from the menu)
-BOT = (ROOT / 'testbed' / 'bot.js').read_text()
+BOT = (ROOT / 'testbed' / 'bot.js').read_text(encoding='utf-8')
 checks = []
 
 

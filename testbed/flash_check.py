@@ -27,7 +27,7 @@ from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
-BOT = (ROOT / 'testbed' / 'bot.js').read_text()
+BOT = (ROOT / 'testbed' / 'bot.js').read_text(encoding='utf-8')
 PLAYERS = 4  # Sam plus three computer players
 MAX_STEPS = 3000
 TICK_MS = 500

@@ -39,7 +39,7 @@ from playwright.sync_api import sync_playwright
 from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BOT = (ROOT / 'testbed' / 'bot.js').read_text()
+BOT = (ROOT / 'testbed' / 'bot.js').read_text(encoding='utf-8')
 ROOM = 'Test table'
 CODE = '4321'
 GAME = {'players': 4, 'rounds': 1, 'manualDeal': False, 'swap': False, 'reshuffle': False,

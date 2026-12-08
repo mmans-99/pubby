@@ -29,7 +29,7 @@ from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = os.environ.get('PUBBY_URL') or (ROOT / 'dist' / 'index.html').as_uri()  # PUBBY_URL: serve dist over http (see DEVLOG 3.7.0)
-BOT = (ROOT / 'testbed' / 'bot.js').read_text()
+BOT = (ROOT / 'testbed' / 'bot.js').read_text(encoding='utf-8')
 
 checks = []
 

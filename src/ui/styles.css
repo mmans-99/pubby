@@ -1305,7 +1305,7 @@ button.me-pill { background: var(--t-pill); color: var(--t-pill-ink); }
 /* The waste pile sits in the bottom-right corner of the felt (CODE.md 9u Part E5). */
 .table-waste.corner { position: absolute; right: 16px; bottom: 16px; z-index: 3; }
 /* 9an.9: inside the table, the waste pile's right and bottom come from table.ts (wasteBox). */
-.table-waste .waste-pile { width: 34px; height: 48px; border-radius: 5px; box-shadow: 2px 2px 0 #8e1d1d, 4px 4px 0 #6d1616; }
+.table-waste .waste-pile { width: 34px; height: 48px; border-radius: 5px; box-shadow: 2px 2px 0 var(--t-back-edge), 4px 4px 0 var(--t-back-edge); } /* 9bl.G.A: theme card-back edge, not red */
 .waste-count { font-weight: 800; font-size: 0.85rem; background: rgba(0, 0, 0, 0.35); border-radius: 999px; padding: 0 8px; }
 .place-badge { background: var(--t-accent); color: var(--t-on-accent); border-radius: 999px; padding: 0 7px; font-weight: 800; font-size: 0.72rem; }
 .seat-chip.out .place-badge { opacity: 1; }
@@ -1562,6 +1562,8 @@ html[data-rail="1"] .screen.game.fixed .game-bar.menu-open { position: fixed; z-
 .action-row > .grow { flex: 1 1 auto; min-width: 0; }
 /* 9al.6 (2.37.1): Forfeit and Play stay on one line; a long label is cut with an ellipsis, never wrapped. */
 .action-row > button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 9bl.G.B: the big Play button may take two lines ("Pick a card to lead" was cut at 740x360 and 320 px wide). */
+.action-row > button.big { white-space: normal; line-height: 1.15; padding-left: 6px; padding-right: 6px; }
 .forfeit-btn {
   flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   width: 112px; min-height: 52px; height: 52px; padding: 0 10px; border-radius: 16px;

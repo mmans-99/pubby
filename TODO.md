@@ -766,6 +766,8 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] **9bk** Street Fighter round end (3.12.0, `CODE.md` 9bk): Perfect for a Street Fighter name in 1st, You Lose when one gets away in the final two, every phone. Plan written 2026-12-04 (Opus); sample files in `src/audio/samples/`; built 3.12.0 (20:50); test build made, waiting for the user's phone test, then "push"
 - [x] **9bk.H** Full Street Fighter roster for the egg (3.12.0, `CODE.md` 9bk.H): every distinctive name from SF1 to SF6, no ordinary first names, no guests. Built 2026-12-04 (Haiku); new test build made; waiting for the user's phone test, then "push"
 
+- [ ] 9bl.G resume (PAUSED 2026-12-08): see DEVLOG top entry
+
 ## Plan 9bl (4.0.0): table styles, Modern pub (default), Clean modern, Speakeasy (`CODE.md` 9bl, `PROJECT.md` 12aj; approved and pushed 2026-12-08 14:12; first build on branch `table-styles` (5c3ca2b); fix round 9bl.G planned)
 
 - [x] 9bl.A Fonts bundled in the page (Fraunces, Figtree, Bricolage Grotesque, Josefin Sans, Alfa Slab One, Limelight); built into `build.mjs` via `/*FONTS*/`

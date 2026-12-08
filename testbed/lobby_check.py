@@ -166,7 +166,7 @@ def main():
         host, ali, bea = pages
 
         check('main menu has Multiplayer', host.get_by_role('button', name='Multiplayer').count() == 1)
-        want = '.'.join(json.loads((ROOT / 'package.json').read_text())['version'].split('.')[:2])
+        want = '.'.join(json.loads((ROOT / 'package.json').read_text(encoding='utf-8'))['version'].split('.')[:2])
         check(f'version {want} on the main menu', f'Version {want}' in host.inner_text('main'))
         check('no connection test on the main menu (removed in 2.2)', 'Connection test' not in host.inner_text('main'))
 

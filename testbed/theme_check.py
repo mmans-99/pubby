@@ -57,7 +57,7 @@ SCAN_JS = r"""() => {
   const rgb = (c) => `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})`;
   const vw = window.innerWidth, vh = window.innerHeight;
   const fails = [];
-  let measured = 0;
+  let measured = 0, gradient = 0;
   for (const el of document.body.querySelectorAll('*')) {
     if (!(el instanceof HTMLElement)) continue;
     const own = [...el.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).map((n) => n.textContent.trim()).join(' ');
@@ -74,10 +74,14 @@ SCAN_JS = r"""() => {
     if (!fg0) continue;
     // Background: the first non-transparent colour going up; semi-transparent layers are blended onto the opaque one below.
     const stack = [];
+    let overGradient = false;
     for (let a = el; a; a = a.parentElement) {
-      const c = parse(getComputedStyle(a).backgroundColor);
+      const cs2 = getComputedStyle(a);
+      const c = parse(cs2.backgroundColor);
+      if (cs2.backgroundImage && cs2.backgroundImage !== 'none' && !(c && c.a >= 0.99)) overGradient = true;
       if (c && c.a > 0) { stack.push(c); if (c.a >= 0.99) break; }
     }
+    if (overGradient) { gradient++; continue; }
     let bg = { r: 255, g: 255, b: 255, a: 1 };
     if (stack.length && stack[stack.length - 1].a >= 0.99) bg = stack.pop();
     for (let i = stack.length - 1; i >= 0; i--) bg = blend(stack[i], bg);
@@ -91,11 +95,16 @@ SCAN_JS = r"""() => {
       fails.push({ text: own.slice(0, 48), color: rgb(fg0), bg: rgb(bg), ratio: Math.round(ratio * 100) / 100, need, size, sel: el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '') });
     }
   }
-  return { measured, fails };
+  return { measured, gradient, fails };
 }"""
 
 # What the screen is: the first pop-up title, a sheet heading, the results, the table, or the first heading.
 TAG_JS = r"""() => {
+  const slap = document.querySelector('.popup-overlay .slap-word');
+  if (slap) return 'pop-up ' + slap.textContent.trim();
+  const vr = document.querySelector('.vote-word');
+  if (vr && vr.getClientRects().length) return 'vote result ' + vr.textContent.trim();
+  if (document.querySelector('.vote-card') && document.querySelector('.vote-card .vote-yes')) return 'vote sheet';
   const pop = document.querySelector('.popup-overlay .popup-title');
   if (pop) return 'pop-up ' + pop.textContent.trim();
   const sheet = document.querySelector('.sheet h2, .sheet .sheet-head h2, [role="dialog"] h2');
@@ -105,6 +114,11 @@ TAG_JS = r"""() => {
   const h = document.querySelector('main h1, main h2, h1');
   return h ? h.textContent.trim() : 'screen';
 }"""
+
+
+FIT_JS = r"""() => [...document.querySelectorAll('.action-row > button.big, .action-main > button.big')]
+  .filter((b) => b.getClientRects().length)
+  .map((b) => ({ text: b.textContent.trim(), sw: b.scrollWidth, cw: b.clientWidth }))"""
 
 
 def check(name, ok, detail=''):
@@ -143,13 +157,24 @@ class Contrast:
         self.key, self.label = key, label
         self.screens = {}  # tag -> list of fail dicts
         self.measured = {}  # tag -> count of pieces measured
+        self.gradient = {}  # tag -> count of pieces on a gradient (not measured by colour; the screenshots show them)
         self.shots = set()
+        self.fit = {}  # viewport -> {'seen': n, 'cut': [texts whose label is cut]}
+
+    def probe(self, page, vp):
+        """9bl.G.B: the big action button's label must fit (scrollWidth <= clientWidth) at this viewport."""
+        rec = self.fit.setdefault(vp, {'seen': 0, 'cut': []})
+        for b in page.evaluate(FIT_JS):
+            rec['seen'] += 1
+            if b['sw'] > b['cw'] + 1 and not any(c == b['text'] for c in rec['cut']):
+                rec['cut'].append(b['text'])
 
     def scan(self, page, tag=None):
         tag = tag or page.evaluate(TAG_JS)
         res = page.evaluate(SCAN_JS)
         fails = self.screens.setdefault(tag, [])
         self.measured[tag] = self.measured.get(tag, 0) + res['measured']
+        self.gradient[tag] = self.gradient.get(tag, 0) + res['gradient']
         for f in res['fails']:
             if not any(g['text'] == f['text'] and g['color'] == f['color'] and g['bg'] == f['bg'] for g in fails):
                 fails.append(f)
@@ -165,10 +190,17 @@ class Contrast:
             fails = self.screens[tag]
             ok = not fails
             bad += len(fails)
-            detail = f'{self.measured.get(tag, 0)} pieces measured'
+            detail = f'{self.measured.get(tag, 0)} pieces measured, {self.gradient.get(tag, 0)} on a gradient (by eye)'
             check(f'{self.label}: text is readable on "{tag}"', ok, detail)
             for f in fails[:8]:
                 print(f'      {f["ratio"]}:1 (need {f["need"]}) "{f["text"]}" colour {f["color"]} on {f["bg"]} [{f["sel"]}, {f["size"]:.0f}px]', flush=True)
+        for vp, rec in self.fit.items():
+            ok = rec['seen'] > 0 and not rec['cut']
+            check(f'{self.label}: the action button label is whole at {vp}', ok,
+                  f'{rec["seen"]} button reads' + (f', cut: {rec["cut"]}' if rec['cut'] else ''))
+            if rec['seen'] == 0:
+                print(f'      no action button seen at {vp}', flush=True)
+            bad += 0 if ok else 1
         return bad
 
 
@@ -185,6 +217,28 @@ def start_from_setup(page):
     page.get_by_role('button', name='Fast', exact=True).click()
     page.get_by_role('button', name=re.compile(r'Start game · you and 3 computer players')).click()
     page.wait_for_selector('.round-table')
+
+
+def propose_ten(page):
+    """As popups_check.py: Sam proposes 10 points from the target sheet, so a vote comes up (vote sheet, YES!)."""
+    if not page.locator('.target-btn').count():
+        return False
+    page.locator('.target-btn').first.click()
+    advance(page, 100)
+    if not page.locator('.target-sheet').count():
+        return False
+    value = int(page.locator('.target-sheet .step-value').inner_text())
+    while value < 10:
+        page.get_by_role('button', name='One more', exact=True).click()
+        value += 1
+    while value > 10:
+        page.get_by_role('button', name='One less', exact=True).click()
+        value -= 1
+    page.get_by_role('button', name='Propose 10 points', exact=True).click()
+    if page.locator('.target-sheet .sheet-row[aria-label="Sam"]').count():
+        page.locator('.target-sheet .sheet-row[aria-label="Sam"]').first.click()
+    advance(page, 100)
+    return True
 
 
 def clear_pops(page):
@@ -211,7 +265,7 @@ def must_reach(name, fn, con, page):
         return False
 
 
-def contrast_run(p, key, label, rounds_limit=2600):
+def contrast_run(p, key, label, rounds_limit=6000):
     """One style: home, setup, a game on a phone (with the menu, Settings, rules and the results), then a landscape table."""
     con = Contrast(key, label)
     browser = launch(p, )
@@ -255,18 +309,31 @@ def contrast_run(p, key, label, rounds_limit=2600):
     try:
         start_from_setup(page)
         page.evaluate(BOT)
+        proposed = False
+        for _ in range(40):  # the target button shows once the round is dealt
+            if page.locator('.round-table').count() and not proposed:
+                proposed = propose_ten(page)
+                break
+            advance(page, 100)
     except Exception as e:  # noqa: BLE001
         check(f'{label}: a game starts', False, str(e).splitlines()[0][:120])
         ctx.close()
         browser.close()
         return con
 
-    cfg = {'players': 3, 'rounds': 2, 'manualDeal': False, 'swap': False, 'reshuffle': False,
-           'ultimate': True, 'voteYes': True, 'forfeitChance': 0.3, 'jokers': True, 'stayAtEnd': True}
+    cfg = {'players': 3, 'rounds': 4, 'manualDeal': False, 'swap': False, 'reshuffle': False,
+           'ultimate': True, 'voteYes': True, 'forfeitChance': 0.3, 'jokers': True, 'stayAtEnd': True, 'holdVotes': True, 'callerNot': 'Sam'}  # Sam is asked to vote (vote sheet); the bot calls the rest
     visits = {'menu': False, 'settings': False, 'rules': False}
+    small_done = []  # the 740x360 and 320x640 passes, run mid-game (the game is over by the results)
     i = 0
     seen_results = False
     for i in range(rounds_limit):
+        if page.locator('.vote-card .vote-yes').count():  # our own vote: held by the bot, answered here
+            con.scan(page, 'vote sheet')  # the sheet is on screen (with its YES and NO) until this tap
+            try:
+                page.locator('.vote-card .vote-yes').first.click(timeout=1000)
+            except Exception:  # noqa: BLE001
+                pass
         page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
         advance(page, 100)
         con.scan(page)  # every step: pop-ups and votes can be on screen for only a few steps
@@ -298,6 +365,23 @@ def contrast_run(p, key, label, rounds_limit=2600):
                     page.get_by_role('button', name='Close').first.click()
                     page.wait_for_timeout(120)
                 visits['rules'] = must_reach('Quick rules', visit_rules, con, page)
+        if i >= 300 and len(small_done) < 2 and page.locator('.round-table').count() and page.locator('.popup-overlay').count() == 0:
+            vp = ((740, 360), (320, 640))[len(small_done)]
+            name = f'{vp[0]}x{vp[1]}'
+            page.set_viewport_size({'width': vp[0], 'height': vp[1]})
+            page.wait_for_timeout(200)
+            for _ in range(300):
+                page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
+                advance(page, 100)
+                if page.locator('.round-table').count():
+                    con.probe(page, name)
+                    if page.locator('.popup-overlay').count() == 0:
+                        con.scan(page, f'table {name}')
+                if con.fit.get(name, {}).get('seen', 0) >= 3:
+                    break
+            small_done.append(name)
+            page.set_viewport_size({'width': 390, 'height': 844})
+            page.wait_for_timeout(200)
         if page.locator('.results-frame').count() == 1 and not seen_results:
             seen_results = True
             for tab in ('Places', 'Points', 'Awards'):
@@ -307,20 +391,13 @@ def contrast_run(p, key, label, rounds_limit=2600):
                     page.wait_for_timeout(120)
                     con.scan(page, f'results {tab}')
                 must_reach(f'results {tab}', visit_tab, con, page)
-        if seen_results and i > 1500:
-            break  # the game has had time to reach game over and the results
+        # 9bl.G.7: play on until the rarer screens have been seen (SLAP!, HAHAHA!, the vote sheet, YES!), then stop.
+        rare = ('pop-up SLAP!', 'pop-up HAHAHA!', 'vote sheet', 'vote result YES!')
+        if seen_results and i > 1500 and all(any(k.startswith(r) for k in con.screens) for r in rare):
+            break
     con.scan(page)
     check(f'{label}: no page errors in the game', not errors, '; '.join(errors[:3]))
 
-    # Landscape phone, table at 740 x 360 (one game).
-    page.set_viewport_size({'width': 740, 'height': 360})
-    page.wait_for_timeout(200)
-    for _ in range(120):
-        page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
-        advance(page, 100)
-        if page.locator('.round-table').count() and page.locator('.popup-overlay').count() == 0:
-            con.scan(page, 'table 740x360')
-            break
     ctx.close()
     browser.close()
     return con
