@@ -27,7 +27,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from pwbrowser import SHOTS, launch  # noqa: E402
-from solo_check import BOT, advance, start_solo  # noqa: E402
+from solo_check import BOT, advance  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
@@ -172,6 +172,31 @@ class Contrast:
         return bad
 
 
+def start_from_setup(page):
+    """The rest of solo_check.start_solo, from the setup screen (already open): profile, Fast, start."""
+    if page.get_by_label('New profile name').count() and page.get_by_role('button', name='Sam', exact=True).count() == 0:
+        page.get_by_label('New profile name').fill('Sam')
+        page.get_by_role('button', name='Add', exact=True).click()
+    for _ in range(300):
+        if page.get_by_role('button', name='Sam', exact=True).count():
+            break
+        advance(page, 100)
+    page.get_by_role('button', name='Sam', exact=True).click()
+    page.get_by_role('button', name='Fast', exact=True).click()
+    page.get_by_role('button', name=re.compile(r'Start game · you and 3 computer players')).click()
+    page.wait_for_selector('.round-table')
+
+
+def clear_pops(page):
+    """Tap away the pop-ups that can be tapped away (as results_check.py does), so the screen underneath can be reached."""
+    for _ in range(30):
+        pop = page.locator('.popup-overlay[data-skip]')
+        if not pop.count():
+            return
+        pop.first.click()
+        advance(page, 50)
+
+
 def must_reach(name, fn, con, page):
     """Run one visit; a screen that can't be reached is a failed check (so no screen is skipped silently)."""
     try:
@@ -225,12 +250,10 @@ def contrast_run(p, key, label, rounds_limit=2600):
         page.get_by_role('heading', name='Computer players').wait_for()
         page.wait_for_timeout(150)
         con.scan(page, 'setup')
-        page.get_by_role('button', name=re.compile(r'Back')).first.click()
-        page.wait_for_timeout(150)
     must_reach('setup', open_setup, con, page)
 
     try:
-        start_solo(page)
+        start_from_setup(page)
         page.evaluate(BOT)
     except Exception as e:  # noqa: BLE001
         check(f'{label}: a game starts', False, str(e).splitlines()[0][:120])
@@ -239,15 +262,14 @@ def contrast_run(p, key, label, rounds_limit=2600):
         return con
 
     cfg = {'players': 3, 'rounds': 2, 'manualDeal': False, 'swap': False, 'reshuffle': False,
-           'ultimate': False, 'voteYes': True, 'forfeitChance': 0.3, 'jokers': True, 'stayAtEnd': True}
+           'ultimate': True, 'voteYes': True, 'forfeitChance': 0.3, 'jokers': True, 'stayAtEnd': True}
     visits = {'menu': False, 'settings': False, 'rules': False}
     i = 0
     seen_results = False
     for i in range(rounds_limit):
         page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
         advance(page, 100)
-        if i % 7 == 0 or i < 3:
-            con.scan(page)
+        con.scan(page)  # every step: pop-ups and votes can be on screen for only a few steps
         if i % 7 == 0 and page.locator('.popup-overlay').count() == 0 and page.locator('.round-table').count():
             if not visits['menu']:
                 def visit_menu():
@@ -280,6 +302,7 @@ def contrast_run(p, key, label, rounds_limit=2600):
             seen_results = True
             for tab in ('Places', 'Points', 'Awards'):
                 def visit_tab(tab=tab):
+                    clear_pops(page)
                     page.get_by_role('tab', name=tab).click()
                     page.wait_for_timeout(120)
                     con.scan(page, f'results {tab}')

@@ -36,7 +36,7 @@ def log(page):
 
 def open_sheet(page, where):
     page.locator('.sound-btn').click()
-    ok = page.get_by_role('dialog', name='Sound').is_visible()
+    ok = page.get_by_role('dialog', name='Settings').is_visible()
     check(ok, f'sound sheet opens: {where}')
     has = page.get_by_label('Music volume').count() == 1 and page.get_by_label('Sound effects volume').count() == 1
     check(has, f'music and effects sliders on the sheet: {where}')
@@ -44,7 +44,7 @@ def open_sheet(page, where):
 
 
 def close_sheet(page):
-    page.get_by_role('dialog', name='Sound').get_by_role('button', name='Close').click()
+    page.get_by_role('dialog', name='Settings').get_by_role('button', name='Close').click()
 
 
 with sync_playwright() as p:
@@ -61,18 +61,18 @@ with sync_playwright() as p:
     page.wait_for_timeout(200)
     check(track(page) is None, 'music stays off after the first tap (off by default)')
     check('tap' in log(page), 'tap sound on a button')
-    page.get_by_role('dialog', name='Sound').locator('label.toggle').first.click()
+    page.get_by_role('dialog', name='Settings').locator('label.toggle').first.click()
     page.wait_for_timeout(150)
     check(track(page) == 'menu', 'music switched on: menu music')
     close_sheet(page)
 
     # Home: sheet, switches, slider.
     open_sheet(page, 'home')
-    page.get_by_role('dialog', name='Sound').locator('label.toggle').first.click()
+    page.get_by_role('dialog', name='Settings').locator('label.toggle').first.click()
     page.wait_for_timeout(100)
     check(settings(page)['musicOn'] is False and track(page) is None, 'music switch off stops the music')
-    check(page.locator('.sound-btn').get_attribute('aria-label') == 'Sound', 'button still shows sound (effects on)')
-    page.get_by_role('dialog', name='Sound').locator('label.toggle').first.click()
+    check(page.locator('.sound-btn').get_attribute('aria-label') == 'Settings', 'button still opens Settings')
+    page.get_by_role('dialog', name='Settings').locator('label.toggle').first.click()
     page.wait_for_timeout(100)
     check(settings(page)['musicOn'] is True and track(page) == 'menu', 'music switch on starts it again')
     slider = page.get_by_label('Music volume')
@@ -91,12 +91,12 @@ with sync_playwright() as p:
 
     # Both off: button shows muted.
     page.locator('.sound-btn').click()
-    toggles = page.get_by_role('dialog', name='Sound').locator('label.toggle')
-    toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Sound').locator('label.toggle'); toggles.nth(1).click()
+    toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle')
+    toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle'); toggles.nth(1).click()
     page.wait_for_timeout(100)
     check(page.locator('.sound-btn').get_attribute('aria-label') == 'Sound (off)', 'button shows 🔇 with both off')
-    toggles = page.get_by_role('dialog', name='Sound').locator('label.toggle')
-    toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Sound').locator('label.toggle'); toggles.nth(1).click()
+    toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle')
+    toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle'); toggles.nth(1).click()
     close_sheet(page)
 
     # Setup screen.

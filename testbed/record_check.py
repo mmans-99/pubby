@@ -64,7 +64,7 @@ def check_text(text, name, label):
 
 
 def open_sound(page):
-    page.get_by_role('button', name='Sound', exact=False).first.click()
+    page.get_by_role('button', name='Settings', exact=False).first.click()
     page.get_by_text('Record games for AI tuning').wait_for()
 
 

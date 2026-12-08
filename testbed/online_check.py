@@ -676,7 +676,7 @@ def hand_on_session(page):
 
 def set_recording(page, on):
     """Settings → Sound on the home screen: the AI-tuning switch (CODE.md 9au.1)."""
-    page.get_by_role('button', name='Sound', exact=False).first.click()
+    page.get_by_role('button', name='Settings', exact=False).first.click()
     switch = page.get_by_label('Record games for AI tuning')
     switch.wait_for()
     if switch.is_checked() != on:

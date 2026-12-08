@@ -10,7 +10,7 @@ import type { AiStyle } from '../ai/people.ts';
 import { aiStyle, setAiStyle } from '../ai/style.ts';
 import { setupVisibility, unlockAudio } from '../audio/engine.ts';
 import { currentTrack, setTrack, type Track } from '../audio/music.ts';
-import { allMuted, setSound, soundSettings } from '../audio/settings.ts';
+import { setSound, soundSettings } from '../audio/settings.ts';
 import { sfx, sfxLog, sfxSeen, tryAllSfx } from '../audio/sfx.ts';
 import { h } from './dom.ts';
 import { applyTheme, setTheme, theme, THEMES, type Theme } from './theme.ts';
@@ -48,13 +48,13 @@ export function syncSound(): void {
   setTrack(trackFor(getState()));
 }
 
+/** 9bl.G.3: the round button opens Settings (sound, table style, computer players, recordings), so it shows a gear. */
 export function soundButton(): HTMLElement {
-  const muted = allMuted();
   return h('button', {
     class: 'sound-btn',
-    'aria-label': muted ? 'Sound (off)' : 'Sound',
+    'aria-label': 'Settings',
     onclick: () => { unlockAudio(); update({ soundOpen: true }); },
-  }, icon(muted ? 'mute' : 'vol'));
+  }, icon('gear'));
 }
 
 /** 9az.1: Settings › Computer players, Classic or Like people. The choice is kept on this phone. */
@@ -149,9 +149,9 @@ export function soundOverlay(): HTMLElement {
     );
   };
   return h('div', { class: 'overlay sound-overlay', onclick: (e) => { if (e.target === e.currentTarget) close(); } },
-    h('div', { class: 'sheet sound-sheet', role: 'dialog', 'aria-label': 'Sound', 'data-scroll': 'sound' },
+    h('div', { class: 'sheet sound-sheet', role: 'dialog', 'aria-label': 'Settings', 'data-scroll': 'sound' },
       h('div', { class: 'sheet-head' },
-        h('h2', null, 'Sound'),
+        h('h2', null, 'Settings'),
         h('button', { class: 'ghost', onclick: close }, 'Close'),
       ),
       row('Music', s.musicOn, s.musicVol, 'musicOn', 'musicVol'),
