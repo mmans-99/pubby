@@ -9,6 +9,7 @@ import pathlib
 import sys
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri() + '?onephone=1'  # one-phone button (hidden from the menu)
@@ -47,7 +48,7 @@ def close_sheet(page):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(args=['--autoplay-policy=user-gesture-required'])
+    browser = launch(p, args=['--autoplay-policy=user-gesture-required'])
     page = browser.new_page(viewport={'width': 390, 'height': 800}, has_touch=True)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))

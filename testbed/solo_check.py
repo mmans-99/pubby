@@ -25,6 +25,7 @@ import sys
 import time
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = os.environ.get('PUBBY_URL') or (ROOT / 'dist' / 'index.html').as_uri()  # PUBBY_URL: serve dist over http (see DEVLOG 3.7.0)
@@ -49,7 +50,7 @@ def dump_stuck(page, label):
     info = {'phase': sess.get('phase'), 'turn': play.get('turn'),
             'pendingFinalTwo': play.get('pendingFinalTwo'), 'vote': sess.get('vote'),
             'takeRequests': sess.get('takeRequests'), 'paused': sess.get('paused')}
-    shot = f'/tmp/stuck-{label}.png'
+    shot = f'{SHOTS}/stuck-{label}.png'
     page.screenshot(path=shot)
     print(f'STUCK at {len(sess.get("log", []))} log events: headings={headings[:4]} popup={popup[:2]} state={info} screenshot={shot}', flush=True)
 
@@ -294,27 +295,27 @@ def main():
     failures = 0
     if '--slice-d' in sys.argv:  # only the slice D checks
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            browser = launch(p, )
             slice_d_checks(browser)
             browser.close()
         report()
         return
     if '--two-player' in sys.argv:  # only the 2.20 two-player check
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            browser = launch(p, )
             two_player_checks(browser)
             browser.close()
         report()
         return
     if '--slice-c' in sys.argv:  # only the slice C checks (the slice B ones take several minutes)
         with sync_playwright() as p:
-            browser = p.chromium.launch()
+            browser = launch(p, )
             slice_c_checks(browser)
             browser.close()
         report()
         return
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         ctx, page = new_page(browser)
         start_solo(page)
 

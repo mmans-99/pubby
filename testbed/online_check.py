@@ -35,6 +35,7 @@ import threading
 import time
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BOT = (ROOT / 'testbed' / 'bot.js').read_text()
@@ -776,7 +777,7 @@ def main():
     httpd = serve(dist)
     base = f'http://127.0.0.1:{httpd.server_address[1]}/index.html'
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
+        browser = launch(pw, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         errors = []
         only = sys.argv[sys.argv.index('--only') + 1].lower() if '--only' in sys.argv else None
         phases = {'a': phase_a, 'b': phase_b, 'c': phase_c, 'd': lambda b, u, e: phase_d(b, u, []), 'e': phase_e, 'f': phase_f, 'g': phase_g, 'h': phase_h, 'i': phase_i, 'j': phase_j}

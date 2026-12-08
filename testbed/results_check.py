@@ -13,6 +13,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import BOT, advance, check, new_page, report, start_solo  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 
 def clear_pop_ups(page):
@@ -31,7 +32,7 @@ def results_ready(page):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         ctx, page = new_page(browser)
         start_solo(page)
         page.evaluate(BOT)

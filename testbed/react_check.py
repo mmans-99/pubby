@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import APP, BOT, advance, check, report, start_solo  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 SIZES = [(384, 800), (360, 740)]
 RECT = "sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }"
@@ -109,7 +110,7 @@ def run(browser, w, h):
     table = settle(page, '.game-table-slot')
     tap_xy(page, (table['l'] + table['r']) / 2, table['t'] + 20); advance(page, 150)
     check(page.locator('.reactions-sheet').count() == 0, f'{w}x{h} in play: a tap outside closes the sheet')
-    page.screenshot(path=f'/tmp/react-play-{w}x{h}.png')
+    page.screenshot(path=f'{SHOTS}/react-play-{w}x{h}.png')
     # Reopen, then ✕ closes it.
     page.locator('.react-inline').first.click(); advance(page, 150)
     x = page.evaluate(RECT, '.react-inline')
@@ -129,7 +130,7 @@ def run(browser, w, h):
         check_open(page, w, h, 'results')
         bg = page.evaluate("() => getComputedStyle(document.querySelector('.reactions-sheet')).backgroundColor")
         check(bg.startswith('rgb(') and not bg.startswith('rgba('), f'{w}x{h} results: the sheet is solid ({bg})')
-        page.screenshot(path=f'/tmp/react-results-{w}x{h}.png')
+        page.screenshot(path=f'{SHOTS}/react-results-{w}x{h}.png')
         x = page.evaluate(RECT, '.results-footer .react-inline')
         tap_xy(page, (x['l'] + x['r']) / 2, (x['t'] + x['b']) / 2); advance(page, 150)
         check(page.locator('.reactions-sheet').count() == 0, f'{w}x{h} results: a tap on ✕ closes the sheet')
@@ -141,7 +142,7 @@ def run(browser, w, h):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         for w, h in SIZES:
             run(browser, w, h)
         browser.close()

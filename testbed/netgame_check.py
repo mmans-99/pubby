@@ -26,6 +26,7 @@ import threading
 import time
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BOT = (ROOT / 'testbed' / 'bot.js').read_text()
@@ -250,7 +251,7 @@ def play(cfg, browser, base):
     acts = {}
     host_lines = set()
     shots = set()
-    shot_dir = pathlib.Path('/tmp/pubby-net-shots')
+    shot_dir = pathlib.Path(SHOTS + '/pubby-net-shots')
     shot_dir.mkdir(exist_ok=True)
     while time.time() - t0 < 900:
         # 2.36 (CODE.md 9aj.6), 9ap.G (2.38.2): pop-ups close by themselves after 5 s (a tap does nothing), so no
@@ -434,7 +435,7 @@ def main():
     httpd = serve(dist)
     base = f'http://127.0.0.1:{httpd.server_address[1]}/index.html'
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
+        browser = launch(pw, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         for cfg in GAMES:
             if not only or str(cfg['players']) in only:
                 play(cfg, browser, base)

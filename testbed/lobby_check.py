@@ -26,6 +26,7 @@ import time
 import cv2
 import numpy as np
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 results = []
@@ -152,7 +153,7 @@ def main():
     errors = []
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
+        browser = launch(p, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         pages = []
         for _ in range(3):
             ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
@@ -262,7 +263,7 @@ def main():
         ali.get_by_role('button', name='Leave').click()
         check('Leave asks first', 'Leave the game?' in ali.inner_text('main'))
         ali.get_by_role('button', name='Leave', exact=True).click()
-        check('Ali back on the main menu', ali.inner_text('main h1') == 'Pubby')
+        check('Ali back on the main menu', ali.text_content('main h1') == 'Pubby')
         check('host sees Ali leave', wait_for(lambda: names(host) == ['Boss', 'Bea'], 5), str(names(host)))
         ali.get_by_role('button', name='Multiplayer').click()
         ali.get_by_role('button', name='Nearby').click()
@@ -301,7 +302,7 @@ def main():
         host.get_by_role('button', name='Menu').click()
         host.get_by_role('button', name='Close the game').click()
         host.get_by_role('button', name='Tap again: close the game on every phone').click()
-        check('host back on the main menu', wait_for(lambda: host.inner_text('main h1') == 'Pubby', 5))
+        check('host back on the main menu', wait_for(lambda: host.text_content('main h1') == 'Pubby', 5))
         check('the other phone is told the game closed', wait_for(lambda: step(ali) == 'closed', 5))
         check('closed screen offers Join again', ali.get_by_role('button', name='Join again').count() == 1)
 
@@ -330,7 +331,7 @@ def main():
         png = host.locator('.qr').screenshot()
         video = pathlib.Path(tempfile.mkdtemp()) / 'host-code.y4m'
         write_camera_video(png, video)
-        cam_browser = p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
+        cam_browser = launch(p, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
                                               f'--use-file-for-fake-video-capture={video}'])
         cctx = cam_browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
         cctx.grant_permissions(['camera'])
@@ -359,19 +360,19 @@ def main():
         ali.get_by_role('button', name='Exit Pubby').click()
         check('Exit Pubby asks first', 'Exit Pubby?' in ali.inner_text('body'))
         ali.get_by_role('button', name='Stay').click()
-        check('Stay keeps Pubby open', ali.inner_text('main h1') == 'Pubby')
+        check('Stay keeps Pubby open', ali.text_content('main h1') == 'Pubby')
         ali.get_by_role('button', name='Exit Pubby').click()
         ali.get_by_role('button', name='Exit', exact=True).click()
         ali.wait_for_selector('.screen.bye', timeout=3000)
         check('Exit shows how to close it here', 'See you next time' in ali.inner_text('main'))
         ali.get_by_role('button', name='Open Pubby again').click()
-        check('Open Pubby again goes to the main menu', ali.inner_text('main h1') == 'Pubby')
+        check('Open Pubby again goes to the main menu', ali.text_content('main h1') == 'Pubby')
 
         # --- Profiles in a saved game (user 2026-11-08) ---
         host.goto(url + '?onephone=1')  # the one-phone button is hidden unless asked for
         host.wait_for_selector('h1')
         host.get_by_role('button', name='New game · one phone').click()
-        check('one-phone New game still opens', host.inner_text('main h1') == 'New game')
+        check('one-phone New game still opens', host.text_content('main h1') == 'New game')
         for n in ('Amy', 'Ben'):
             host.get_by_placeholder('New player name').fill(n)
             host.get_by_role('button', name='Add', exact=True).click()
@@ -397,7 +398,7 @@ def main():
         host.wait_for_selector('h1')
         host.get_by_role('button', name='New game · one phone').click()
         host.get_by_role('button', name='New game · one phone').click()
-        check('New game twice ends it', host.inner_text('main h1') == 'New game')
+        check('New game twice ends it', host.text_content('main h1') == 'New game')
 
         check('no page errors', not errors, '; '.join(errors))
         browser.close()

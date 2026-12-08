@@ -26,6 +26,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import netgame_check as ng  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 CFG = {'players': 3, 'rounds': 2, 'manualDeal': False, 'swap': True, 'reshuffle': False,
        'ultimate': False, 'voteYes': True, 'forfeitChance': 0.0, 'stayAtEnd': True}
@@ -276,7 +277,7 @@ def main():
     httpd = ng.serve(ng.ROOT / 'dist')
     base = f'http://127.0.0.1:{httpd.server_address[1]}/index.html'
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
+        browser = launch(pw, args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'])
         play_scenario(browser, base)
         browser.close()
     httpd.shutdown()

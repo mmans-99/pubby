@@ -10,7 +10,7 @@ Ultimate Badboy (9ah.3):
   - a saved game where the person holds all four aces at the reshuffle window is loaded ("Carry on"):
     the pop-up shows once, and not again on the next draws; a game where a computer player holds
     them shows nothing.
-Screenshots go to /tmp/lasttrick/.
+Screenshots go to testbed/shots/lasttrick/.
 
 Usage: node build.mjs && python3 testbed/lasttrick_check.py
 """
@@ -21,11 +21,12 @@ import sys
 import time
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
 BOT = (ROOT / 'testbed' / 'bot.js').read_text()
-OUT = pathlib.Path('/tmp/lasttrick')
+OUT = pathlib.Path(SHOTS + '/lasttrick')
 OUT.mkdir(exist_ok=True)
 for old in OUT.glob('*.png'):
     old.unlink()
@@ -200,7 +201,7 @@ def four_aces_game(browser, mine=True):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        browser = launch(p, executable_path='/usr/bin/google-chrome')
         if '--two' not in sys.argv:
             last_trick_game(browser, 3)
         last_trick_game(browser, 1)

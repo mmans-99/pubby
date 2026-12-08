@@ -18,7 +18,7 @@ rerun to get a different game.
 9. Fast forward: with a pop-up up, the Stop fast forward button (.ff-stop) stops it;
 10. tie vote: the tie band (.tie-band) shows when the vote is a tie;
 11. target: the top-bar target button opens the target sheet; Propose 10 (then Sam) agrees it, and the gold "First to 10" target chip shows in the top bar (2.37).
-Screenshots go to /tmp/popups-*.png. Checks 9 and 10 depend on the random game (rerun if "not seen").
+Screenshots go to testbed/shots/popups-*.png. Checks 9 and 10 depend on the random game (rerun if "not seen").
 
 Not covered here: Fast forward closing pop-ups by itself, and the two-phone waiting
 (busy hourglass). Those are in testbed/netgame_check.py and the fast-forward checks.
@@ -30,6 +30,7 @@ import re
 import sys
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
@@ -100,7 +101,7 @@ def main():
     titles = set()
     timer_done = False
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        browser = launch(p, executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx, page = new_page(browser)
         start_game(page)
         page.evaluate(BOT)
@@ -113,7 +114,7 @@ def main():
             page.clock.run_for(100)
             seen['target_sheet'] = count(page, '.target-sheet') > 0
             if seen['target_sheet']:
-                page.screenshot(path='/tmp/popups-target.png')
+                page.screenshot(path=SHOTS + '/popups-target.png')
                 # 9al.2 (2.37.1): the quick chips are gone; step − / + to 10 instead.
                 value = int(page.locator('.target-sheet .step-value').inner_text())
                 while value < 10:
@@ -139,13 +140,13 @@ def main():
             # 10: a tie shows the tie band.
             if not seen['tie'] and count(page, '.tie-band'):
                 seen['tie'] = True
-                page.screenshot(path='/tmp/popups-tie.png')
+                page.screenshot(path=SHOTS + '/popups-tie.png')
             # 1 to 3 (9aq.2, 2.39): on one phone a pop-up has no countdown bar and no timer: it stays up
             # until a tap, and a tap anywhere closes it ("Tap anywhere" under it). The vote alert keeps its
             # own "Vote now" and is not closed by a tap.
             if not timer_done and count(page, '.popup-overlay[data-skip]'):
                 first = page.locator('.popup-overlay[data-skip] .popup').first.inner_text()
-                page.screenshot(path='/tmp/popups-popup.png')
+                page.screenshot(path=SHOTS + '/popups-popup.png')
                 vote_alert = 'Vote now' in first
                 record('bar', count(page, '.popup-overlay .slap-timer') == 0, 'a one-phone pop-up has no countdown bar')
                 record('hint', vote_alert or count(page, '.tap-hint') > 0, 'a one-phone pop-up says "Tap anywhere" (the vote alert has "Vote now")')
@@ -188,7 +189,7 @@ def main():
                     seen['places'] = True
                     if not seen.get('places_shot'):
                         seen['places_shot'] = True
-                        page.screenshot(path='/tmp/popups-place.png')
+                        page.screenshot(path=SHOTS + '/popups-place.png')
                 if 'is out' in t:
                     seen['bad_out'] = True
             # 5: the vote card (one row per player, YES and NO under the list).
@@ -199,7 +200,7 @@ def main():
                 waiting = count(page, '.vote-card .vote-said-line')
                 seen['vote'] = rows == PLAYERS and bool(buttons or waiting)
                 if seen['vote']:
-                    page.screenshot(path='/tmp/popups-vote.png')
+                    page.screenshot(path=SHOTS + '/popups-vote.png')
             # 6: the take-cards card (solid, with Give and Refuse).
             if not seen['take'] and count(page, '.take-overlay'):
                 alpha = overlay_alpha(page, '.take-overlay')
@@ -207,11 +208,11 @@ def main():
                 refuse = count(page, '.btn-outline-no')
                 seen['take'] = bool(alpha is not None and alpha >= 0.8 and gives and refuse)
                 if seen['take']:
-                    page.screenshot(path='/tmp/popups-take.png')
+                    page.screenshot(path=SHOTS + '/popups-take.png')
             # 7: whose turn.
             if not seen['turn'] and count(page, '.round-table .table-seat.turn') and count(page, '.round-table .table-seat.not-turn'):
                 seen['turn'] = True
-                page.screenshot(path='/tmp/popups-turn.png')
+                page.screenshot(path=SHOTS + '/popups-turn.png')
             # 8: the take sheet is above the hand's cards (a sheet button's centre is hit-tested inside the sheet).
             if not seen['sheet_under'] and count(page, '.take-overlay button') and count(page, '.hand-section'):
                 seen['sheet_under'] = bool(page.evaluate("""() => {
@@ -223,7 +224,7 @@ def main():
                 }"""))
             if not seen['your_turn'] and count(page, '.hand-section.your-turn') and count(page, '.me-pill.turn-label'):
                 seen['your_turn'] = True
-                page.screenshot(path='/tmp/popups-your-turn.png')
+                page.screenshot(path=SHOTS + '/popups-your-turn.png')
             action = page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
             if VERBOSE and action and re.search(r'vote|take|reshuffle|deal again|Deal', action, re.I):
                 print('  bot: ' + action, flush=True)
@@ -232,7 +233,7 @@ def main():
                 break
             if action in ('wait', 'stuck'):
                 page.wait_for_timeout(10)
-        page.screenshot(path='/tmp/popups-end.png')
+        page.screenshot(path=SHOTS + '/popups-end.png')
         if page.errors:
             print('page errors: ' + '; '.join(page.errors[:5]), flush=True)
         ctx.close()

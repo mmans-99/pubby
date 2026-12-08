@@ -7,7 +7,7 @@ least 140 px wide and at most 56 px tall, the 😂 button overlaps neither, and 
 Single player at Fast speed in the built app (dist/index.html); testbed/bot.js taps the person's seat.
 The bot plays until the last two are in play (the Forfeit button appears on the action row).
 The round's hand is whatever the deal gives, so this checks the row's layout, not a particular hand size.
-Screenshots go to /tmp/lasttwo-*.png.
+Screenshots go to testbed/shots/lasttwo-*.png.
 
 Usage: node build.mjs && python3 testbed/lasttwo_check.py
 """
@@ -17,6 +17,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import APP, BOT, FAST, advance, check, report, start_solo  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 SIZES = [(360, 740), (390, 844)]
 
@@ -68,7 +69,7 @@ def run(browser, w, h):
         react = page.evaluate(RECT, '.game-action-slot .react-inline')
         hand = page.evaluate(RECT, '.game-hand-slot')
         row = page.evaluate(RECT, '.action-row')
-        page.screenshot(path=f'/tmp/lasttwo-{w}x{h}.png')
+        page.screenshot(path=f'{SHOTS}/lasttwo-{w}x{h}.png')
         check(inside(forfeit) and inside(play), f'{w}x{h}: Forfeit and Play are inside the window')
         check(play['r'] - play['l'] >= 140, f'{w}x{h}: Play is at least 140 px wide ({play["r"] - play["l"]:.0f})')
         check(play['b'] - play['t'] <= 56, f'{w}x{h}: Play is one line tall ({play["b"] - play["t"]:.0f} px)')
@@ -81,7 +82,7 @@ def run(browser, w, h):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         for w, h in SIZES:
             run(browser, w, h)
         browser.close()

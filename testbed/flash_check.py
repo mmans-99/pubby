@@ -23,6 +23,7 @@ import re
 import sys
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
@@ -91,7 +92,7 @@ def main():
     opened = {'menu': False, 'stats': False, 'watch': False}
     menu_until = None
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        browser = launch(p, executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
         ctx, page = new_page(browser)
         start_game(page)
         page.evaluate(BOT)
@@ -120,7 +121,7 @@ def main():
             if result['replays']:
                 replays.append((step, result['replays']))
                 if len(replays) == 1:
-                    page.screenshot(path='/tmp/flash-replay.png')
+                    page.screenshot(path=SHOTS + '/flash-replay.png')
             if result['animating']:
                 animating.append((step, result['animating']))
             # bot.step returns what it did: "play <card>" for a card, "wait" while something animates.

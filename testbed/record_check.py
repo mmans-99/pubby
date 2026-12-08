@@ -23,6 +23,7 @@ import sys
 import tempfile
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import BOT, check, report, start_solo  # noqa: E402
@@ -213,7 +214,7 @@ def pass_and_play(browser):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = launch(p, )
     try:
         run(browser)
         pass_and_play(browser)

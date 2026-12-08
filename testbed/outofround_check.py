@@ -18,6 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import BOT, check, report  # noqa: E402
 from ffstop_check import new_game  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 
 def run(browser):
@@ -87,7 +88,7 @@ def run(browser):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         run(browser)
         browser.close()
     report()

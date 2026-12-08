@@ -16,6 +16,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import APP, BOT, FAST, advance, check, log_len, report  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 import re  # noqa: E402
 
 
@@ -135,7 +136,7 @@ def run(browser, w, h):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        browser = launch(p, executable_path='/usr/bin/google-chrome')
         for w, h in SIZES:
             run(browser, w, h)
         browser.close()

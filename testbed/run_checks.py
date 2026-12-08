@@ -6,7 +6,7 @@ Usage:
   python3 testbed/run_checks.py --all            every browser check
   python3 testbed/run_checks.py --dry-run        print the list (and why), run nothing
 
-Each picked script runs in its own process, output in /tmp/checks/<name>.log.
+Each picked script runs in its own process, output in testbed/out/checks/<name>.log.
 Exit code 1 if any script fails.
 
 Path to script table (the first row that matches a path wins; a path can pick several scripts):
@@ -33,6 +33,7 @@ Path to script table (the first row that matches a path wins; a path can pick se
 "all" = every script in ALL_ORDER below.
 """
 import argparse
+import os
 import pathlib
 import re
 import subprocess
@@ -40,7 +41,7 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LOG_DIR = pathlib.Path('/tmp/checks')
+LOG_DIR = ROOT / 'testbed' / 'out' / 'checks'
 
 # Order used for runs, and the full list for "all".
 ALL_ORDER = [
@@ -164,7 +165,7 @@ def main():
     if args.dry_run:
         return 0
 
-    build = subprocess.run(['npm', 'run', 'build'], cwd=ROOT)
+    build = subprocess.run(['npm', 'run', 'build'], cwd=ROOT, shell=(os.name == 'nt'))
     if build.returncode != 0:
         print('npm run build failed; no checks run')
         return 1
@@ -176,9 +177,10 @@ def main():
         t0 = time.time()
         log_path = LOG_DIR / (s.replace('.py', '') + '.log')
         print(f'\nRunning {s} ...', flush=True)
-        with open(log_path, 'w') as log:
+        env = dict(os.environ, PYTHONIOENCODING='utf-8')
+        with open(log_path, 'w', encoding='utf-8') as log:
             try:
-                proc = subprocess.run([sys.executable, str(ROOT / 'testbed' / s)], cwd=ROOT,
+                proc = subprocess.run([sys.executable, str(ROOT / 'testbed' / s)], cwd=ROOT, env=env,
                                       stdout=log, stderr=subprocess.STDOUT, timeout=1800)
                 code = proc.returncode
             except subprocess.TimeoutExpired:
@@ -186,7 +188,7 @@ def main():
                 log.write('\nTIMED OUT after 1800 s\n')
         secs = time.time() - t0
         last = ''
-        for line in log_path.read_text(errors='replace').splitlines():
+        for line in log_path.read_text(encoding='utf-8', errors='replace').splitlines():
             if PASS_LINE.search(line):
                 last = line.strip()
         results.append((s, code == 0, secs, last))

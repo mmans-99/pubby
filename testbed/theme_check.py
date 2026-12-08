@@ -13,6 +13,7 @@ Usage: npm run build && python3 testbed/theme_check.py
 import pathlib
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
@@ -53,7 +54,7 @@ def open_sheet(page):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
         # No network: everything must come from the page itself (fonts included).
         ctx.route('http*://**', lambda route: route.abort())

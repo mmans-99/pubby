@@ -28,6 +28,7 @@ import time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import APP, BOT, check, new_page, report, start_solo, stored  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 cfg = {'players': 4, 'rounds': 6, 'manualDeal': False, 'swap': False, 'reshuffle': False, 'ultimate': False,
        'voteYes': True, 'forfeitChance': 1.0, 'jokers': True, 'stayAtEnd': False}
@@ -162,7 +163,7 @@ def readout_checks(browser, page):
     page.clock.run_for(300)
     sheet = page.locator('[data-learnlog="sheet"]')
     check(sheet.count() == 1 and 'What they think' in sheet.inner_text(), '?learnlog=1: the row opens the sheet')
-    page.screenshot(path='/tmp/learnlog-sheet.png')
+    page.screenshot(path=SHOTS + '/learnlog-sheet.png')
     sheet.click()
     page.clock.run_for(300)
     check(page.locator('[data-learnlog="sheet"]').count() == 0, '?learnlog=1: a tap closes the sheet')
@@ -211,7 +212,7 @@ def run(browser):
         touch(page, cdp, menu)
         page.clock.run_for(300)
         check(page.locator('.menu-layer').count() > 0, '☰ opens the menu with a finger while the computer players play')
-        page.screenshot(path='/tmp/ffstop-menu.png')
+        page.screenshot(path=SHOTS + '/ffstop-menu.png')
         touch(page, cdp, page.locator('.menu-btn'))
         page.clock.run_for(300)
         check(page.locator('.menu-layer').count() == 0, 'a finger tap on ☰ closes the menu')
@@ -223,7 +224,7 @@ def run(browser):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         run(browser)
         browser.close()
     report()

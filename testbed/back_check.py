@@ -4,6 +4,7 @@ back on each screen. Usage: npm run build && python3 testbed/back_check.py
 """
 import functools, http.server, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 results = []
@@ -24,7 +25,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 base = f'http://127.0.0.1:{srv.server_address[1]}/'
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = launch(p, )
     ctx = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
     pg = ctx.new_page()
     errors = []

@@ -15,6 +15,7 @@ import tempfile
 import threading
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 results = []
@@ -45,7 +46,7 @@ def main():
     errors = []
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
         page = ctx.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
@@ -113,7 +114,7 @@ def main():
         shutil.copytree(ROOT / 'dist', site2)
         httpd = serve(site2.parent)
         u = f'http://127.0.0.1:{httpd.server_address[1]}/pubby/'
-        browser = p.chromium.launch()
+        browser = launch(p, )
         ctx = browser.new_context()
         page = ctx.new_page()
         page.goto(u)

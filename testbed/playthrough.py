@@ -11,6 +11,7 @@ import sys
 import time
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri() + '?onephone=1'  # one-phone button (hidden from the menu)
@@ -104,7 +105,7 @@ def play_game(page, cfg, errors):
 
 def main():
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = launch(pw, )
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True, device_scale_factor=2)
         page = ctx.new_page()
         if FAST:
@@ -192,7 +193,7 @@ def main():
         # Survives a reload.
         page.reload()
         check(page.get_by_role('button', name='Past games (3)').count() == 1, 'past games survive a page reload')
-        page.screenshot(path='/tmp/pubby-home.png')
+        page.screenshot(path=SHOTS + '/pubby-home.png')
 
         check(not errors, f'no page errors ({errors[:3]})')
         browser.close()

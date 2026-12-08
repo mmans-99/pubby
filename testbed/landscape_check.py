@@ -2,7 +2,7 @@
 
 On a landscape phone (height 500 or less) the top bar is a rail down the left: nothing in the rail
 overlaps the felt, the hand and Play sit inside the window, and the sheets and the menu stay inside it.
-Screenshots go to /tmp/landscape-*.png for a look.
+Screenshots go to testbed/shots/landscape-*.png for a look.
 
 Usage: npm run build && python3 testbed/landscape_check.py
 """
@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from solo_check import APP, BOT, FAST, advance, check, log_len, report, start_solo  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 SIZES = [(844, 390), (740, 360)]
 
@@ -58,7 +59,7 @@ def run(browser, w, h):
     for sel, name in [('.rules-btn', 'quick rules'), ('.sound-btn', 'sound'), ('.reactions-toggle', 'reactions')]:
         r = page.evaluate(RECT, sel)
         check(r is not None and inside(r) and r['r'] <= 56.5, f'{w}x{h}: the {name} button is in the rail')
-    page.screenshot(path=f'/tmp/landscape-play-{w}x{h}.png')
+    page.screenshot(path=f'{SHOTS}/landscape-play-{w}x{h}.png')
     # 9ap.G (2.38.2): a pop-up that covers the screen closes by itself after 5 s (no tap), so run the clock until none is up.
     for _ in range(40):
         if not page.locator('.popup-overlay').count():
@@ -68,7 +69,7 @@ def run(browser, w, h):
     advance(page, 50)
     menu = page.evaluate(RECT, '.menu-layer > .menu')
     check(menu is not None and inside(menu) and menu['l'] >= 63.5, f'{w}x{h}: the menu card opens right of the rail, inside the window')
-    page.screenshot(path=f'/tmp/landscape-menu-{w}x{h}.png')
+    page.screenshot(path=f'{SHOTS}/landscape-menu-{w}x{h}.png')
     page.get_by_role('button', name='Close menu').click()
     advance(page, 50)
     check(page.locator('.menu-layer').count() == 0, f'{w}x{h}: the menu closes')
@@ -78,7 +79,7 @@ def run(browser, w, h):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch(p, )
         for w, h in SIZES:
             run(browser, w, h)
         browser.close()

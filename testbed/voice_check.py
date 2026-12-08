@@ -35,6 +35,7 @@ import pathlib
 import wave
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'testbed'))
@@ -319,7 +320,7 @@ def main():
         errors = []
         start = len(oc.results)
         with sync_playwright() as pw:
-            browser = pw.chromium.launch(
+            browser = launch(pw, 
                 executable_path='/usr/bin/google-chrome',
                 args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
                       f'--use-file-for-fake-audio-capture={tone_wav()}', '--autoplay-policy=no-user-gesture-required'],

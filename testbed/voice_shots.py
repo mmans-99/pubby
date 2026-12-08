@@ -24,6 +24,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import online_check as oc  # noqa: E402
 import voice_check as vc  # noqa: E402  (the fake mic, the room helpers and the talk-ring wait)
 from playwright.sync_api import sync_playwright  # noqa: E402
+from pwbrowser import SHOTS, launch
 
 ROOT = vc.ROOT
 OUT = ROOT / 'testbed' / 'out' / 'shots'
@@ -449,7 +450,7 @@ def main():
     base = f'http://127.0.0.1:{httpd.server_address[1]}/index.html'
     results = []
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(
+        browser = launch(pw, 
             executable_path='/usr/bin/google-chrome',
             args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
                   f'--use-file-for-fake-audio-capture={vc.tone_wav()}', '--autoplay-policy=no-user-gesture-required'],

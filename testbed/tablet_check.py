@@ -11,7 +11,7 @@ and checks with bounding boxes:
   - the deal buttons and the Play button are inside the window and not covered;
   - on a tablet, every side fan of card backs is inside the table slot (phones: half off the edge, as before);
   - no page errors.
-Screenshots go to /tmp/tablet/.
+Screenshots go to testbed/shots/tablet/.
 
 9aq.19 A (3.0.5): `--safe T,B` sets the safe-area insets to T px at the top and B px at the bottom
 (the iPad's status-bar band and home bar, which Chromium does not have). The app reads the same
@@ -27,11 +27,12 @@ import sys
 import time
 
 from playwright.sync_api import sync_playwright
+from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APP = (ROOT / 'dist' / 'index.html').as_uri()
 BOT = (ROOT / 'testbed' / 'bot.js').read_text()
-OUT = pathlib.Path('/tmp/tablet')
+OUT = pathlib.Path(SHOTS + '/tablet')
 OUT.mkdir(exist_ok=True)
 for old in OUT.glob('*.png'):
     old.unlink()
@@ -237,7 +238,7 @@ def run_size(browser, w, h):
 
 def main():
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+        browser = launch(p, executable_path='/usr/bin/google-chrome')
         for w, h in SIZES:
             run_size(browser, w, h)
         browser.close()
