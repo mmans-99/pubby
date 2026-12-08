@@ -2,6 +2,9 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-08 (Opus, working rules) — who does what (docs only; still 3.12.0)
+- User asked to write down that they plan and brainstorm with Opus and Haiku does all the coding. `CLAUDE.md` "Which model does what": the split added (dated 2026-12-08); Opus no longer writes source code, it writes the plan or fix into `PROJECT.md` / `CODE.md` for Haiku. `PROJECT.md`, `CODE.md` and `TODO.md` checked, nothing to change. User said "Push it": pushed (docs only).
+
 ## 2026-12-08 (Opus, art direction and plan 9bl, 12:57 to 14:15) — table styles (docs only; still 3.12.0)
 - User asked how to make Pubby look more polished and less AI-made. Found the give-aways: system fonts (Georgia, Impact, system-ui) and stock Material greens and reds. Suggested styles and free or paid assets (Kenney, Byron Knoll vector cards, svg-cards, Penzilla, itch.io pixel decks, Game-icons, Lucide, Google Fonts, Fontshare, ambientCG).
 - Design canvas https://claude.ai/artifact/MvLWSTJzvf4eoe9AFWhSUj: seven style boards (Old pub, Truck art, Clean modern, Retro pixel, Modern pub, Speakeasy, Risograph), each with the menu, landscape table, cards, pop-ups and results, plus a font-pairing board.

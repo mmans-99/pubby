@@ -22,8 +22,11 @@ These rules apply to every session on this repo. Read this file first.
 
 The user keeps **Haiku as the default** to save usage, and switches to **Opus** by hand in the model picker. Claude can't switch models itself, so it must tell the user when to switch.
 
-- **Haiku:** coding from an approved plan, test builds, MD updates, commits and pushes, small fixes, routine questions.
-- **Opus:** planning a new feature, phase or rule change; design or architecture decisions; any problem that keeps coming back.
+**The split (user 2026-12-08): the user plans and brainstorms with Opus; Haiku does all the coding.**
+
+- **Haiku:** all coding (from an approved plan), test builds, MD updates, commits and pushes, small fixes, routine questions.
+- **Opus:** planning and brainstorming with the user; new features, phases or rule changes; design or architecture decisions; any problem that keeps coming back (Opus works out the cause and the fix, then writes it up for Haiku).
+- **Opus does not write source code.** It writes the approved plan into `PROJECT.md` / `CODE.md` clearly enough for Haiku to build it without making design choices, then hands over with the "Switch back to Haiku" line below.
 
 **If you are Haiku**, start your reply with this line (and stop before coding) when any of these happen:
 
@@ -38,7 +41,7 @@ The user keeps **Haiku as the default** to save usage, and switches to **Opus** 
 
 Say in one short line what Opus should look at, then wait. Keep it to one line, no long explanation.
 
-**If you are Opus**, when the plan is approved and written into the MD files (or the stuck problem is fixed), end your reply with:
+**If you are Opus**, when the plan is approved and written into the MD files (or the fix for a stuck problem is worked out and written up), end your reply with:
 
 > ✅ **Switch back to Haiku** — next: …
 
