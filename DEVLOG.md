@@ -2,6 +2,16 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-08 (Haiku, build of plan 9bl.G, 14:40 to 16:15) — table styles fix round (4.0.0, branch `table-styles`, NOT pushed)
+- Commits on `table-styles` only (not main, not pushed): G.5 `a346b4b` (`.gitattributes`, LF endings; `npm test` 0 failures), G.6 `19d84e6` (browser checks on Windows: `testbed/pwbrowser.py` Chromium fallback, `testbed/shots/`, npm via shell, UTF-8 logs), G.7 `a9ed35c` (contrast check on every screen), G.1 to G.4 and G.8 `486d55d` (readable colours in all three styles, gear Settings button, court cards, Clean modern red `#cf3a40`), docs and testbed fixes `b4419f8`, and this entry.
+- G.7 `testbed/theme_check.py`: 86 checks pass in the last run, 0 text pieces under the reading rule in Modern pub, Clean modern and Speakeasy. Screens reached: setup, menu, profiles, past games, settings, quick rules, table (phone and 740x360), results tabs, place and Jokers pop-ups, round over, missing-suit sheet, final standings. NOT reached by the script: SLAP!, HAHAHA!, vote sheet, YES! result. Screenshots in `testbed/shots/theme/`.
+- Last contrast fix: the "Your turn · play a suit" pill with red suit text on the gold accent (`.me-pill.turn-label`, `.turn-name`, `.pill.mine` use `--t-red-on-accent`). The Speakeasy "could not reach" was a setup-screen Back step, removed.
+- `npm run check` clean; `npm test` 886 pass, 0 fail, 11 skipped; `npm run build`: dist/index.html 1032.9 KB, version 14d367eda358.
+- `run_checks.py --since origin/main`: 13 of 19 pass before the last testbed fixes. FAIL: `playthrough.py` (2-player bot stuck at step 250; not yet checked on main); `flash_check.py` (Menu button blocked by a pop-up overlay); `sound_check.py` (Chromium page crashed at the same point in the bot play loop, twice; the end-of-trick animation check fails); `online_check.py` (Windows `npx` path, fixed to `npx.cmd`, not re-run). Passing: solo, drawer, back, offline, netvotes (31), netgame (97), lobby (73), tablet (124), popups, lasttrick (21), landscape (24), results (8), lasttwo (16), theme.
+- Sound check: the mute line now expects the Settings gear with both switches off (9bl.G.3).
+- NOT done: the three failing checks are unresolved. Stopped after two attempts without a fix: needs Opus (page crash in the bot loop; flash overlay race; whether playthrough fails on main too).
+- Not pushed, not published, not merged.
+
 ## 2026-12-08 (Opus, working rules) — Haiku helpers in Claude Code (docs only; still 3.12.0)
 - User: in Claude Code, Opus starts Haiku helpers (subagents) for the coding so the user doesn't need to switch models. `CLAUDE.md` new section "Haiku helpers in Claude Code": what the helper is told (build the plan, run checks, update MD files, no commit/push/publish, stop rather than guess), what Opus does after (review, fixes go back to a helper, test build, ask before pushing). The switch lines now apply only when the user is on Haiku as the main model. `PROJECT.md`, `CODE.md`, `TODO.md` checked, nothing to change. Pushed on its own, before the 9bl build.
 
