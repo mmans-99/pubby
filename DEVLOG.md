@@ -2,6 +2,12 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-08 (Haiku, build of plan 9bl.H.6) — dark-ink burst words in Modern pub and Clean modern (4.0.0, branch `table-styles`, local commit only, NOT pushed)
+- H.6 (`styles.css`, after the H.2 rules): in `html[data-theme="pub"]` and `html[data-theme="modern"]` only, `.popup.haha .slap-word`, `.popup.badboy .slap-word` and `.popup.pathetic .pathetic-word` get `-webkit-text-stroke: 0; text-shadow: 3px 3px 0 rgba(255, 248, 230, 0.75)`. The plan's selectors had no theme scope; they are scoped here so Classic (3.12 look) and Speakeasy (H.1) are unchanged. SLAP! unchanged.
+- Checks: `npm run check` clean; `npm test` 886 pass, 0 fail, 11 skipped. `PUBBY_TEST=1 npm run build` ok. `testbed/theme_check.py` (PYTHONUTF8=1): 158 passed, 6 failed, all six Classic and known (static Classic HAHAHA!, YES and NO pairs; Classic table text by eye). Modern pub, Clean modern and Speakeasy pass.
+- Preview screenshots (390 x 844, "Show all pop-ups (test build)"): `testbed/shots/preview-h6/` — `pub-haha.png`, `pub-pathetic.png`, `pub-badboy.png`, `modern-haha.png`, `modern-pathetic.png`, `modern-badboy.png`. The dark words read clearly on the bursts.
+- Not run: `run_checks.py --since origin/main`, `test:all` and the arena (they run before the push, per CLAUDE.md Checks). Dist left built with `PUBBY_TEST=1`.
+
 ## 2026-12-08 (Haiku, build of plan 9bl.H) — second phone test: Speakeasy fixes, Classic style, pop-up preview (4.0.0, branch `table-styles`, local commits only, NOT pushed)
 - Commits on `table-styles`: 8d08a1b (H.1 Speakeasy SLAP! letters and gold border, H.2 Speakeasy round note background; the plan edits from Opus are in this commit) and d9622ac (H.3 "Show all pop-ups (test build)", H.4 Classic style). This docs commit comes after them (H.5). No push, publish or merge.
 - H.1/H.2 (`styles.css`, end of file): `html[data-theme="deco"]` rules only. Checked in the preview screenshots and by computed style (round note `rgb(18,18,18)` in Speakeasy after tapping R1).

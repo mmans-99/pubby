@@ -1897,6 +1897,12 @@ html[data-theme="deco"] .popup.slap { border-color: var(--t-accent); }
 html[data-theme="deco"] .round-note { background: var(--t-note); color: var(--t-note-ink); box-shadow: inset 0 0 0 1px var(--t-note-line); }
 html[data-theme="deco"] .note-layer > .round-note { box-shadow: inset 0 0 0 1px var(--t-note-line), 0 8px 20px rgba(0, 0, 0, 0.35); }
 
+/* 9bl.H.6 (4.0.0): Modern pub and Clean modern: the dark burst words (HAHAHA!, Badboy, PATHETIC!!!) have no dark
+   stroke or dark offset shadow, so the dark letters stay clear on the green, gold and grey bursts. SLAP! is unchanged. */
+html[data-theme="pub"] .popup.haha .slap-word, html[data-theme="modern"] .popup.haha .slap-word,
+html[data-theme="pub"] .popup.badboy .slap-word, html[data-theme="modern"] .popup.badboy .slap-word,
+html[data-theme="pub"] .popup.pathetic .pathetic-word, html[data-theme="modern"] .popup.pathetic .pathetic-word { -webkit-text-stroke: 0; text-shadow: 3px 3px 0 rgba(255, 248, 230, 0.75); }
+
 /* ===== 9bl.H.4.3 (4.0.0): Classic, the 3.12.0 look where 9bl changed a rule (not a colour) ===== */
 /* Court cards: the crown and the crest show, at main's sizes (Modern pub and Clean modern set their own). */
 html[data-theme="classic"] .card .court .crown { display: block; width: 46cqw; height: 26cqw; }
