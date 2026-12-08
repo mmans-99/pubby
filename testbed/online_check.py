@@ -27,6 +27,7 @@ Usage: npm run build && python3 testbed/online_check.py [--only a|b|c|d|e|f|g|h|
 import sys
 import functools
 import http.server
+import os
 import pathlib
 import queue
 import re
@@ -78,7 +79,8 @@ def wait_for(fn, timeout=20):
 def start_relay(*flags):
     """Starts the local relay on a free port and returns (process, its address)."""
     # Own process group: npx starts node as a child, and the whole group must stop with the relay.
-    proc = subprocess.Popen(['npx', 'tsx', 'testbed/relay_server.ts', '--port', '0', *flags], cwd=ROOT,
+    npx = 'npx.cmd' if os.name == 'nt' else 'npx'  # 9bl.G.6: on Windows npx is a .cmd file
+    proc = subprocess.Popen([npx, 'tsx', 'testbed/relay_server.ts', '--port', '0', *flags], cwd=ROOT,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
     lines = queue.Queue()
 

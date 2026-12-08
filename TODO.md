@@ -772,12 +772,12 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] 9bl.B `theme.ts`, `data-theme` on `<html>`, theme variables in `styles.css` (`--t-*`; the gold role now follows the style)
 - [~] 9bl.C The three styles' values: built from the table in `CODE.md` 9bl.C. Partly done: the canvas itself could not be read here, so the deco felt sunburst, pub card-back lattice and SLAP burst shades are approximations (see DEVLOG). Not yet: deco court-card tile details, joker star colour, secondary-button and lobby/stats/results colours, Speakeasy logo lines
 - [x] 9bl.D Settings › Table style (above Computer players)
-- [~] 9bl.E Checks: `tests/ui/theme.test.ts` 4/4 pass; `testbed/theme_check.py` written but NOT run (Playwright and Python are not installed on this machine)
+- [x] 9bl.E Checks: `tests/ui/theme.test.ts` 4/4 pass; `testbed/theme_check.py` runs (Playwright installed 2026-12-08; the contrast part is 9bl.G.7)
 - [x] 9bl.F Version 4.0.0; test build published (https://claude.ai/artifact/LVRKMBQXFhbttyMdV5uE94); user tested 14:40
-- [ ] 9bl.G.5 `.gitattributes` (LF line endings) so the 8 tests that fail on Windows pass
-- [ ] 9bl.G.6 browser checks run on Windows (Playwright's Chromium, shots folder, npm via shell, lobby_check text_content)
-- [ ] 9bl.G.7 readable-text check in `theme_check.py` over every screen in all three styles
-- [ ] 9bl.G.1 to G.2 surface/ink variable pairs; fix the 15 pieces listed
-- [ ] 9bl.G.3 gear icon, sheet called Settings, sticky sheet head
-- [ ] 9bl.G.4 court cards option A (crown, letter, suit) in Modern pub and Clean modern
-- [ ] 9bl.G.8 Clean modern red text `#cf3a40` (open question 12aj-Q1)
+- [x] 9bl.G.5 `.gitattributes` (LF line endings) so the tests that fail on Windows pass (commit a346b4b; `npm test` 0 failures)
+- [x] 9bl.G.6 browser checks run on Windows (`testbed/pwbrowser.py`: Playwright's Chromium when `/usr/bin/google-chrome` is missing; shots in `testbed/shots/`; npm via shell; UTF-8 logs; lobby_check `text_content`) (commit 19d84e6)
+- [x] 9bl.G.7 readable-text check in `theme_check.py` over every screen the run reaches, in all three styles (commit a9ed35c; passes after the G.1 to G.4 fixes; SLAP!, HAHAHA!, vote and YES! sheets not reached by the run, see DEVLOG)
+- [x] 9bl.G.1 to G.2 surface/ink variable pairs; the listed pieces fixed (BUILT on `table-styles`, not pushed)
+- [x] 9bl.G.3 gear icon, sheet called Settings, sticky sheet head (the test names in sound/online/record checks follow)
+- [x] 9bl.G.4 court cards option A (crown, letter, suit) in Modern pub and Clean modern
+- [x] 9bl.G.8 Clean modern red text `#cf3a40` (open question 12aj-Q1, approved by the user 2026-12-08)

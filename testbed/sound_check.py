@@ -89,12 +89,12 @@ with sync_playwright() as p:
     page.wait_for_timeout(300)
     check(settings(page) == {'musicOn': True, 'musicVol': 35, 'sfxOn': True, 'sfxVol': 45}, 'settings kept after a reload')
 
-    # Both off: button shows muted.
+    # Both off: 9bl.G.3 (4.0.0): the button is always the Settings gear (no mute icon); the switches show it.
     page.locator('.sound-btn').click()
     toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle')
     toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle'); toggles.nth(1).click()
     page.wait_for_timeout(100)
-    check(page.locator('.sound-btn').get_attribute('aria-label') == 'Sound (off)', 'button shows 🔇 with both off')
+    check(page.locator('.sound-btn').get_attribute('aria-label') == 'Settings', 'button stays the Settings gear with both off')
     toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle')
     toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle'); toggles.nth(1).click()
     close_sheet(page)

@@ -17,6 +17,7 @@ players yet; PROJECT.md 12c, "one phone, people and computer players", is a late
 two-phone recording is in online_check.py.
 """
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -57,7 +58,7 @@ def check_text(text, name, label):
     with tempfile.NamedTemporaryFile('w', suffix='.txt', delete=False) as f:
         f.write(text)
         path = f.name
-    out = subprocess.run(['npm', 'run', '-s', 'recordings', '--', path], cwd=ROOT, capture_output=True, text=True)
+    out = subprocess.run(['npm', 'run', '-s', 'recordings', '--', path], cwd=ROOT, capture_output=True, text=True, shell=(os.name == 'nt'))
     last = out.stdout.strip().splitlines()[-1:] or ['']
     check(out.returncode == 0 and 'All games OK' in out.stdout, f'{label} passes the checker ({last[0]})')
     return out.returncode == 0 and 'All games OK' in out.stdout

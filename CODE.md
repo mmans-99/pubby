@@ -6311,7 +6311,7 @@ Version **4.0.0** (a big visible change). Update the five MD files. Test build w
 6. Flight mode, then reopen: the fonts still show (they're inside the app).
 7. Online or Nearby with two phones on different styles: the game plays normally; each phone shows its own style.
 
-### 9bl.G Fix round after the first phone test (PLAN, Opus, user 2026-12-08 14:40 to 15:10; written for a Haiku helper; still **4.0.0**; work on branch `table-styles`, **not main**)
+### 9bl.G Fix round after the first phone test (PLAN, Opus, user 2026-12-08 14:40 to 15:10; written for a Haiku helper; still **4.0.0**; work on branch `table-styles`, **not main**; **BUILT 2026-12-08 by Haiku on `table-styles`, NOT pushed**: G.5 a346b4b, G.6 19d84e6 and 3 more, G.7 a9ed35c, G.1 to G.4 and G.8 486d55d; results in the DEVLOG)
 
 **Why:** the first build (branch `table-styles`, 5c3ca2b) changed the colour variables for some pieces only. Many pieces still have hard-coded light or dark colours, so text and background clash: light text on white rows, cream text on cream pills, dark text on dark menus, old greens and the old red card back left over. User (14:43): "The UI colours clash or too dark. Even the pop ups, you need to check all of them and then get the colours right." Opus checked screenshots of every screen the browser checks reach, in all three styles, plus the user's phone screenshots.
 
