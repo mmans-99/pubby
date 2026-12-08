@@ -128,7 +128,7 @@ The Ace of Spades has no special rule. It is an ordinary card.
 - **Feedback:**
   - A comic-book style **"SLAP!"** pop-up appears on every screen. It must be big and hard to miss. Underneath, in a smaller font: who slapped who (for example "Speedy slapped Ferrari") and how many cards were picked up.
   - **The pop-up has no emoji or catch-phrase on it.** It stays up for 4 seconds (a countdown bar shows this; long enough to rub it in), then closes by itself. Nobody has to tap it.
-  - **Reactions, any time:** a 😂 button on every game screen slides open a reactions bar. Everyone can spam the laughing-with-tears emoji 😂 and the catch-phrases, including while the SLAP! pop-up is up. Each tap appears, floats up and fades out. The bar stays open until it's put away. No other emoji for now.
+  - **Reactions, any time:** a reactions button (a speech bubble line icon since 9bl.H.7, was 😂) on every game screen slides open a reactions bar. Everyone can spam the laughing-with-tears emoji 😂 and the catch-phrases, including while the SLAP! pop-up is up. Each tap appears, floats up and fades out. The bar stays open until it's put away. No other emoji for now.
   - **Multiplayer (later):** each reaction shows who sent it and comes from that player's side of the table.
   - Catch-phrases (tap to send). Starting set:
     - "Don't let the cards control you, you control the cards."
@@ -407,7 +407,7 @@ The user wants a polished card-table look, like popular online card games:
 **Round table (version 2.4, user approved the mockup https://claude.ai/artifact/RBHyfJN8dkByCmMG9aCe6B on 2026-11-08 18:43):** during the shuffle, the deal, play, the end of a trick and picking who leads, the players sit around an oval table. The bottom seat is this phone's player in a network game; in a one-phone game it's whoever holds the phone (the dealer while dealing, the player whose cards are shown, the next player on a pass-the-phone screen). The others sit clockwise in play order. Each seat shows the name, a small fan of card backs with the count (or the place once out), the host star and the Deals tag; the glowing seat is whose turn it is. Cards played this trick lie in front of whoever played them; the waste pile (or the deck while dealing) is in the middle. Other screens (swap, votes, results) keep the row of names.
 
 **Less text, more visual (decided 2026-11-08 09:27, all 25 changes in the mockup https://claude.ai/artifact/FdJS1U4j3LroH7G9SZuYej):**
-- **One icon style:** thin line icons everywhere, no emoji (the 😂 reactions button is the only one). Places are coloured badges: 1st gold, 2nd silver, 3rd bronze, Last red.
+- **One icon style:** thin line icons everywhere, no emoji on buttons (9bl.H.7: the reactions button is a speech bubble; it was the only emoji button). Places are coloured badges: 1st gold, 2nd silver, 3rd bronze, Last red.
 - **Top bar:** menu, round number ("R1", or Ultimate) and pause as icons on one line; the take-cards button sits there too, before a trick, when someone can ask. Sound and ? on the right.
 - **Explanations live in the ? rules**, which open at the card for the screen on show (dealing, playing a trick, the last two, votes, scoring…).
 - **Pop-ups:** a line icon, one big word and a short line; they close by themselves after about 2.5 seconds with a timer bar (tap to skip). SLAP! and HAHAHA! keep their cartoon look and 4 seconds.

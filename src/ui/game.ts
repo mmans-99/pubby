@@ -2105,7 +2105,7 @@ function roundEndBody(s: Session, p: Extract<Popup, { kind: 'roundEnd' }>, me: P
 let drawerWasOpen = false;
 
 /**
- * The 😂 button (2.4). 9al.5 (2.37.1): `inline` puts it in a screen's action row, where it never covers a
+ * The reactions button (2.4; a speech bubble since 9bl.H.7). 9al.5 (2.37.1): `inline` puts it in a screen's action row, where it never covers a
  * control; otherwise it floats at the bottom left (screens with no action row, and the rail).
  * Null once the game is over (no reactions then).
  */
@@ -2117,7 +2117,7 @@ export function reactionsToggle(inline: boolean): HTMLElement | null {
     'aria-label': open ? 'Put reactions away' : 'Open reactions',
     'aria-expanded': open ? 'true' : 'false',
     onclick: () => update({ reactionsOpen: !open }),
-  }, open ? '✕' : '😂');
+  }, icon(open ? 'x' : 'chat'));
 }
 
 /** `inline`: the page already has the 😂 button in its action row, so no floating one is added. */

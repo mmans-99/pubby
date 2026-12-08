@@ -2,6 +2,13 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-08 (Haiku, build of plan 9bl.H.7) — reactions button is a speech bubble (4.0.0, branch `table-styles`, local commit only, NOT pushed)
+- H.7: `icons.ts` gets `chat` (a round speech bubble with a tail, stroke only); the header comment says no emoji on buttons. `game.ts` `reactionsToggle` shows `icon('chat')` closed and `icon('x')` open (labels unchanged). `styles.css`: `.reactions-toggle` has the top-bar `.icon-btn` fill (`rgba(0,0,0,0.25)`) and `--cream` icon colour, no border or shadow; `.on` is the `.icon-btn.on` accent; the two `.on` font-size shrinks are removed so the X keeps the icon size (the icon is 1.15em, so the existing sizes give ~55% of the button).
+- Not changed: the 😂 in the reactions sheet ("😂 Laugh") and the floating reactions. No testbed selector used the emoji, so no selector changes.
+- Checks: `npm run check` clean; `npm test` 886 pass, 0 fail, 11 skipped; `testbed/popups_check.py` PASS; `testbed/flash_check.py` PASS (the 9 preview pop-ups shown). Not run: `run_checks.py --since origin/main` and `test:all` (before the push, per CLAUDE.md Checks).
+- Screenshots (`testbed/shots/react-btn/`): 390 x 844 and 844 x 390, four styles, `<style>-<w>x<h>-closed.png` and `-open.png`. Checked by eye on Modern pub (closed) and Speakeasy (open): the bubble and the X sit bottom left, where the emoji button was (no before/after comparison shots were made).
+- PROJECT.md: the reactions button spec (line about "a 😂 button") and the icon-style note now say speech bubble (rule itself unchanged). Dist left built with `PUBBY_TEST=1`.
+
 ## 2026-12-08 (Haiku, build of plan 9bl.H.6) — dark-ink burst words in Modern pub and Clean modern (4.0.0, branch `table-styles`, local commit only, NOT pushed)
 - H.6 (`styles.css`, after the H.2 rules): in `html[data-theme="pub"]` and `html[data-theme="modern"]` only, `.popup.haha .slap-word`, `.popup.badboy .slap-word` and `.popup.pathetic .pathetic-word` get `-webkit-text-stroke: 0; text-shadow: 3px 3px 0 rgba(255, 248, 230, 0.75)`. The plan's selectors had no theme scope; they are scoped here so Classic (3.12 look) and Speakeasy (H.1) are unchanged. SLAP! unchanged.
 - Checks: `npm run check` clean; `npm test` 886 pass, 0 fail, 11 skipped. `PUBBY_TEST=1 npm run build` ok. `testbed/theme_check.py` (PYTHONUTF8=1): 158 passed, 6 failed, all six Classic and known (static Classic HAHAHA!, YES and NO pairs; Classic table text by eye). Modern pub, Clean modern and Speakeasy pass.

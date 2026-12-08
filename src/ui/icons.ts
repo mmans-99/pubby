@@ -1,6 +1,6 @@
 /**
- * Pubby's line icons (user, 2026-11-08: one professional icon style, no emoji;
- * the only emoji left is the 😂 reactions button). Simple 24 × 24 strokes in
+ * Pubby's line icons (user, 2026-11-08: one professional icon style, no emoji on buttons;
+ * 9bl.H.7: the reactions button is the speech bubble `chat`, not 😂). Simple 24 × 24 strokes in
  * the current text colour, drawn here so they work offline.
  */
 
@@ -10,6 +10,7 @@ const PATHS = {
   vol: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>',
   mute: '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9l5 6M21 9l-5 6"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.6M12 17h.01"/>',
+  chat: '<path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.3-4.1A8 8 0 1 1 20 11.5z"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   /* 9aq.10 (3.0.0): voice chat. */
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',

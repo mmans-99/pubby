@@ -660,12 +660,13 @@ table.results { width: 100%; border-collapse: collapse; }
   width: 54px; height: 54px; min-height: 54px; padding: 0;
   border-radius: 50%;
   font-size: 1.6rem;
-  background: var(--t-chip); color: var(--t-chip-ink);
-  border: 3px solid var(--t-chip-line);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  /* 9bl.H.7: the same fill, icon colour and (no) ring as the top-bar .icon-btn; the icon is ~55% of the button. */
+  display: inline-grid; place-items: center;
+  background: rgba(0, 0, 0, 0.25); color: var(--cream);
+  border: 0;
   z-index: 38;
 }
-.reactions-toggle.on { background: var(--t-pill); color: var(--t-pill-ink); font-size: 1.2rem; border-color: var(--t-pill-line); }
+.reactions-toggle.on { background: var(--t-accent); color: var(--t-on-accent); }
 /* Reactions sheet (2.11): every phrase in a grid, above the 😂 button; scrolls up and down. */
 .reactions-sheet {
   position: fixed;
@@ -1606,7 +1607,6 @@ html[data-rail="1"] .screen.game.fixed .game-bar .target-chip .tc-word { display
 html[data-rail="1"] .rules-btn { position: fixed; top: auto; right: auto; left: calc(8px + var(--sal)); bottom: 8px; width: 40px; height: 40px; min-height: 40px; z-index: 21; }
 html[data-rail="1"] .sound-btn { position: fixed; top: auto; right: auto; left: calc(8px + var(--sal)); bottom: 56px; width: 40px; height: 40px; min-height: 40px; z-index: 21; }
 html[data-rail="1"] .reactions-toggle { left: calc(8px + var(--sal)); right: auto; bottom: 104px; width: 40px; height: 40px; min-height: 40px; font-size: 1.2rem; border-width: 2px; }
-html[data-rail="1"] .reactions-toggle.on { font-size: 1rem; }
 /* 3.0.6 (9ar.1 B): the typing bar and the reactions sheet start right of the rail, so they never cover the ✕ or 😂. */
 html[data-rail="1"] .msg-bar { left: calc(64px + var(--sal)); right: 8px; }
 html[data-rail="1"] .reactions-sheet { left: calc(64px + var(--sal)); right: 8px; }
