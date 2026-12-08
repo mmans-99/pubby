@@ -2,6 +2,9 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-08 (Opus, working rules) — Haiku helpers in Claude Code (docs only; still 3.12.0)
+- User: in Claude Code, Opus starts Haiku helpers (subagents) for the coding so the user doesn't need to switch models. `CLAUDE.md` new section "Haiku helpers in Claude Code": what the helper is told (build the plan, run checks, update MD files, no commit/push/publish, stop rather than guess), what Opus does after (review, fixes go back to a helper, test build, ask before pushing). The switch lines now apply only when the user is on Haiku as the main model. `PROJECT.md`, `CODE.md`, `TODO.md` checked, nothing to change. Pushed on its own, before the 9bl build.
+
 ## 2026-12-08 (Opus, working rules) — who does what (docs only; still 3.12.0)
 - User asked to write down that they plan and brainstorm with Opus and Haiku does all the coding. `CLAUDE.md` "Which model does what": the split added (dated 2026-12-08); Opus no longer writes source code, it writes the plan or fix into `PROJECT.md` / `CODE.md` for Haiku. `PROJECT.md`, `CODE.md` and `TODO.md` checked, nothing to change. User said "Push it": pushed (docs only).
 

@@ -26,7 +26,17 @@ The user keeps **Haiku as the default** to save usage, and switches to **Opus** 
 
 - **Haiku:** all coding (from an approved plan), test builds, MD updates, commits and pushes, small fixes, routine questions.
 - **Opus:** planning and brainstorming with the user; new features, phases or rule changes; design or architecture decisions; any problem that keeps coming back (Opus works out the cause and the fix, then writes it up for Haiku).
-- **Opus does not write source code.** It writes the approved plan into `PROJECT.md` / `CODE.md` clearly enough for Haiku to build it without making design choices, then hands over with the "Switch back to Haiku" line below.
+- **Opus does not write source code.** It writes the approved plan into `PROJECT.md` / `CODE.md` clearly enough for Haiku to build it without making design choices, then hands the build to a Haiku helper (below).
+
+### Haiku helpers in Claude Code (user 2026-12-08)
+
+In Claude Code the user can stay on Opus. **No model switch is needed.** Once a plan is approved, Opus starts a **Haiku helper** (a subagent with model `haiku`) to do the coding.
+
+- **The helper is told to:** read `CLAUDE.md` and the plan section, build exactly what the plan says, run the checks from "Checks" below, update the MD files for its build (plan status lines, `TODO.md`, a `DEVLOG.md` entry marked "Haiku, build of plan …"), and report back. It must **not** commit, push or publish, and must stop and report rather than guess if the code doesn't match the plan or the plan leaves a real choice open.
+- **Opus then:** reviews the helper's changes against the plan, sends fixes back to the helper (or starts a new one) instead of coding them itself, publishes the test build and checklist (rule 5), and asks the user before committing and pushing (rules 3 and 4).
+- One helper per plan (or per slice for big plans). Never two helpers editing the same files at once.
+- If a helper fails on the same problem twice, Opus works out the cause and writes the fix into `CODE.md` before starting another helper.
+- The "Switch to Opus" / "Switch back to Haiku" lines below are only for chats where the user is on Haiku as the main model (for example outside Claude Code).
 
 **If you are Haiku**, start your reply with this line (and stop before coding) when any of these happen:
 
