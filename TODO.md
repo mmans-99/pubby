@@ -767,7 +767,8 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] **9bk.H** Full Street Fighter roster for the egg (3.12.0, `CODE.md` 9bk.H): every distinctive name from SF1 to SF6, no ordinary first names, no guests. Built 2026-12-04 (Haiku); new test build made; waiting for the user's phone test, then "push"
 
 - [x] 9bl.G resume (2026-12-08, Haiku): G.7 static styles.css check in (20 of 20 pass); full theme_check 125 checks pass with SLAP! and YES! reached; the vote sheet and HAHAHA! are not required (user approved the static check instead); npm run check and npm test (886 pass, 0 fail, 11 skipped) pass; run_checks 18 of 19 on the first run, online_check fixed for Windows and 81 of 81 on rerun. Local commit only, not pushed. See DEVLOG top entry
-- [ ] 9bl.H (planned 2026-12-08 22:15, Opus, `CODE.md` 9bl.H): Speakeasy SLAP! and round note fixes, "Show all pop-ups" in test builds, Classic style (3.12 look) as the default
+- [x] 9bl.H (planned 2026-12-08 22:15, Opus; built 2026-12-08 by a Haiku helper, `CODE.md` 9bl.H, branch `table-styles`, not pushed): H.1 Speakeasy SLAP! letters and border, H.2 Speakeasy round note background (commit 8d08a1b); H.3 "Show all pop-ups (test build)" (test builds only), H.4 Classic style as the default with the 3.12 look and side-by-side shots, H.5 checks and docs (commit d9622ac; docs commit after it). See DEVLOG 2026-12-08 (Haiku, build of plan 9bl.H)
+  - [ ] 9bl.H phone test (Opus, the user): fresh open is Classic; Settings › Table style lists Classic, Modern pub, Clean modern, Speakeasy; "Show all pop-ups (test build)" shows every pop-up in each style; Speakeasy SLAP! letters clean; in Speakeasy tap R1, the round note has a solid background
 
 ## Plan 9bl (4.0.0): table styles, Modern pub (default), Clean modern, Speakeasy (`CODE.md` 9bl, `PROJECT.md` 12aj; approved and pushed 2026-12-08 14:12; first build on branch `table-styles` (5c3ca2b); fix round 9bl.G planned)
 

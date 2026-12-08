@@ -6371,7 +6371,12 @@ Version **4.0.0** (a big visible change). Update the five MD files. Test build w
 
 **Phone checklist for the next test build:** the 7 items from 9bl.F, plus: the ☰ menu, the R1 chip, the vote sheet names, the SLAP! lines, the round results Ready panel and the volume pop-up are readable in all three styles; Settings has a gear and its title stays put when you scroll; J, Q, K show crown, letter and suit in Modern pub and Clean modern; "Pick a card to lead" fits in Speakeasy.
 
-### 9bl.H Second phone test: Classic style, Speakeasy fixes, pop-up preview (PLAN, Opus, user 2026-12-08 22:15; written for a Haiku helper; still **4.0.0**; branch `table-styles`, **not main**)
+### 9bl.H Second phone test: Classic style, Speakeasy fixes, pop-up preview (BUILT by a Haiku helper, 2026-12-08, commits 8d08a1b (H.1, H.2) and d9622ac (H.3, H.4); H.5 docs and checks in the next commit; still **4.0.0**; branch `table-styles`, **not pushed, not main**. Plan was: Opus, user 2026-12-08 22:15; written for a Haiku helper)
+
+**What was built (as planned, with these notes):** H.1 and H.2 are `styles.css` rules at the end of the file. H.3: `popupParts` in `game.ts` (the pop-up body builder moved out of `popupLayer`), `previewpops.ts` (sample session from `createSession`, plus `callVote` for the vote sheet; the preview is drawn from `app.ts` on any screen, state is not touched), `voteSheetPreview` in `roundstart.ts`, the test-only button in `sound.ts` (`__PUBBY_TEST__` from `build.mjs`). H.4: `:root` and `html[data-theme="classic"]` share one block (same values, the `:root` rule has no `--t-` values of its own); Classic-only rules follow the pub-block rules; `main`'s hard-coded values are the source. H.4.4 compare: `testbed/classic_shots.py` (shots in `testbed/shots/classic/`, side-by-side pictures there too). The worktree was removed after the check.
+
+**Not in the plan, found on the way:** `theme_check.py` names the static blocks by `classic`, reads `:root, html[data-theme="classic"]` as Classic; `flash_check.py` runs the preview pass first (needs `PUBBY_TEST=1`); `run_checks.py` runs a plain `npm run build` first, so the test-only button is absent in those runs.
+
 
 **User's phone test (22:11):** Speakeasy SLAP! is hard to read; in Speakeasy the round note ("Round 1 · first to 10 points", shown when R1 is tapped) has no background; Modern pub and Clean modern look fine. User answers (22:15): keep the original look as a 4th style, **Classic, the default**; a "Show all pop-ups" button **in test builds only**.
 
