@@ -1,0 +1,55 @@
+// 9bl.E.1 (4.0.0): the table style. The default is Modern pub; unknown values fall back to it; the choice is
+// kept under its own key; storage errors never throw.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { normalizeTheme, setTheme, theme } from '../../src/ui/theme.ts';
+
+type Store = Map<string, string>;
+const g = globalThis as unknown as { localStorage?: unknown };
+
+function fakeStorage(): Store {
+  const m: Store = new Map();
+  g.localStorage = {
+    getItem: (k: string) => (m.has(k) ? m.get(k)! : null),
+    setItem: (k: string, v: string) => { m.set(k, String(v)); },
+    removeItem: (k: string) => { m.delete(k); },
+  };
+  return m;
+}
+
+test('the default is Modern pub', () => {
+  assert.equal(normalizeTheme(undefined), 'pub');
+  assert.equal(normalizeTheme(null), 'pub');
+  assert.equal(normalizeTheme(''), 'pub');
+});
+
+test('unknown or missing values become Modern pub; the three known ones are kept', () => {
+  assert.equal(normalizeTheme('green'), 'pub');
+  assert.equal(normalizeTheme('PUB'), 'pub');
+  assert.equal(normalizeTheme(42), 'pub');
+  assert.equal(normalizeTheme('modern'), 'modern');
+  assert.equal(normalizeTheme('deco'), 'deco');
+  assert.equal(normalizeTheme('pub'), 'pub');
+});
+
+test('a chosen style is saved under pubby.theme.v1 and read back by a fresh load', async () => {
+  const store = fakeStorage();
+  setTheme('deco');
+  assert.equal(store.get('pubby.theme.v1'), 'deco');
+  const modulePath = '../../src/ui/theme.ts';
+  const fresh = (await import(modulePath + '?reload=1')) as { theme(): string };
+  assert.equal(fresh.theme(), 'deco');
+  setTheme('pub');
+  assert.equal(store.get('pubby.theme.v1'), 'pub');
+});
+
+test('storage that throws does not stop the choice (it lasts for the visit)', () => {
+  g.localStorage = {
+    getItem: () => { throw new Error('blocked'); },
+    setItem: () => { throw new Error('full'); },
+  };
+  assert.doesNotThrow(() => setTheme('modern'));
+  assert.equal(theme(), 'modern');
+  setTheme('pub');
+  g.localStorage = undefined;
+});

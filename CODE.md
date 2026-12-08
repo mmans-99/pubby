@@ -6229,7 +6229,7 @@ Phone checklist (add to 9bk.F.3): 8. Name yourself **Zangief** (or any older nam
 ### 9bk.G Licence
 - Same as 9bj.H: these are Capcom's clips (uploaded by the user). Capcom's permission, or removal, before any public release.
 
-## 9bl. Table styles: Modern pub, Clean modern, Speakeasy (PLAN, Opus, user 2026-12-08 13:16 to 14:10; spec `PROJECT.md` 12aj; written for Haiku; target **4.0.0**; APPROVED by the user 2026-12-08 14:12 ("Push it"))
+## 9bl. Table styles: Modern pub, Clean modern, Speakeasy (PLAN, Opus, user 2026-12-08 13:16 to 14:10; spec `PROJECT.md` 12aj; written for Haiku; target **4.0.0**; APPROVED by the user 2026-12-08 14:12 ("Push it"); **BUILT 2026-12-08 by Haiku as 4.0.0, NOT committed or pushed**, see DEVLOG)
 
 **What:** the whole app gets a new look, in three styles the player picks in Settings. Each phone keeps its own choice. **Modern pub** is the default for everyone, new players and existing ones after the update. The current green look is replaced, not kept as a fourth choice.
 

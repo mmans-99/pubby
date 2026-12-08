@@ -65,6 +65,8 @@ ALL_ORDER = [
     # they fail now and then on untouched code (the computer turns race the check's taps). Run them by hand.
     # 3.3.2 (CODE.md 9ay.A): pop-ups are not replayed on a redraw
     'flash_check.py',
+    # 9bl.E.2 (4.0.0): table styles (Modern pub, Clean modern, Speakeasy): fonts offline, the Settings switch, reload
+    'theme_check.py',
 ]
 ALL = set(ALL_ORDER)
 PASS_LINE = re.compile(r'checks? (passed|pass)\b')
@@ -92,6 +94,8 @@ def scripts_for(path):
         return {'back_check.py'}, 'back button'
     if path.startswith('src/') and (path.startswith('src/pwa/') or 'offline' in name or stem == 'sw'):
         return {'offline_check.py'}, 'offline / service worker'
+    if path in ('src/ui/theme.ts', 'src/ui/styles.css') or path.startswith('src/ui/fonts/'):
+        return {'theme_check.py', 'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'table style and look (every screen)'
     if path.startswith('src/ui/'):
         return {'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'other screens'
     if path == 'testbed/relay_server.ts':

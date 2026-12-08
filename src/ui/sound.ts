@@ -13,6 +13,7 @@ import { currentTrack, setTrack, type Track } from '../audio/music.ts';
 import { allMuted, setSound, soundSettings } from '../audio/settings.ts';
 import { sfx, sfxLog, sfxSeen, tryAllSfx } from '../audio/sfx.ts';
 import { h } from './dom.ts';
+import { applyTheme, setTheme, theme, THEMES, type Theme } from './theme.ts';
 import { icon } from './icons.ts';
 import { getState, update, type State } from './store.ts';
 
@@ -83,6 +84,37 @@ function styleRow(): HTMLElement {
   );
 }
 
+/** 9bl.D (4.0.0): the names of the three table styles, as the player sees them. */
+export const THEME_NAMES: Record<Theme, string> = { pub: 'Modern pub', modern: 'Clean modern', deco: 'Speakeasy' };
+
+/** 9bl.D: the line under "Table style" names the chosen style. */
+export function themeLine(t: Theme): string {
+  return `Chosen: ${THEME_NAMES[t]}. The whole app changes at once.`;
+}
+
+/** 9bl.D: Settings › Table style, above Computer players. Each choice shows a card back in its own style. */
+function tableStyleRow(): HTMLElement {
+  const current = theme();
+  const choice = (value: Theme): HTMLElement => {
+    const on = current === value;
+    return h('button', {
+      class: on ? 'style-choice on' : 'style-choice',
+      'aria-pressed': on ? 'true' : 'false',
+      onclick: () => { setTheme(value); applyTheme(); update({}); },
+    },
+      h('span', { class: 'style-preview', 'data-theme-preview': value }, h('span', { class: 'card-back' })),
+      h('span', { class: 'style-name' }, on ? icon('check') : null, THEME_NAMES[value]),
+    );
+  };
+  return h('div', { class: 'sound-row theme-row' },
+    h('div', { class: 'grow' },
+      'Table style',
+      h('span', { class: 'muted small block', 'data-theme-line': current }, themeLine(current)),
+    ),
+    h('div', { class: 'style-choices', role: 'group', 'aria-label': 'Table style' }, ...THEMES.map(choice)),
+  );
+}
+
 export function soundOverlay(): HTMLElement {
   const close = (): void => update({ soundOpen: false });
   const s = soundSettings();
@@ -125,6 +157,7 @@ export function soundOverlay(): HTMLElement {
       row('Music', s.musicOn, s.musicVol, 'musicOn', 'musicVol'),
       row('Sound effects', s.sfxOn, s.sfxVol, 'sfxOn', 'sfxVol'),
       recordingSwitch(),
+      tableStyleRow(),
       styleRow(),
       h('p', { class: 'small sound-note' }, 'Only this phone changes. The game carries on while this is open.'),
       h('p', { class: 'small sound-note' }, 'iPhone: turn the silent switch off to hear Pubby.'),

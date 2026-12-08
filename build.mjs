@@ -38,7 +38,22 @@ const result = await build({
   write: false,
 });
 const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
-const css = readFileSync(join(root, 'src/ui/styles.css'), 'utf8');
+// 9bl.A: the bundled fonts (SIL Open Font License, src/ui/fonts/) go into the page as base64, so
+// the app works offline and the service worker needs nothing extra.
+const FONTS = [
+  ['Fraunces', 'fraunces-latin-wght-normal.woff2', '100 900', 'normal'],
+  ['Fraunces', 'fraunces-latin-wght-italic.woff2', '100 900', 'italic'],
+  ['Figtree', 'figtree-latin-wght-normal.woff2', '300 900', 'normal'],
+  ['Bricolage Grotesque', 'bricolage-grotesque-latin-wght-normal.woff2', '200 800', 'normal'],
+  ['Josefin Sans', 'josefin-sans-latin-wght-normal.woff2', '100 700', 'normal'],
+  ['Alfa Slab One', 'alfa-slab-one-latin-400-normal.woff2', '400', 'normal'],
+  ['Limelight', 'limelight-latin-400-normal.woff2', '400', 'normal'],
+];
+const fontRules = FONTS.map(([family, file, weight, style]) => {
+  const b64 = readFileSync(join(root, 'src/ui/fonts', file)).toString('base64');
+  return `@font-face{font-family:'${family}';font-style:${style};font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${b64}) format('woff2');}`;
+}).join('\n');
+const css = readFileSync(join(root, 'src/ui/styles.css'), 'utf8').replace('/*FONTS*/', () => fontRules);
 const html = readFileSync(join(root, 'src/index.html'), 'utf8')
   .replace('/*STYLES*/', () => css)
   .replace('/*BUNDLE*/', () => js);

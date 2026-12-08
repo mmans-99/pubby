@@ -766,11 +766,11 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] **9bk** Street Fighter round end (3.12.0, `CODE.md` 9bk): Perfect for a Street Fighter name in 1st, You Lose when one gets away in the final two, every phone. Plan written 2026-12-04 (Opus); sample files in `src/audio/samples/`; built 3.12.0 (20:50); test build made, waiting for the user's phone test, then "push"
 - [x] **9bk.H** Full Street Fighter roster for the egg (3.12.0, `CODE.md` 9bk.H): every distinctive name from SF1 to SF6, no ordinary first names, no guests. Built 2026-12-04 (Haiku); new test build made; waiting for the user's phone test, then "push"
 
-## Plan 9bl (4.0.0): table styles, Modern pub (default), Clean modern, Speakeasy (`CODE.md` 9bl, `PROJECT.md` 12aj; approved and pushed 2026-12-08 14:12)
+## Plan 9bl (4.0.0): table styles, Modern pub (default), Clean modern, Speakeasy (`CODE.md` 9bl, `PROJECT.md` 12aj; approved and pushed 2026-12-08 14:12; BUILT 2026-12-08 by Haiku as 4.0.0, NOT committed or pushed, waiting for the user's phone test)
 
-- [ ] 9bl.A Fonts bundled in the page (Fraunces, Figtree, Bricolage Grotesque, Josefin Sans, Alfa Slab One, Limelight)
-- [ ] 9bl.B `theme.ts`, `data-theme` on `<html>`, theme variables in `styles.css`
-- [ ] 9bl.C The three styles' values (from the design canvas)
-- [ ] 9bl.D Settings › Table style
-- [ ] 9bl.E Checks (`theme.test.ts`, `testbed/theme_check.py`)
-- [ ] 9bl.F Version 4.0.0, docs, test build and phone checklist
+- [x] 9bl.A Fonts bundled in the page (Fraunces, Figtree, Bricolage Grotesque, Josefin Sans, Alfa Slab One, Limelight); built into `build.mjs` via `/*FONTS*/`
+- [x] 9bl.B `theme.ts`, `data-theme` on `<html>`, theme variables in `styles.css` (`--t-*`; the gold role now follows the style)
+- [~] 9bl.C The three styles' values: built from the table in `CODE.md` 9bl.C. Partly done: the canvas itself could not be read here, so the deco felt sunburst, pub card-back lattice and SLAP burst shades are approximations (see DEVLOG). Not yet: deco court-card tile details, joker star colour, secondary-button and lobby/stats/results colours, Speakeasy logo lines
+- [x] 9bl.D Settings › Table style (above Computer players)
+- [~] 9bl.E Checks: `tests/ui/theme.test.ts` 4/4 pass; `testbed/theme_check.py` written but NOT run (Playwright and Python are not installed on this machine)
+- [~] 9bl.F Version 4.0.0 (`package.json`) done; MD files updated; test build and phone checklist: waiting for the coordinating session to publish and the user to test

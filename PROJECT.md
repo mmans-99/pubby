@@ -1062,7 +1062,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **All three** can be picked in Settings › Table style; each phone keeps its own choice, and it is never sent to other phones. **Modern pub is the default** for new players and after the update. The old green look is replaced.
 - Only the look changes: colours, fonts, borders, card faces and backs, pop-up styling. Layout, sizes, animations, timings and rules stay the same. Court cards become one big letter.
 - Fonts are free (SIL Open Font License) and bundled in the app, so they work offline.
-- **Status:** plan approved and pushed 2026-12-08; next: Haiku builds `CODE.md` 9bl.
+- **Status:** BUILT 2026-12-08 as 4.0.0 (NOT committed or pushed). Waiting for the user's phone test. Open: canvas values not re-checked, two colour pairs under 4.5:1 (see DEVLOG).
 
 ## 13. Quick rules (in-game help)
 
