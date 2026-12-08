@@ -104,6 +104,13 @@ def start_relay(*flags):
 
 def stop_relay(proc):
     import os, signal
+    if os.name == 'nt':  # Windows has no process groups (os.killpg): end the relay's whole process tree
+        subprocess.run(['taskkill', '/T', '/F', '/PID', str(proc.pid)], capture_output=True)
+        try:
+            proc.wait(10)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        return
     try:
         os.killpg(proc.pid, signal.SIGTERM)
         proc.wait(10)

@@ -322,21 +322,58 @@ def contrast_run(p, key, label, rounds_limit=6000):
         return con
 
     cfg = {'players': 3, 'rounds': 4, 'manualDeal': False, 'swap': False, 'reshuffle': False,
-           'ultimate': True, 'voteYes': True, 'forfeitChance': 0.3, 'jokers': True, 'stayAtEnd': True, 'holdVotes': True, 'callerNot': 'Sam'}  # Sam is asked to vote (vote sheet); the bot calls the rest
+           'ultimate': True, 'voteYes': True, 'forfeitChance': 0.3, 'jokers': True, 'stayAtEnd': False, 'holdVotes': True, 'callerNot': 'Sam'}  # Sam is asked to vote (vote sheet); the bot calls the rest
     visits = {'menu': False, 'settings': False, 'rules': False}
     small_done = []  # the 740x360 and 320x640 passes, run mid-game (the game is over by the results)
     i = 0
     seen_results = False
+    games = 1  # a new game starts when one ends before the rare screens (SLAP!, HAHAHA!, vote, YES!) have all been seen
+    read_errors = []  # a screen that could not be read at a step (reported as a failed check, the run goes on)
+    vote_seen = False  # the vote sheet is read the first time it is on screen
+    rare = ('pop-up SLAP!', 'vote result YES!')  # the HAHAHA! and vote sheet are not required (static check instead, user 2026-12-08)
     for i in range(rounds_limit):
+        # The vote alert ("Vote now") is tapped open as a person would; the vote sheet is then answered below.
+        try:
+            if page.locator('.popup-overlay .vote-now').count():
+                page.locator('.popup-overlay .vote-now').first.click(timeout=1000)
+                advance(page, 100)
+                continue
+        except Exception:  # noqa: BLE001
+            pass
+        # The vote sheet: the first time a vote card with its ballot rows is on screen (the YES/NO card, or the
+        # waiting card on the proposer's phone, which has no buttons), it is read once.
+        if not vote_seen and page.locator('.vote-card .ballot-row').count():
+            vote_seen = True
+            try:
+                con.scan(page, 'vote sheet')
+            except Exception as e:  # noqa: BLE001
+                read_errors.append(str(e).splitlines()[0][:160])
         if page.locator('.vote-card .vote-yes').count():  # our own vote: held by the bot, answered here
-            con.scan(page, 'vote sheet')  # the sheet is on screen (with its YES and NO) until this tap
             try:
                 page.locator('.vote-card .vote-yes').first.click(timeout=1000)
             except Exception:  # noqa: BLE001
                 pass
-        page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
+        action = page.evaluate('cfg => window.pubbyBot.step(cfg)', cfg)
         advance(page, 100)
-        con.scan(page)  # every step: pop-ups and votes can be on screen for only a few steps
+        try:
+            con.scan(page)  # every step: pop-ups and votes can be on screen for only a few steps
+        except Exception as e:  # noqa: BLE001
+            read_errors.append(str(e).splitlines()[0][:160])
+        if action == 'GAME OVER' and page.get_by_role('button', name=re.compile(r'Play against the computer')).count():
+            if all(any(k.startswith(r) for k in con.screens) for r in rare) or games >= 6:
+                break
+            games += 1
+            page.get_by_role('button', name='Play against the computer').click()
+            page.get_by_role('heading', name='Computer players').wait_for()
+            start_from_setup(page)
+            page.evaluate(BOT)
+            proposed = False
+            for _ in range(40):
+                if page.locator('.round-table').count() and not proposed:
+                    proposed = propose_ten(page)
+                    break
+                advance(page, 100)
+            continue
         if i % 7 == 0 and page.locator('.popup-overlay').count() == 0 and page.locator('.round-table').count():
             if not visits['menu']:
                 def visit_menu():
@@ -392,15 +429,87 @@ def contrast_run(p, key, label, rounds_limit=6000):
                     con.scan(page, f'results {tab}')
                 must_reach(f'results {tab}', visit_tab, con, page)
         # 9bl.G.7: play on until the rarer screens have been seen (SLAP!, HAHAHA!, the vote sheet, YES!), then stop.
-        rare = ('pop-up SLAP!', 'pop-up HAHAHA!', 'vote sheet', 'vote result YES!')
-        if seen_results and i > 1500 and all(any(k.startswith(r) for k in con.screens) for r in rare):
+        if seen_results and all(any(k.startswith(r) for k in con.screens) for r in rare):
             break
-    con.scan(page)
+    try:
+        con.scan(page)
+    except Exception as e:  # noqa: BLE001
+        read_errors.append(str(e).splitlines()[0][:160])
+    check(f'{label}: every screen could be read during the game', not read_errors, '; '.join(read_errors[:2]))
+    missing = [r for r in rare if not any(k.startswith(r) for k in con.screens)]
+    check(f'{label}: reached SLAP! and YES!', not missing, 'not reached: ' + ', '.join(missing) if missing else f'{games} game(s)')
     check(f'{label}: no page errors in the game', not errors, '; '.join(errors[:3]))
 
     ctx.close()
     browser.close()
     return con
+
+
+# 9bl.G.7 (static, user 2026-12-08): the colour pairs of the sheets, the HAHAHA! word and the YES/NO buttons,
+# read from src/ui/styles.css in each theme block. A missing variable falls back to :root.
+STATIC_PAIRS = [
+    ('haha-ink', 'haha-burst', 3.0),   # HAHAHA! is large text: 3:1
+    ('sheet-ink', 'sheet', 4.5),
+    ('sheet-muted', 'sheet', 4.5),
+    ('yes-ink', 'yes', 4.5),
+    ('no-ink', 'no', 4.5),
+]
+STATIC_BLOCKS = {':root': 'default (:root)', 'pub': 'Modern pub', 'modern': 'Clean modern', 'deco': 'Speakeasy'}
+
+
+def _lum_hex(h):
+    h = h.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    f = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
+    return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]
+
+
+def _ratio(a, b):
+    hi, lo = max(_lum_hex(a), _lum_hex(b)), min(_lum_hex(a), _lum_hex(b))
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def _hexes(value):
+    """The #rgb and #rrggbb colours in a CSS value, in order (gradient stops included)."""
+    return [m.group(0) for m in re.finditer(r'#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})(?![0-9a-zA-Z])', value)]
+
+
+def static_pairs():
+    """Reads styles.css; one check per style and pair. Returns the number of failing pairs."""
+    css = (ROOT / 'src' / 'ui' / 'styles.css').read_text(encoding='utf-8')
+    blocks = {}
+    for m in re.finditer(r'^(:root\s*|html\[data-theme="(\w+)"\][^{]*)\{(.*?)^\}', css, re.S | re.M):
+        name = ':root' if m.group(1).startswith(':root') else m.group(2)
+        decl = dict(re.findall(r'--([\w-]+):\s*([^;]+);', m.group(3)))
+        blocks.setdefault(name, {}).update({k: v.strip() for k, v in decl.items()})
+    root = blocks.get(':root', {})
+    bad = 0
+    for key, label in STATIC_BLOCKS.items():
+        block = blocks.get(key, {})
+        for ink, bg, need in STATIC_PAIRS:
+            ink_v = block.get(f't-{ink}', root.get(f't-{ink}'))
+            bg_v = block.get(f't-{bg}', root.get(f't-{bg}'))
+            name = f'static: {label}: --t-{ink} on --t-{bg}'
+            if not ink_v or not bg_v:
+                check(name, False, 'variable missing')
+                bad += 1
+                continue
+            ink_hex = _hexes(ink_v)
+            stops = _hexes(bg_v)
+            if not ink_hex or not stops:
+                check(name, False, f'no hex colour in {ink_v[:30]!r} / {bg_v[:30]!r}')
+                bad += 1
+                continue
+            ink_c = ink_hex[0]
+            worst = min(stops, key=lambda h: _ratio(ink_c, h))
+            r = _ratio(ink_c, worst)
+            ok = r >= need
+            kind = 'gradient, lowest stop' if len(stops) > 1 else 'solid'
+            check(name, ok, f'{r:.2f}:1 need {need}:1, {ink_c} on {worst} ({kind}, {len(stops)} stop(s))')
+            bad += 0 if ok else 1
+    return bad
 
 
 def main():
@@ -452,8 +561,9 @@ def main():
         check('no page errors', not errors, '; '.join(errors[:3]))
         browser.close()
 
+        # 9bl.G.7 (static): the pairs in styles.css, one check per style and pair.
+        bad_total = static_pairs()
         # 9bl.G.7: every style, every screen, text readable.
-        bad_total = 0
         for key, (label, head, body) in THEMES.items():
             print(f'\n== contrast: {label} ==', flush=True)
             con = contrast_run(p, key, label)

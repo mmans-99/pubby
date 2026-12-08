@@ -766,7 +766,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] **9bk** Street Fighter round end (3.12.0, `CODE.md` 9bk): Perfect for a Street Fighter name in 1st, You Lose when one gets away in the final two, every phone. Plan written 2026-12-04 (Opus); sample files in `src/audio/samples/`; built 3.12.0 (20:50); test build made, waiting for the user's phone test, then "push"
 - [x] **9bk.H** Full Street Fighter roster for the egg (3.12.0, `CODE.md` 9bk.H): every distinctive name from SF1 to SF6, no ordinary first names, no guests. Built 2026-12-04 (Haiku); new test build made; waiting for the user's phone test, then "push"
 
-- [ ] 9bl.G resume (PAUSED 2026-12-08): see DEVLOG top entry
+- [x] 9bl.G resume (2026-12-08, Haiku): G.7 static styles.css check in (20 of 20 pass); full theme_check 125 checks pass with SLAP! and YES! reached; the vote sheet and HAHAHA! are not required (user approved the static check instead); npm run check and npm test (886 pass, 0 fail, 11 skipped) pass; run_checks 18 of 19 on the first run, online_check fixed for Windows and 81 of 81 on rerun. Local commit only, not pushed. See DEVLOG top entry
 
 ## Plan 9bl (4.0.0): table styles, Modern pub (default), Clean modern, Speakeasy (`CODE.md` 9bl, `PROJECT.md` 12aj; approved and pushed 2026-12-08 14:12; first build on branch `table-styles` (5c3ca2b); fix round 9bl.G planned)
 
@@ -778,7 +778,7 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] 9bl.F Version 4.0.0; test build published (https://claude.ai/artifact/LVRKMBQXFhbttyMdV5uE94); user tested 14:40
 - [x] 9bl.G.5 `.gitattributes` (LF line endings) so the tests that fail on Windows pass (commit a346b4b; `npm test` 0 failures)
 - [x] 9bl.G.6 browser checks run on Windows (`testbed/pwbrowser.py`: Playwright's Chromium when `/usr/bin/google-chrome` is missing; shots in `testbed/shots/`; npm via shell; UTF-8 logs; lobby_check `text_content`) (commit 19d84e6)
-- [x] 9bl.G.7 readable-text check in `theme_check.py` over every screen the run reaches, in all three styles (commit a9ed35c; passes after the G.1 to G.4 fixes; SLAP!, HAHAHA!, vote and YES! sheets not reached by the run, see DEVLOG)
+- [x] 9bl.G.7 readable-text check in `theme_check.py` over every screen the run reaches, in all three styles (commit a9ed35c; 0 text pieces under the reading rule; SLAP! and YES! reached in all three styles; the vote sheet and HAHAHA! are not required, the static check covers their colours instead, user 2026-12-08)
 - [x] 9bl.G.1 to G.2 surface/ink variable pairs; the listed pieces fixed (BUILT on `table-styles`, not pushed)
 - [x] 9bl.G.3 gear icon, sheet called Settings, sticky sheet head (the test names in sound/online/record checks follow)
 - [x] 9bl.G.4 court cards option A (crown, letter, suit) in Modern pub and Clean modern
