@@ -13,6 +13,7 @@ import { currentTrack, setTrack, type Track } from '../audio/music.ts';
 import { setSound, soundSettings } from '../audio/settings.ts';
 import { sfx, sfxLog, sfxSeen, tryAllSfx } from '../audio/sfx.ts';
 import { h } from './dom.ts';
+import { startPreview } from './previewpops.ts';
 import { applyTheme, setTheme, theme, THEMES, type Theme } from './theme.ts';
 import { icon } from './icons.ts';
 import { getState, update, type State } from './store.ts';
@@ -85,7 +86,7 @@ function styleRow(): HTMLElement {
 }
 
 /** 9bl.D (4.0.0): the names of the three table styles, as the player sees them. */
-export const THEME_NAMES: Record<Theme, string> = { pub: 'Modern pub', modern: 'Clean modern', deco: 'Speakeasy' };
+export const THEME_NAMES: Record<Theme, string> = { classic: 'Classic', pub: 'Modern pub', modern: 'Clean modern', deco: 'Speakeasy' };
 
 /** 9bl.D: the line under "Table style" names the chosen style. */
 export function themeLine(t: Theme): string {
@@ -113,6 +114,16 @@ function tableStyleRow(): HTMLElement {
     ),
     h('div', { class: 'style-choices', role: 'group', 'aria-label': 'Table style' }, ...THEMES.map(choice)),
   );
+}
+
+/** 9bl.H.3: built into test builds only (PUBBY_TEST=1 npm run build); the real app has __PUBBY_TEST__ false. */
+declare const __PUBBY_TEST__: boolean | undefined;
+function previewRow(): HTMLElement | null {
+  if (typeof __PUBBY_TEST__ === 'undefined' || !__PUBBY_TEST__) return null;
+  return h('div', { class: 'sound-row preview-row' },
+    h('button', { class: 'secondary preview-btn', onclick: () => { update({ soundOpen: false }); startPreview(); } },
+      'Show all pop-ups (test build)'),
+    h('p', { class: 'muted small' }, 'Sample names, nothing saved or counted. Tap to go to the next one.'));
 }
 
 export function soundOverlay(): HTMLElement {
@@ -158,6 +169,7 @@ export function soundOverlay(): HTMLElement {
       row('Sound effects', s.sfxOn, s.sfxVol, 'sfxOn', 'sfxVol'),
       recordingSwitch(),
       tableStyleRow(),
+      previewRow(),
       styleRow(),
       h('p', { class: 'small sound-note' }, 'Only this phone changes. The game carries on while this is open.'),
       h('p', { class: 'small sound-note' }, 'iPhone: turn the silent switch off to hear Pubby.'),

@@ -21,33 +21,36 @@
   --radius: 14px;
   --tap: 48px;
   color-scheme: dark;
-  --t-bg: #14110e; --t-bg-art: none; --t-text: #f3ead8; --t-accent: #d4a85a; --t-on-accent: #1b140c;
-  --t-btn-radius: 14px; --t-btn-font: 'Figtree', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
-  --t-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: 'Fraunces', Georgia, serif; --t-head-weight: 800;
-  --t-logo-ink: #d4a85a; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 800;
-  --t-sheet: #fbf6ea; --t-sheet-ink: #1b1916; --t-sheet-muted: #6e6352; --t-sheet-radius: 18px; --t-sheet-frame: 0 0 #0000;
-  --t-rail: #4a2a18; --t-rail-edge: 0 0 0 1px #d4a85a; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
-  --t-stitch: rgba(212, 168, 90, 0.35); --t-felt: #1d4a36; --t-felt-art: none; --t-felt-shade: inset 0 0 40px rgba(0, 0, 0, 0.35);
-  --t-plate-bg: #14110e; --t-plate-text: #f3ead8; --t-plate-line: transparent; --t-plate-radius: 999px;
-  --t-card: #fbf6ea; --t-card-ink: #1b1916; --t-card-red: #b8322c; --t-card-edge: transparent; --t-card-radius: 10%; --t-font-card: 'Fraunces', Georgia, serif;
-  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: italic;
-  --t-back: #1d4a36; --t-back-art: repeating-linear-gradient(45deg, rgba(212, 168, 90, 0.22) 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, rgba(212, 168, 90, 0.22) 0 1px, transparent 1px 9px); --t-back-edge: #fbf6ea;
-  --t-slap-burst: radial-gradient(circle at 50% 35%, #d9574f 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #b8322c 0deg 10deg, #a32a25 10deg 20deg);
-  --t-slap-ink: #fbf6ea; --t-slap-ls: 0.02em; --t-slap-weight: 400; --t-font-slap: 'Alfa Slab One', Georgia, serif;
-  --t-haha-burst: radial-gradient(circle at 50% 35%, #e6c58a 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #d4a85a 0deg 10deg, #b98c45 10deg 20deg); --t-haha-ink: #1b140c;
-  --t-yes: #1d4a36; --t-yes-ink: #fbf6ea; --t-no: #b8322c; --t-no-ink: #fbf6ea;
-  --t-place-2: #c4c1b8; --t-place-3: #b9794a; --t-place-4: #b8322c; --t-place-ink: #1b1916;
-  --t-turn-glow: rgba(212, 168, 90, 0.6);
-  --t-muted: #b5a68c;
-  --t-row: #f3ecdc; --t-row-ink: #1b1916; --t-row-line: #e2d6bd;
-  --t-tile: #221c16; --t-tile-ink: #f3ead8; --t-tile-line: #3a3026;
-  --t-chip: #221c16; --t-chip-ink: #f3ead8; --t-chip-line: transparent;
-  --t-pill: #14110e; --t-pill-ink: #f3ead8; --t-pill-line: transparent;
-  --t-tab-on: #1d4a36; --t-tab-on-ink: #fbf6ea; --t-tab-off-ink: #6e6352; --t-tab-line: transparent;
-  --t-note: #1b1611; --t-note-ink: #f3ead8; --t-note-line: #3a3026;
-  --t-no-line: transparent; --t-card-red-ink: #b8322c; --t-place-last-ink: #fbf6ea; --t-red-on-accent: #6e1c1c;
 }
 
+/* 9bl.H.4 (4.0.0): Classic, the default: the 3.12.0 look (the values of main's hard-coded colours). */
+:root, html[data-theme="classic"], [data-theme-preview="classic"] {
+  --t-bg: #133d18; --t-bg-art: radial-gradient(120% 80% at 50% 0%, #1a4f20, #133d18 45%, #0c2b10); --t-text: #fbf6e9; --t-accent: #f2c14e; --t-on-accent: #1d1d1b;
+  --t-btn-radius: 14px; --t-btn-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  --t-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-head-weight: 800;
+  --t-logo-ink: #f2c14e; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 900;
+  --t-sheet: #fbf6e9; --t-sheet-ink: #1d1d1b; --t-sheet-muted: #5d5646; --t-sheet-radius: 18px; --t-sheet-frame: 0 0 #0000;
+  --t-rail: #5d3a1a; --t-rail-edge: 0 0 #0000; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
+  --t-stitch: rgba(251, 246, 233, 0.28); --t-felt: radial-gradient(100% 120% at 50% 0%, #2e7d32, #1b5e20); --t-felt-art: none; --t-felt-shade: inset 0 0 26px rgba(0, 0, 0, 0.55);
+  --t-plate-bg: rgba(0, 0, 0, 0.32); --t-plate-text: #fbf6e9; --t-plate-line: transparent; --t-plate-radius: 999px;
+  --t-card: #fbf8f1; --t-card-ink: #1d1d1b; --t-card-red: #d0312d; --t-card-edge: rgba(0, 0, 0, 0.18); --t-card-radius: 7%/5%; --t-font-card: Georgia, 'Times New Roman', serif;
+  --t-court-bg: linear-gradient(170deg, #fff5d8, #f4dfa6); --t-court-edge: 2px solid currentColor; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: linear-gradient(160deg, #b71c1c, #7f0000); --t-back-art: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 6px, transparent 6px 12px); --t-back-edge: #fbf6e9;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #fff59d 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #ffeb3b 0deg 10deg, #ffc107 10deg 20deg);
+  --t-slap-ink: #e53935; --t-slap-ls: 0.02em; --t-slap-weight: 900; --t-font-slap: Impact, 'Arial Black', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #e1f5c4 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #aed581 0deg 10deg, #7cb342 10deg 20deg); --t-haha-ink: #8e24aa;
+  --t-yes: #43a047; --t-yes-ink: #ffffff; --t-no: #e0533d; --t-no-ink: #ffffff;
+  --t-place-2: #c9ced6; --t-place-3: #cd8b4e; --t-place-4: #e0533d; --t-place-ink: #1d1d1b;
+  --t-turn-glow: rgba(242, 193, 78, 0.6);
+  --t-muted: rgba(251, 246, 233, 0.72);
+  --t-row: #ffffff; --t-row-ink: #1d1d1b; --t-row-line: #e8e1cf;
+  --t-tile: #fbf6e9; --t-tile-ink: #1d1d1b; --t-tile-line: transparent;
+  --t-chip: #fbf6e9; --t-chip-ink: #1d1d1b; --t-chip-line: transparent;
+  --t-pill: #fbf6e9; --t-pill-ink: #1d1d1b; --t-pill-line: transparent;
+  --t-tab-on: #fbf6e9; --t-tab-on-ink: #1d1d1b; --t-tab-off-ink: #5d5646; --t-tab-line: transparent;
+  --t-note: #fff3cf; --t-note-ink: #1d1d1b; --t-note-line: #f2c14e;
+  --t-no-line: #e0533d; --t-card-red-ink: #d0312d; --t-place-last-ink: #ffffff; --t-red-on-accent: #c62828;
+}
 html[data-theme="pub"], [data-theme-preview="pub"] {
   --t-bg: #14110e; --t-bg-art: none; --t-text: #f3ead8; --t-accent: #d4a85a; --t-on-accent: #1b140c;
   --t-btn-radius: 14px; --t-btn-font: 'Figtree', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
@@ -1893,3 +1896,32 @@ html[data-theme="deco"] .popup.slap { border-color: var(--t-accent); }
 /* H.2: Speakeasy's round note ("Round 1 · first to 10 points") gets a solid background (Speakeasy's tile is transparent). */
 html[data-theme="deco"] .round-note { background: var(--t-note); color: var(--t-note-ink); box-shadow: inset 0 0 0 1px var(--t-note-line); }
 html[data-theme="deco"] .note-layer > .round-note { box-shadow: inset 0 0 0 1px var(--t-note-line), 0 8px 20px rgba(0, 0, 0, 0.35); }
+
+/* ===== 9bl.H.4.3 (4.0.0): Classic, the 3.12.0 look where 9bl changed a rule (not a colour) ===== */
+/* Court cards: the crown and the crest show, at main's sizes (Modern pub and Clean modern set their own). */
+html[data-theme="classic"] .card .court .crown { display: block; width: 46cqw; height: 26cqw; }
+html[data-theme="classic"] .card .court .crest { display: block; width: 20cqw; height: 20cqw; }
+/* The joker keeps its own cream-and-lilac face. */
+html[data-theme="classic"] .card.joker { background: linear-gradient(160deg, #fffaf0, #f6e3ad); color: #6a3fa0; }
+/* The three special pop-ups have their own bursts (main): HAHAHA! green, Badboy black and gold, PATHETIC grey. */
+html[data-theme="classic"] .popup.slap.badboy { background: radial-gradient(circle at 50% 40%, #fff3c4 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #f2c14e 0deg 10deg, #1d1d1b 10deg 20deg); }
+html[data-theme="classic"] .popup.badboy .slap-word { color: #f2c14e; }
+html[data-theme="classic"] .popup.slap.pathetic { background: radial-gradient(circle at 50% 40%, #f4f4f4 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #9e9e9e 0deg 10deg, #616161 10deg 20deg); }
+html[data-theme="classic"] .popup.pathetic .pathetic-word { color: #e53935; }
+/* The table: a dark wooden rail with the felt inside (main's gradients). */
+html[data-theme="classic"] .round-table { background: radial-gradient(120% 80% at 50% 30%, #3b2a22, #1f1612 70%); }
+html[data-theme="classic"] .table-felt { background: radial-gradient(80% 60% at 50% 40%, #2a7d32, #185a1e 60%, #0f3a14); }
+/* 9bl.H.4.3: the in-game and results screens as on 3.12.0: the round chip and the results panels are dark glass,
+   the chosen tab and the ready discs that are done are cream. */
+html[data-theme="classic"] .round-chip { background: rgba(0, 0, 0, 0.25); color: var(--t-text); box-shadow: none; }
+html[data-theme="classic"] .round-chip.on { background: #fbf6e9; color: #1d1d1b; }
+html[data-theme="classic"] .win-card { background: var(--panel); color: var(--t-text); }
+html[data-theme="classic"] .results-tabs { background: rgba(0, 0, 0, 0.25); box-shadow: none; }
+html[data-theme="classic"] .place-row { background: rgba(0, 0, 0, 0.2); color: var(--t-text); }
+html[data-theme="classic"] .place-row.mine { background: rgba(242, 193, 78, 0.14); border: 1.5px solid rgba(242, 193, 78, 0.6); }
+html[data-theme="classic"] .place-word { color: var(--t-muted); }
+/* The YES and NO pills as on 3.12 (darker green and red, so the white text reads). */
+html[data-theme="classic"] .pill.yes { background: #2e7d32; }
+html[data-theme="classic"] .pill.no { background: #c62828; }
+html[data-theme="classic"] .rdisc:not(.on) .vote-disc { background: rgba(251, 246, 233, 0.15); color: var(--t-text); }
+html[data-theme="classic"] .rdisc.on .vote-disc { background: #fbf6e9; color: #1d1d1b; }

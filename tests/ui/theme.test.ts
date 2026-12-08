@@ -1,4 +1,4 @@
-// 9bl.E.1 (4.0.0): the table style. The default is Modern pub; unknown values fall back to it; the choice is
+// 9bl.E.1 (4.0.0), 9bl.H.4: the table style. The default is Classic; unknown values fall back to it; the choice is
 // kept under its own key; storage errors never throw.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,19 +17,20 @@ function fakeStorage(): Store {
   return m;
 }
 
-test('the default is Modern pub', () => {
-  assert.equal(normalizeTheme(undefined), 'pub');
-  assert.equal(normalizeTheme(null), 'pub');
-  assert.equal(normalizeTheme(''), 'pub');
+test('the default is Classic', () => {
+  assert.equal(normalizeTheme(undefined), 'classic');
+  assert.equal(normalizeTheme(null), 'classic');
+  assert.equal(normalizeTheme(''), 'classic');
 });
 
-test('unknown or missing values become Modern pub; the three known ones are kept', () => {
-  assert.equal(normalizeTheme('green'), 'pub');
-  assert.equal(normalizeTheme('PUB'), 'pub');
-  assert.equal(normalizeTheme(42), 'pub');
+test('unknown or missing values become Classic; the four known ones are kept', () => {
+  assert.equal(normalizeTheme('green'), 'classic');
+  assert.equal(normalizeTheme('PUB'), 'classic');
+  assert.equal(normalizeTheme(42), 'classic');
   assert.equal(normalizeTheme('modern'), 'modern');
   assert.equal(normalizeTheme('deco'), 'deco');
   assert.equal(normalizeTheme('pub'), 'pub');
+  assert.equal(normalizeTheme('classic'), 'classic');
 });
 
 test('a chosen style is saved under pubby.theme.v1 and read back by a fresh load', async () => {

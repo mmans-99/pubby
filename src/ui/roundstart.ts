@@ -251,6 +251,20 @@ function voteCard(s: Session, me: PlayerId | null, open: boolean, who: string, a
     ...after);
 }
 
+/**
+ * 9bl.H.3 (test builds): the vote sheet with YES and NO, drawn from a real vote on the session. The buttons
+ * only move the preview on (they do not cast a ballot).
+ */
+export function voteSheetPreview(s: Session, next: () => void): HTMLElement {
+  const v = s.vote!;
+  const go = (e: Event): void => { e.stopPropagation(); next(); };
+  return voteCard(s, null, false, voteWho(s, v, false, null), [
+    h('div', { class: 'vote-buttons' },
+      h('button', { class: 'big vote-yes', onclick: go }, 'YES'),
+      h('button', { class: 'big vote-no', onclick: go }, 'NO')),
+  ]);
+}
+
 /** 9ai.4: every player in seat order with their ballot, as it is cast, on every phone. */
 function ballotList(s: Session, me: PlayerId | null, open: boolean): HTMLElement {
   const v = s.vote!;

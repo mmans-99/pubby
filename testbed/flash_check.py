@@ -16,7 +16,11 @@ A pop-up the random game never shows is reported as "not reached" (rerun to get 
 Output: a table of pop-up keys (times seen, replays, animations) and a PASS/FAIL line. Screenshots go to
 /tmp/flash-*.png when a replay is found.
 
-Usage: npm run build && python3 testbed/flash_check.py
+9bl.H.3 (4.0.0): the test build's "Show all pop-ups" preview is checked the same way first: each of its pop-ups
+is sampled twice (no replay, no animation after 400 ms), then tapped on to the next. It needs a test build:
+PUBBY_TEST=1 npm run build (without it the preview button is not there and this part reports "not reached").
+
+Usage: PUBBY_TEST=1 npm run build && python3 testbed/flash_check.py
 """
 import pathlib
 import re
@@ -79,6 +83,37 @@ def start_game(page):
     page.wait_for_selector('.round-table')
 
 
+PREVIEW_ITEMS = 9
+
+
+def preview_pass(browser):
+    """The test build's pop-up preview: every pop-up sampled twice, tapped on to the next. Returns (keys, replays, animating)."""
+    keys = []
+    replays = []
+    animating = []
+    ctx, page = new_page(browser)
+    page.locator('.sound-btn').first.click()
+    page.wait_for_selector('.theme-row')
+    button = page.get_by_role('button', name='Show all pop-ups (test build)')
+    if button.count() == 0:
+        ctx.close()
+        return keys, replays, animating
+    button.click()
+    for _ in range(PREVIEW_ITEMS + 2):
+        for sample in range(2):
+            result = page.evaluate(SAMPLE_JS, len(keys))
+            keys.extend(k for k in result['keys'] if k not in keys)
+            replays.extend(result['replays'])
+            animating.extend(result['animating'])
+            page.wait_for_timeout(450 if sample == 0 else 50)
+        if page.locator('.preview-overlay').count() == 0:
+            break
+        page.locator('.preview-overlay').first.click()
+        page.wait_for_timeout(50)
+    ctx.close()
+    return keys, replays, animating
+
+
 def visible(page, selector):
     return page.evaluate(
         "sel => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length > 0).length", selector)
@@ -93,6 +128,7 @@ def main():
     menu_until = None
     with sync_playwright() as p:
         browser = launch(p, executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+        preview_keys, preview_replays, preview_animating = preview_pass(browser)
         ctx, page = new_page(browser)
         start_game(page)
         page.evaluate(BOT)
@@ -133,6 +169,15 @@ def main():
                 break
         browser.close()
 
+    print(f'\nPreview (test build): {len(preview_keys)} pop-up(s) shown: {", ".join(preview_keys) or "none"}')
+    if not preview_keys:
+        print('  preview not reached (no test build, or the button is not in Settings)')
+    for key in preview_replays[:10]:
+        print(f'  preview replay: {key}')
+    for key in preview_animating[:10]:
+        print(f'  preview animating after 400 ms: {key}')
+    replays = replays + [(-1, [k]) for k in preview_replays]
+    animating = animating + [(-1, [k]) for k in preview_animating]
     print('\nPop-ups on screen (samples seen):')
     for key in sorted(table):
         print(f'  {key:<16} {table[key]}')

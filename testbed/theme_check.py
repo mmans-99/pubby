@@ -1,7 +1,7 @@
 """9bl.E.2 and 9bl.G.7 checks (CODE.md 9bl.E and 9bl.G, 4.0.0): table styles in the built app (dist/index.html).
 
 Part 1 (9bl.E.2):
-- the first screen is Modern pub (html[data-theme="pub"]) on a phone with no saved choice;
+- the first screen is Classic (html[data-theme="classic"], 9bl.H.4) on a phone with no saved choice;
 - the fonts of each style load with the network blocked (they are inside the page): document.fonts.check;
 - Settings › Table style has three choices, each with a card back; tapping one switches the whole app at once;
 - the logo uses the headline font of the chosen style (Fraunces, Bricolage Grotesque, Limelight);
@@ -36,6 +36,7 @@ results = []
 
 # theme -> (choice label, headline family, body family)
 THEMES = {
+    'classic': ('Classic', None, None),  # 9bl.H.4: system fonts, no bundled face to check
     'pub': ('Modern pub', 'Fraunces', 'Figtree'),
     'modern': ('Clean modern', 'Bricolage Grotesque', 'Figtree'),
     'deco': ('Speakeasy', 'Limelight', 'Josefin Sans'),
@@ -454,7 +455,7 @@ STATIC_PAIRS = [
     ('yes-ink', 'yes', 4.5),
     ('no-ink', 'no', 4.5),
 ]
-STATIC_BLOCKS = {':root': 'default (:root)', 'pub': 'Modern pub', 'modern': 'Clean modern', 'deco': 'Speakeasy'}
+STATIC_BLOCKS = {'classic': 'Classic', 'pub': 'Modern pub', 'modern': 'Clean modern', 'deco': 'Speakeasy'}
 
 
 def _lum_hex(h):
@@ -480,11 +481,12 @@ def static_pairs():
     """Reads styles.css; one check per style and pair. Returns the number of failing pairs."""
     css = (ROOT / 'src' / 'ui' / 'styles.css').read_text(encoding='utf-8')
     blocks = {}
-    for m in re.finditer(r'^(:root\s*|html\[data-theme="(\w+)"\][^{]*)\{(.*?)^\}', css, re.S | re.M):
-        name = ':root' if m.group(1).startswith(':root') else m.group(2)
+    for m in re.finditer(r'^((?::root|html\[data-theme="(\w+)"\])[^{]*)\{(.*?)^\}', css, re.S | re.M):
+        # 9bl.H.4: the Classic block is ':root, html[data-theme="classic"], ...', so it reads as Classic.
+        name = 'classic' if 'data-theme="classic"' in m.group(1) or m.group(1).startswith(':root') else m.group(2)
         decl = dict(re.findall(r'--([\w-]+):\s*([^;]+);', m.group(3)))
         blocks.setdefault(name, {}).update({k: v.strip() for k, v in decl.items()})
-    root = blocks.get(':root', {})
+    root = blocks.get('classic', {})
     bad = 0
     for key, label in STATIC_BLOCKS.items():
         block = blocks.get(key, {})
@@ -527,15 +529,17 @@ def main():
         page.reload()
         page.wait_for_selector('h1:has-text("Pubby")')
 
-        check('a new phone opens in Modern pub', theme_attr(page) == 'pub', theme_attr(page))
+        check('a new phone opens in Classic', theme_attr(page) == 'classic', theme_attr(page))
         for key, (label, head, body) in THEMES.items():
-            check(f'{label}: headline font loads offline', fonts_ok(page, head) is True, head)
-            check(f'{label}: body font loads offline', fonts_ok(page, body) is True, body)
+            if head:
+                check(f'{label}: headline font loads offline', fonts_ok(page, head) is True, head)
+            if body:
+                check(f'{label}: body font loads offline', fonts_ok(page, body) is True, body)
 
         open_sheet(page)
         choices = page.locator('.theme-row .style-choice')
-        check('Settings shows three table styles', choices.count() == 3, str(choices.count()))
-        check('each style has a card-back preview', page.locator('.theme-row [data-theme-preview] .card-back').count() == 3)
+        check('Settings shows four table styles', choices.count() == 4, str(choices.count()))
+        check('each style has a card-back preview', page.locator('.theme-row [data-theme-preview] .card-back').count() == 4)
 
         for key, (label, head, body) in THEMES.items():
             page.locator(f'.theme-row .style-choice:has-text("{label}")').click()
@@ -557,6 +561,11 @@ def main():
         page.reload()
         page.wait_for_selector('h1:has-text("Pubby")')
         check('the logo uses the Clean modern headline font', 'Bricolage Grotesque' in logo_family(page), logo_family(page))
+
+        page.evaluate("localStorage.setItem('pubby.theme.v1', 'classic')")
+        page.reload()
+        page.wait_for_selector('h1:has-text("Pubby")')
+        check('Classic is kept after a reload', theme_attr(page) == 'classic', theme_attr(page))
 
         check('no page errors', not errors, '; '.join(errors[:3]))
         browser.close()

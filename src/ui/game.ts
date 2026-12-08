@@ -1862,29 +1862,19 @@ export function placeBadge(place: number | 'last'): HTMLElement {
 /** Pop-ups already on screen, so a redraw doesn't replay their entrance. */
 const shownPopups = new WeakSet<Popup>();
 
-export function popupLayer(): HTMLElement | null {
-  const st = getState();
-  const p = st.popups[0];
-  const g = st.game;
-  if (!p || !g) return null;
-  // During the end-of-trick animation only the SLAP! pop-up shows, at its turn.
-  if (trickAnim && trickAnim.step !== 'wait') return null;
-  const s = g.session;
-  const next = (): void => closePopup(p);
-  let body: Child;
-  let cls = shownPopups.has(p) ? 'popup seen' : 'popup';
-  const firstShow = !shownPopups.has(p);
-  // 9aq.2 (2.39): the time this pop-up first showed (for the who's-done row), and a redraw once the 600 ms are up.
-  if (firstShow && !popupShownAt.has(p)) {
-    popupShownAt.set(p, Date.now());
-    if (g.net && !needsAnswer(p)) window.setTimeout(() => { if (getState().popups[0] === p) update({}); }, DONE_AFTER_MS + 20);
-  }
-  const tapToClose = !needsAnswer(p);
+/**
+ * The body and extra classes of one pop-up, from its kind. Shared by the game's pop-up (popupLayer) and the
+ * test build's "Show all pop-ups" preview (previewpops.ts), so the preview is the real pop-up. `me` is this phone's
+ * player (or null). `firstShow` plays the badboy sound once. `next` is what the vote alert's "Vote now" does.
+ */
+export function popupParts(s: Session, p: Popup, me: PlayerId | null, firstShow: boolean, next: () => void): { cls: string; body: Child[] } {
+  let cls = '';
+  let body: Child[] = [];
   if (p.kind === 'pathetic') {
     cls += ' slap pathetic';
     body = [
       h('div', { class: 'slap-word pathetic-word', 'aria-label': 'Pathetic!!!' }, 'PATHETIC!!!'),
-      h('div', { class: 'slap-who' }, forfeitLine(nameOf(s, p.player), ownSeat(g) === p.player)),
+      h('div', { class: 'slap-who' }, forfeitLine(nameOf(s, p.player), me === p.player)),
       h('div', { class: 'small' }, 'Last place.'),
     ];
   } else if (p.kind === 'badboy') {
@@ -1911,7 +1901,7 @@ export function popupLayer(): HTMLElement | null {
     ];
   } else if (p.kind === 'out') {
     // 9ai.2 (2.36): where the player came, not "is out". On your own phone: "You came 2nd!".
-    const mine = ownSeat(g) === p.player;
+    const mine = me === p.player;
     const tier = p.place <= 3 ? `place-${p.place}` : 'place-rest';
     body = [
       h('div', { class: `place-icon ${tier}` }, icon('trophy')),
@@ -1924,15 +1914,15 @@ export function popupLayer(): HTMLElement | null {
     body = takePopBody(s, p);
   } else if (p.kind === 'roundEnd') {
     // 9aq.1 (2.39): the round's end on one pop-up: the head word, then one small box with the last two.
-    const r = roundEndBody(s, p, ownSeat(g));
+    const r = roundEndBody(s, p, me);
     cls += r.cls;
     body = r.body;
   } else if (p.kind === 'seats') {
     // 9bd.C.1 (3.8.0): the new clockwise order, from you (or from the first seat on one phone), as seat discs.
     cls += ' seats-pop';
-    body = seatsBody(s, p, ownSeat(g));
+    body = seatsBody(s, p, me);
   } else if (p.kind === 'lastTwo') {
-    body = lastTwoBody(s, p, ownSeat(g));
+    body = lastTwoBody(s, p, me);
   } else if (p.kind === 'voteAlert') {
     // 9ai.4 (2.36): solid; "Vote now" opens the vote (it closes by itself after 5 s, 9aq.2).
     cls += ' vote-alert';
@@ -1940,7 +1930,7 @@ export function popupLayer(): HTMLElement | null {
   } else if (p.kind === 'vote') {
     // 9ai.4 (2.36): the result, with the YES and NO rows; counts only on one phone (secret vote).
     cls += ' vote-pop';
-    body = voteResultBody(s, p, !!ownSeat(g));
+    body = voteResultBody(s, p, !!me);
   } else {
     body = [
       h('div', { class: 'popup-icon' }, icon(p.icon)),
@@ -1948,6 +1938,29 @@ export function popupLayer(): HTMLElement | null {
       p.text ? h('div', { class: 'popup-text' }, p.text) : null,
     ];
   }
+  return { cls, body };
+}
+
+export function popupLayer(): HTMLElement | null {
+  const st = getState();
+  const p = st.popups[0];
+  const g = st.game;
+  if (!p || !g) return null;
+  // During the end-of-trick animation only the SLAP! pop-up shows, at its turn.
+  if (trickAnim && trickAnim.step !== 'wait') return null;
+  const s = g.session;
+  const next = (): void => closePopup(p);
+  let cls = shownPopups.has(p) ? 'popup seen' : 'popup';
+  const firstShow = !shownPopups.has(p);
+  // 9aq.2 (2.39): the time this pop-up first showed (for the who's-done row), and a redraw once the 600 ms are up.
+  if (firstShow && !popupShownAt.has(p)) {
+    popupShownAt.set(p, Date.now());
+    if (g.net && !needsAnswer(p)) window.setTimeout(() => { if (getState().popups[0] === p) update({}); }, DONE_AFTER_MS + 20);
+  }
+  const tapToClose = !needsAnswer(p);
+  const parts = popupParts(s, p, ownSeat(g), firstShow, next);
+  cls += parts.cls;
+  const body = parts.body;
   shownPopups.add(p);
   // 9aq.2 (2.39): a no-choice pop-up closes on a tap anywhere (and by its timer on a network game); the vote alert keeps
   // its own "Vote now" button (9ai.4) and its 5 s.

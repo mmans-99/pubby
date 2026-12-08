@@ -25,6 +25,7 @@ import { createSession } from '../session/session.ts';
 import { h } from './dom.ts';
 import { pauseLayer } from './between.ts';
 import { afterRender, gameScreen, hideMessageBar, popupLayer, reactionsLayer, shuffling, startShuffle, trickAnimating } from './game.ts';
+import { previewLayer } from './previewpops.ts';
 import { csvSheetLayer, pastGamesScreen, profileDetails } from './history.ts';
 import { renderMarkdown } from './markdown.ts';
 import { endSavedHost, joinLobbyFromLink, joinRoomFromLink, netLobbyScreen, resumeHost, resumeJoin, stopNetLobby } from './netlobby.ts';
@@ -226,6 +227,7 @@ function paint(): void {
     h('button', { class: 'rules-btn', 'aria-label': 'Quick rules', onclick: () => update({ rulesOpen: true, rulesTopic: rulesTopicFor(st) }) }, icon('help')),
     st.screen === 'bye' ? null : soundButton(),
     st.screen === 'game' ? layer('popup', popupLayer()) : null,
+    previewLayer(),
     st.screen === 'game' ? layer('pause-layer', pauseLayer()) : null,
     // 9al.5 (2.37.1): the 😂 button floats only when the screen has no inline one in its action row.
     ...(st.screen === 'game' && st.game ? reactionsLayer(screen.querySelector('.react-inline') !== null) : (hideMessageBar(), [])),
