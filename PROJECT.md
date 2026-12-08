@@ -1060,9 +1060,13 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Why:** the user wants Pubby to look polished and less like an AI-made app. The system fonts (Georgia, Impact, system-ui) and the stock greens and reds were the main give-aways.
 - **Chosen (13:58)** from the design canvas https://claude.ai/artifact/MvLWSTJzvf4eoe9AFWhSUj (seven styles and a font board were shown): **Modern pub** (bottle-green felt, leather rail, brass, cream cards; Fraunces with Figtree), **Clean modern** (dark teal, amber, white cards with big numbers; Bricolage Grotesque with Figtree; the logo keeps a capital P) and **Speakeasy** (1920s black and gold Art Deco; Limelight with Josefin Sans).
 - **All three** can be picked in Settings › Table style; each phone keeps its own choice, and it is never sent to other phones. **Modern pub is the default** for new players and after the update. The old green look is replaced.
-- Only the look changes: colours, fonts, borders, card faces and backs, pop-up styling. Layout, sizes, animations, timings and rules stay the same. Court cards become one big letter.
+- Only the look changes: colours, fonts, borders, card faces and backs, pop-up styling. Layout, sizes, animations, timings and rules stay the same. Court cards: crown, letter and suit in Modern pub and Clean modern (option A, user 15:05; the big letter alone looked off); gold letter on a black tile in Speakeasy.
 - Fonts are free (SIL Open Font License) and bundled in the app, so they work offline.
-- **Status:** BUILT 2026-12-08 as 4.0.0 (NOT committed or pushed). Waiting for the user's phone test. Open: canvas values not re-checked, two colour pairs under 4.5:1 (see DEVLOG).
+- **First phone test (14:40 to 14:43, user):** colours clash or are too dark, pop-ups included ("check all of them and get the colours right"); court letters look off in Modern pub and Clean modern; the Settings title scrolls with the sheet; the Settings button should be a gear. Opus checked every screen in all three styles and found the same: hard-coded colours left over (white rows with light names, cream on cream, dark on dark menus, old greens, the old red card back). Fix plan `CODE.md` 9bl.G.
+- **Decided (15:05):** court cards option A (crown, letter, suit; mockup https://claude.ai/artifact/QDmhEmnEvUDshmG1AwxNUY). The free and paid card packs found online didn't fit the look. The Settings button becomes a gear and the sheet is called **Settings**.
+- **Branch (user 14:43):** all 9bl work stays on branch `table-styles` until the user is happy; nothing goes to main (the live app) before that.
+- **Open question 12aj-Q1:** Clean modern's mockup red `#e5484d` is under the 4.5:1 reading rule for small text on white. Plan: keep it for pips and the SLAP! box, use `#cf3a40` (almost the same, 4.85:1) for red card numbers and the 4th-place badge. Waiting for the user.
+- **Status:** first build on branch `table-styles` (5c3ca2b, 4.0.0); fix round 9bl.G planned, not built.
 
 ## 13. Quick rules (in-game help)
 

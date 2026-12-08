@@ -6311,6 +6311,66 @@ Version **4.0.0** (a big visible change). Update the five MD files. Test build w
 6. Flight mode, then reopen: the fonts still show (they're inside the app).
 7. Online or Nearby with two phones on different styles: the game plays normally; each phone shows its own style.
 
+### 9bl.G Fix round after the first phone test (PLAN, Opus, user 2026-12-08 14:40 to 15:10; written for a Haiku helper; still **4.0.0**; work on branch `table-styles`, **not main**)
+
+**Why:** the first build (branch `table-styles`, 5c3ca2b) changed the colour variables for some pieces only. Many pieces still have hard-coded light or dark colours, so text and background clash: light text on white rows, cream text on cream pills, dark text on dark menus, old greens and the old red card back left over. User (14:43): "The UI colours clash or too dark. Even the pop ups, you need to check all of them and then get the colours right." Opus checked screenshots of every screen the browser checks reach, in all three styles, plus the user's phone screenshots.
+
+**Source of truth for every value:** the mockup file, now in the repo at `design/9bl-board.dc.html` (`themes()` block, keys `modernpub` = `pub`, `modern`, `deco`). Use its values; don't guess. Keys that matter here: `btnS`, `tile`, `chip`, `plate`, `turnTag`, `panel`, `panelHead`, `panelMuted`, `yes`, `no`, `tabOn`, `tabOff`, `note`, `backOuter`, `backInner`, `slap`, `haha`, `court`.
+
+**G.1 Surfaces and text always come as a pair.** In `styles.css`, add these variables to `:root` and the three `html[data-theme]` blocks (values from the mockup keys named):
+
+| Variable pair | Used for | pub | modern | deco |
+|---|---|---|---|---|
+| `--t-sheet` / `--t-sheet-ink` / `--t-sheet-muted` | sheets, small pop-ups, Settings, rules, vote sheet, take sheet, menu dropdown | `panel` (`#fbf6ea` / `#1b1916` / `#6e6352`) | `panel` (`#162124` / `#e9efee` / `#93a3a2`) | `panel` (`#121212` / `#f1e7cf` / `#b7a985`) |
+| `--t-row` / `--t-row-ink` / `--t-row-line` | rows inside a sheet (vote rows, YES/NO count rows, standings rows, menu items) | `#f3ecdc` / `#1b1916` / `#e2d6bd` | `#1c2a2e` / `#e9efee` / `#24363a` | `#0b0b0c` / `#f1e7cf` / `rgba(216,182,92,.35)` |
+| `--t-tile` / `--t-tile-ink` / `--t-tile-line` | secondary buttons on the page (home menu, setup, results), result panels, cards on the results screen | `tile` (`#221c16` / `#f3ead8` / `#3a3026`) | `tile` (`#172326` / `#e9efee` / `#24363a`) | `tile` (transparent / `#f1e7cf` / `rgba(216,182,92,.5)`) |
+| `--t-chip` / `--t-chip-ink` | top-bar chips (R1, First to 10, Too slow!!, stack count), small badges | `#221c16` / `#f3ead8` | `#24363a` / `#e9efee` | `#0b0b0c` / `#d8b65c` with 1px `#d8b65c` border |
+| `--t-pill` / `--t-pill-ink` | info pills on the felt and inside SLAP-style pop-ups ("Ken slapped Ravi", "Ravi picks up 4 cards", "Sam leads", "Tap anywhere", name plates) | `plate` (`#14110e` / `#f3ead8`) | `plate` (`#0c1214` / `#e9efee`) | `plate` (`#0b0b0c` / `#d8b65c`, 1px gold border, radius 0) |
+| `--t-yes` / `--t-yes-ink`, `--t-no` / `--t-no-ink` | YES/NO buttons, the YES/NO result rows and the big YES!/NO! word | `yes`/`no` from mockup | `yes`/`no` | `yes`/`no` |
+| `--t-tab-on` / `--t-tab-on-ink`, `--t-tab-off-ink` | Places / Points / Awards tabs, Manual / Auto | `tabOn`/`tabOff` | `tabOn`/`tabOff` | `tabOn`/`tabOff` |
+
+**Rule for every rule in `styles.css`:** if a rule sets a background from this list, it also sets the matching `-ink` colour, and every text inside it inherits (no hard-coded `color` on children except muted text, which uses the matching `-muted` or `opacity: .75`). Never pair a theme ink with a fixed background or the other way round.
+
+**G.2 Pieces to fix (all seen in screenshots; check each one in all three styles):**
+1. **Menu dropdown** (☰, "Home (game is kept)", "End this game"): `--t-sheet` + ink. Now dark text on dark.
+2. **Top-bar chips** ("R1", "First to 10", "Too slow!!", target and stack chips): `--t-chip`. "R1" and "Too slow!!" are invisible now.
+3. **Home, setup, profiles, past games:** secondary buttons use `--t-tile` (they are cream in all three now). Speakeasy: **only the main button** is uppercase with wide letter-spacing (`btnP`); secondary buttons use `btnS` (no uppercase, 0.04em), so "Play against the computer" fits on one line.
+4. **Main action button at the bottom of the table** ("Pick a card to lead", "Pick a card"): must fit at 320 px wide and in landscape. In Speakeasy use letter-spacing 0.06em (not 0.1em) on this button and `text-overflow: ellipsis` must never trigger at 320 px or 740×360 ("PICK A C…" now).
+5. **SLAP!, HAHAHA!, PATHETIC!!!, Ultimate Badboy pop-ups:** the lines under the word ("Ken slapped Ravi", "Ravi picks up 4 cards and leads", "Tap anywhere") use `--t-pill` (cream on cream now).
+6. **Place pop-up** ("Kenji came 1st!"), **YES!/NO! result**, **tie** ("No majority"), **take**, **watch**: `--t-sheet`; the YES 4 / NO 0 rows use `--t-yes`/`--t-no` at 15% mixed into `--t-row` with `--t-row-ink` text (white and pink rows now); the big YES! word uses `--t-yes` (old green now in Speakeasy).
+7. **Vote sheet** ("Play to 10?", "Deal again?"): rows `--t-row` with `--t-row-ink` names (names invisible in Clean modern and Speakeasy now); "Waiting" chips `--t-chip`; the green "You asked" note uses `note` from the mockup.
+8. **Round results screen** (Places / Points / Awards): the bottom Ready panel is old green; the Ready rings, "Waiting for 3" button (olive with dark green text now), "Ultimate Round vote" (cream) and "End the game" all move to the theme: panel `--t-tile`, main button `btnP`, other buttons `btnS`. Tabs `--t-tab-*`.
+9. **Game-over screen:** the standings table header and Player/Total columns are old green: use `--t-row` and `--t-accent` for the header line.
+10. **Waste pile** and **any card back still red** (`.waste`, deck, flying cards): use the theme's card back (`backOuter`/`backInner`), same as the hands.
+11. **Landscape side bar** (the left rail of buttons in 740×360 and 844×390): old green; use `--t-page` with a 1px `--t-tile-line` edge.
+12. **Music and sound volume pop-up** (grey slider panel from the speaker button during a game): `--t-sheet`, slider track `--t-row-line`, thumb `--t-accent`.
+13. **Settings sheet:**
+   - The head row ("Settings" and "Close") stays fixed while the rest scrolls: `position: sticky; top: 0; z-index: 1; background: var(--t-sheet)` with a 1px `--t-row-line` bottom edge. Now the title scrolls over the sliders.
+   - Sliders, toggles and the Classic / Like people buttons use the theme (`--t-accent` for on, `--t-row-line` for the track); the old green fill goes.
+14. **Clean modern turn glow on a side fan:** the glow is a solid amber block now. Use the mockup `ring` only on the seat circle, and on the fan `filter: drop-shadow(0 0 8px rgba(255,181,71,.55))`, never a filled background.
+15. **Your-turn tag** in Speakeasy: `turnTag` from the mockup (gold Limelight text, no box).
+
+**G.3 Settings button and title (user 14:43):** the round button at the top right that opens this sheet shows a **gear** icon, not the speaker. Add `gear` to `src/ui/icons.ts` (Lucide "settings" path, our own copy of the path text: `<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>`; Lucide is ISC licensed, add a one-line credit comment). The button's `aria-label` and the sheet title and `aria-label` become **"Settings"** (it holds sound, table style, computer players and recordings now). The mute icon state on that button goes; sound on/off stays inside the sheet. Update any check that finds the button by the old label.
+
+**G.4 Picture cards (user 15:05: "go with your option A"):** Modern pub and Clean modern show the court panel again: crown, big letter, suit (as in 3.12), restyled. Speakeasy keeps its gold letter on a black tile (unchanged).
+- Crown: `--t-accent` fill with a 1px `--t-face-ink` outline (`stroke-width` 3 in the 100×50 viewBox, `paint-order: stroke`), width 38cqw.
+- A hairline rule under the crown: 1px `--t-accent`, 44cqw wide.
+- Letter: the style's headline font (pub: Fraunces 800 italic; modern: Bricolage Grotesque 800), 40cqw, card ink colour (red for hearts/diamonds).
+- Suit under the letter: 18cqw, card ink colour.
+- Remove the rule that hides `.crown` and `.crest` for `pub` and `modern`. Mockup: https://claude.ai/artifact/QDmhEmnEvUDshmG1AwxNUY (option A row).
+
+**G.5 Tests that fail on Windows (found 2026-12-08; not caused by 9bl):** this PC checks files out with Windows line endings (`core.autocrlf=true`), and `tests/ai/attitude.test.ts`, `tests/ai/grudge.test.ts`, `tests/ai/takeask.test.ts` split `catch-phrases.md` on `'\n'` (each phrase keeps a `\r`), and `tests/ui/popupevents.test.ts` looks for `'\n}\n'`. Fix: add `.gitattributes` with `* text=auto eol=lf` (plus `*.woff2 binary`, `*.png binary`, `*.mp3 binary`), then `git add --renormalize .` in its own commit. The app is fine (it trims each line). After this, `npm test` must pass with no failures.
+
+**G.6 Browser checks on Windows:** the checks were written for Linux. In `testbed/`: use Playwright's own Chromium when `/usr/bin/google-chrome` is missing (one helper used by every script); write screenshots to `testbed/shots/` (git-ignored), not `/tmp`; `run_checks.py` runs `npm` with `shell=True` on Windows; set `PYTHONIOENCODING=utf-8` for child scripts. `lobby_check.py`: compare `text_content()` of `main h1`, not `inner_text()` (Speakeasy shows "PUBBY" in capitals, so 4 checks fail now). `lobby_check.py` also needs `opencv-python-headless` (installed here).
+
+**G.7 New check: no text the eye can't read.** In `testbed/theme_check.py`, for each style, visit: home, New game setup, Profiles, Past games, Multiplayer lobby (host), a single-player table mid-trick, the ☰ menu open, Settings (scrolled to the bottom), rules (?), the volume pop-up, a SLAP! pop-up, a place pop-up, a vote sheet, a YES! result, round results (each tab), game over; and the table at 740×360. On each, run a script that takes every visible element with its own text, reads its `color` and the first ancestor `background-color` that isn't transparent (skip elements over a gradient or image), and fails when contrast is under 4.5:1 (3:1 for text 24 px and up, or bold 19 px and up). Print the failing element, its text, both colours and the ratio. Save one screenshot per screen per style in `testbed/shots/theme/`. Every screen in every style must pass.
+
+**G.8 Clean modern red:** keep the mockup red `#e5484d` for card pips and the SLAP! box (big shapes, 3:1 is enough), but for **text** (red card numbers at index size; white text on the 4th-place badge means the badge fill) use **`#cf3a40`** (4.85:1 against white, checked) in Clean modern only. It looks almost the same as the mockup red. Open question 12aj-Q1 in `PROJECT.md`: build with `#cf3a40` unless the user says otherwise.
+
+**Order:** G.5 first (own commit), then G.6, then G.7 (the check will fail on the current build: that's the list to fix), then G.1 to G.4 until G.7 passes in all three styles, then the full checks (`CLAUDE.md` Checks). Commit to `table-styles` only, never main. Don't merge. Give the coordinating session the shot folder and the G.7 result.
+
+**Phone checklist for the next test build:** the 7 items from 9bl.F, plus: the ☰ menu, the R1 chip, the vote sheet names, the SLAP! lines, the round results Ready panel and the volume pop-up are readable in all three styles; Settings has a gear and its title stays put when you scroll; J, Q, K show crown, letter and suit in Modern pub and Clean modern; "Pick a card to lead" fits in Speakeasy.
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.

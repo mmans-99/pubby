@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pubby style board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&amp;family=Rye&amp;family=Source+Sans+3:wght@400;600;700&amp;family=Baloo+2:wght@600;800&amp;family=Nunito:wght@400;700&amp;family=Bungee&amp;family=Outfit:wght@400;600;700;800;900&amp;family=DM+Sans:wght@400;500;600;700&amp;family=Press+Start+2P&amp;family=Pixelify+Sans:wght@400;700&amp;family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=Fraunces:opsz,wght@9..144,400..900&amp;family=Figtree:wght@400;600;700&amp;family=Alfa+Slab+One&amp;family=Limelight&amp;family=Josefin+Sans:wght@400;600;700&amp;family=Archivo+Black&amp;family=Space+Mono:wght@400;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width: 1600px; height: 1340px; box-sizing: border-box; padding: 44px 56px; display: flex; flex-direction: column; gap: 30px; font-family: {{t.body}}; color: {{t.ink}}; {{t.page}}">
+
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <p style="margin: 0; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: {{t.muted}}">Pubby · style {{t.n}} of 7</p>
+      <h1 style="margin: 0; {{t.h1}}">{{t.name}}</h1>
+      <p style="margin: 0; max-width: 640px; font-size: 16px; line-height: 1.45; color: {{t.muted}}">{{t.tag}}</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-end">
+      <div style="display: flex; gap: 12px">
+        <sc-for list="{{t.swatches}}" as="sw" hint-placeholder-count="6">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <div style="width: 46px; height: 46px; border-radius: {{t.swR}}; background: {{sw.hex}}; box-shadow: 0 0 0 1px rgba(255,255,255,0.18)"></div>
+            <span style="font-size: 11px; color: {{t.muted}}">{{sw.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 0; font-size: 13px; color: {{t.muted}}">Fonts: {{t.fonts}}</p>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 48px; align-items: flex-start">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Main menu</p>
+      <div style="width: 300px; height: 620px; box-sizing: border-box; padding: 10px; border-radius: 40px; background: #050505; box-shadow: 0 24px 50px rgba(0,0,0,0.55)">
+        <div style="width: 280px; height: 600px; box-sizing: border-box; border-radius: 30px; overflow: hidden; padding: 30px 20px 18px; display: flex; flex-direction: column; align-items: center; {{t.screen}}">
+          <div style="position: relative; width: 150px; height: 92px; flex: none">
+            <sc-for list="{{menuFan}}" as="c" hint-placeholder-count="3">
+              <div style="box-sizing: border-box; overflow: hidden; {{c.box}}">
+                <sc-if value="{{c.isFace}}" hint-placeholder-val="{{true}}">
+                  <div style="position: absolute; left: {{c.ix}}px; top: {{c.iy}}px; text-align: center; line-height: 0.95; color: {{c.col}}; font-family: {{c.font}}; font-weight: {{c.fw}}; font-size: {{c.is}}px">{{c.r}}<br>{{c.s}}</div>
+                  <div style="position: absolute; right: {{c.ix}}px; bottom: {{c.iy}}px; text-align: center; line-height: 0.95; color: {{c.col}}; font-family: {{c.font}}; font-weight: {{c.fw}}; font-size: {{c.is}}px; transform: rotate(180deg)">{{c.r}}<br>{{c.s}}</div>
+                  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><div style="color: {{c.col}}; line-height: 1; {{c.centreBox}}">{{c.centre}}</div></div>
+                </sc-if>
+                <sc-if value="{{c.isBack}}" hint-placeholder-val="{{false}}">
+                  <div style="position: absolute; inset: {{c.bi}}px; display: flex; align-items: center; justify-content: center; {{c.bin}}"><sc-if value="{{c.mark}}" hint-placeholder-val="{{true}}"><div style="display: flex; align-items: center; justify-content: center; {{c.markStyle}}">{{c.mc}}</div></sc-if></div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <div style="margin-top: 16px; text-align: center; line-height: 1; {{t.logo}}">{{t.logoText}}</div>
+          <p style="margin: 10px 0 0; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: {{t.muted}}">{{t.logoSub}}</p>
+          <div style="flex: 1"></div>
+          <div style="width: 100%; display: flex; flex-direction: column; gap: 10px">
+            <button style="height: 50px; font-size: 16px; cursor: pointer; {{t.btnP}}">Carry on · round 3</button>
+            <button style="height: 46px; font-size: 15px; cursor: pointer; font-family: {{t.body}}; {{t.btnS}}">New game · one phone</button>
+            <button style="height: 46px; font-size: 15px; cursor: pointer; font-family: {{t.body}}; display: flex; align-items: center; justify-content: center; gap: 8px; {{t.btnS}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>Multiplayer</button>
+          </div>
+          <div style="width: 100%; margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+            <button style="height: 62px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-family: {{t.body}}; font-size: 12px; {{t.tile}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profiles</button>
+            <button style="height: 62px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-family: {{t.body}}; font-size: 12px; {{t.tile}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Stats</button>
+            <button style="height: 62px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-family: {{t.body}}; font-size: 12px; {{t.tile}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/><path d="M12 8v4l3 2"/></svg>Past games</button>
+          </div>
+          <div style="width: 100%; margin-top: 14px; display: flex; justify-content: space-between; font-size: 12px; color: {{t.muted}}"><span>Exit Pubby</span><span>v3.10.1</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Table · phone landscape · Ben's turn</p>
+      <div style="width: 880px; height: 420px; box-sizing: border-box; padding: 10px; border-radius: 34px; background: #050505; box-shadow: 0 24px 50px rgba(0,0,0,0.55)">
+        <div style="width: 860px; height: 400px; border-radius: 26px; overflow: hidden; display: flex; {{t.screen}}">
+          <div style="width: 60px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; color: {{t.ink}}">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Menu"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <div style="width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; {{t.chip}}">R3</div>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Pause"><path d="M9 6v12M15 6v12"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Microphone"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="Sound"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+          </div>
+          <div style="position: relative; flex: 1">
+            <div style="position: absolute; left: 14px; top: 16px; width: 760px; height: 296px; box-sizing: border-box; {{t.rail}}">
+              <div style="position: relative; width: 100%; height: 100%; overflow: visible; {{t.felt}}">
+                <div style="position: absolute; inset: 7px; {{t.stitch}}"></div>
+                <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 170px; line-height: 1; color: {{t.ink}}; opacity: 0.07">♥</div>
+                <sc-for list="{{seats}}" as="seat" hint-placeholder-count="5">
+                  <div style="position: absolute; left: {{seat.x}}px; top: {{seat.y}}px; width: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: {{seat.op}}">
+                    <div style="position: relative; width: 96px; height: 40px">
+                      <sc-for list="{{seat.backs}}" as="c" hint-placeholder-count="5">
+                        <div style="box-sizing: border-box; overflow: hidden; {{c.box}}">
+                          <div style="position: absolute; inset: {{c.bi}}px; {{c.bin}}"></div>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <div style="padding: 3px 10px; font-size: 12px; white-space: nowrap; {{t.plate}} {{seat.ring}}">{{seat.label}}</div>
+                  </div>
+                </sc-for>
+                <div style="position: absolute; left: 50%; top: 66px; transform: translateX(-50%); padding: 3px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; {{t.turnTag}}">Ben's turn</div>
+                <sc-for list="{{trick}}" as="c" hint-placeholder-count="3">
+                  <div style="box-sizing: border-box; overflow: hidden; {{c.box}}">
+                    <div style="position: absolute; left: {{c.ix}}px; top: {{c.iy}}px; text-align: center; line-height: 0.95; color: {{c.col}}; font-family: {{c.font}}; font-weight: {{c.fw}}; font-size: {{c.is}}px">{{c.r}}<br>{{c.s}}</div>
+                    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><div style="color: {{c.col}}; line-height: 1; {{c.centreBox}}">{{c.centre}}</div></div>
+                  </div>
+                </sc-for>
+                <sc-for list="{{waste}}" as="c" hint-placeholder-count="3">
+                  <div style="box-sizing: border-box; overflow: hidden; {{c.box}}"><div style="position: absolute; inset: {{c.bi}}px; {{c.bin}}"></div></div>
+                </sc-for>
+                <div style="position: absolute; left: 652px; top: 222px; padding: 2px 8px; font-size: 11px; font-weight: 700; {{t.chip}}">12</div>
+              </div>
+            </div>
+            <sc-for list="{{hand}}" as="c" hint-placeholder-count="8">
+              <div style="box-sizing: border-box; overflow: hidden; {{c.box}}">
+                <div style="position: absolute; left: {{c.ix}}px; top: {{c.iy}}px; text-align: center; line-height: 0.95; color: {{c.col}}; font-family: {{c.font}}; font-weight: {{c.fw}}; font-size: {{c.is}}px">{{c.r}}<br>{{c.s}}</div>
+                <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><div style="color: {{c.col}}; line-height: 1; {{c.centreBox}}">{{c.centre}}</div></div>
+              </div>
+            </sc-for>
+            <div style="position: absolute; left: 22px; bottom: 16px; padding: 4px 12px; font-size: 12px; font-weight: 700; {{t.plate}}">You · 8</div>
+            <button style="position: absolute; right: 16px; bottom: 16px; width: 124px; height: 48px; font-size: 16px; cursor: pointer; {{t.btnP}}">Play 7♥</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top: 14px; width: 880px; box-sizing: border-box; padding: 18px 22px; display: flex; gap: 28px; align-items: flex-start; {{t.note}}">
+        <p style="margin: 0; width: 150px; flex: none; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase">Assets for this look</p>
+        <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px">
+          <sc-for list="{{t.assets}}" as="a" hint-placeholder-count="4">
+            <p style="margin: 0; font-size: 14px; line-height: 1.4">{{a}}</p>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 44px; align-items: flex-start">
+    <div style="width: 564px; display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Cards</p>
+      <div style="display: flex; gap: 12px; height: 128px; align-items: flex-end">
+        <sc-for list="{{show}}" as="c" hint-placeholder-count="6">
+          <div style="box-sizing: border-box; overflow: hidden; {{c.box}}">
+            <sc-if value="{{c.isFace}}" hint-placeholder-val="{{true}}">
+              <div style="position: absolute; left: {{c.ix}}px; top: {{c.iy}}px; text-align: center; line-height: 0.95; color: {{c.col}}; font-family: {{c.font}}; font-weight: {{c.fw}}; font-size: {{c.is}}px">{{c.r}}<br>{{c.s}}</div>
+              <div style="position: absolute; right: {{c.ix}}px; bottom: {{c.iy}}px; text-align: center; line-height: 0.95; color: {{c.col}}; font-family: {{c.font}}; font-weight: {{c.fw}}; font-size: {{c.is}}px; transform: rotate(180deg)">{{c.r}}<br>{{c.s}}</div>
+              <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center"><div style="color: {{c.col}}; line-height: 1; {{c.centreBox}}">{{c.centre}}</div></div>
+            </sc-if>
+            <sc-if value="{{c.isBack}}" hint-placeholder-val="{{false}}">
+              <div style="position: absolute; inset: {{c.bi}}px; display: flex; align-items: center; justify-content: center; {{c.bin}}"><div style="display: flex; align-items: center; justify-content: center; {{c.markStyle}}">{{c.mc}}</div></div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <p style="margin: 8px 0 0; font-size: 14px; line-height: 1.45; color: {{t.muted}}">{{t.faceNote}}</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Pop-ups</p>
+      <div style="display: flex; gap: 18px; align-items: flex-start">
+        <div style="width: 250px; display: flex; flex-direction: column; gap: 26px; padding-top: 10px">
+          <div style="height: 112px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; {{t.slap}}">
+            <div style="line-height: 1; {{t.slapText}}">SLAP!</div>
+            <div style="font-size: 13px; font-weight: 700">Speedy slapped Ferrari · picks up 4</div>
+          </div>
+          <div style="height: 112px; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; {{t.haha}}">
+            <div style="line-height: 1; {{t.hahaText}}">HAHAHA!</div>
+            <div style="font-size: 13px; font-weight: 700">Dan played lower than Eve</div>
+          </div>
+        </div>
+        <div style="width: 226px; box-sizing: border-box; padding: 20px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; {{t.panel}}">
+          <div style="width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: {{t.swR}}; background: {{t.accent}}; color: {{t.accentInk}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="6" width="10" height="14" rx="2"/><path d="M10 4h8a2 2 0 0 1 2 2v12"/></svg></div>
+          <div style="font-size: 24px; line-height: 1.1; {{t.panelHead}}">Deal again?</div>
+          <div style="font-size: 13px; color: {{t.panelMuted}}">Ben asked · secret vote</div>
+          <div style="width: 100%; display: flex; gap: 10px; margin-top: 4px">
+            <button style="flex: 1; height: 46px; border: none; cursor: pointer; font-size: 16px; font-weight: 700; font-family: {{t.body}}; {{t.yes}}">YES</button>
+            <button style="flex: 1; height: 46px; border: none; cursor: pointer; font-size: 16px; font-weight: 700; font-family: {{t.body}}; {{t.no}}">NO</button>
+          </div>
+          <div style="font-size: 12px; color: {{t.panelMuted}}">3 of 5 voted</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{t.muted}}">Results</p>
+      <div style="width: 330px; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; gap: 12px; {{t.panel}}">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #1a1408; border-radius: {{t.swR}}; background: {{t.gold}}">1st</div>
+          <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: {{t.panelMuted}}">Round 3</span><span style="font-size: 22px; line-height: 1.1; {{t.panelHead}}">Cat came 1st</span></div>
+        </div>
+        <div style="display: flex; gap: 6px; font-size: 13px">
+          <span style="padding: 4px 10px; {{t.tabOn}}">Places</span><span style="padding: 4px 10px; {{t.tabOff}}">Points</span><span style="padding: 4px 10px; {{t.tabOff}}">Awards</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <sc-for list="{{places}}" as="p" hint-placeholder-count="5">
+            <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+              <span style="width: 42px; text-align: center; padding: 2px 0; font-size: 11px; font-weight: 800; color: {{p.ink}}; background: {{p.bg}}; border-radius: {{t.badgeR}}">{{p.place}}</span>
+              <span style="flex: 1">{{p.name}}</span><span style="color: {{t.panelMuted}}">{{p.pts}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <button style="height: 46px; font-size: 15px; cursor: pointer; {{t.btnP}}">Next round</button>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"look":{"editor":"enum","options":["pub","truck","modern","pixel","modernpub","deco","riso"],"default":"pub"},"$preview":{"width":1600,"height":1340}}'>
+class Component extends DCLogic {
+  themes() {
+    return {
+      pub: {
+        n: '1', name: 'Old pub', tag: 'Dark wood, brass and leather. Cream cards with paper grain and framed court letters. Warm and handmade, a natural match for the Fireside Piano music.',
+        page: 'background-color:#1a110b; background-image:repeating-linear-gradient(91deg, rgba(255,230,190,.03) 0 1px, transparent 1px 7px), repeating-linear-gradient(89deg, rgba(0,0,0,.18) 0 3px, transparent 3px 23px);',
+        screen: 'background-color:#1a110b; background-image:radial-gradient(ellipse at 50% 30%, #3a2617 0%, #1a110b 70%);',
+        body: "'Source Sans 3', sans-serif", ink: '#efe3c8', muted: '#bfae8c', accent: '#c9a45c', accentInk: '#1a110b',
+        h1: "font-family:'Playfair Display',serif; font-style:italic; font-weight:700; font-size:60px; color:#c9a45c;",
+        logo: "font-family:'Playfair Display',serif; font-style:italic; font-weight:700; color:#c9a45c; font-size:60px;", logoText: 'Pubby', logoSub: 'House rules · 2 to 8 players',
+        btnP: "background:#c9a45c; color:#1a110b; border:1px solid #e8cf94; border-radius:3px; font-family:'Playfair Display',serif; font-weight:700; box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);",
+        btnS: 'background:transparent; color:#efe3c8; border:1px solid rgba(201,164,92,.6); border-radius:3px;',
+        tile: 'background:rgba(0,0,0,.28); border:1px solid rgba(201,164,92,.35); border-radius:3px; color:#efe3c8;',
+        chip: 'background:#c9a45c; color:#1a110b; border-radius:3px;',
+        rail: 'background:#3a2214; background-image:radial-gradient(ellipse at 50% 0%, rgba(255,220,170,.18), transparent 60%); border-radius:999px; padding:16px; box-shadow:inset 0 2px 0 rgba(255,220,170,.2), 0 14px 30px rgba(0,0,0,.6);',
+        felt: 'background-color:#1f4a32; background-image:radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px), radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.08), transparent 65%); background-size:4px 4px, 100% 100%; border-radius:999px;',
+        stitch: 'border:1.5px dashed rgba(201,164,92,.55); border-radius:999px;',
+        plate: "background:#f1e6cc; color:#2a1d12; border:1px solid #c9a45c; border-radius:3px; font-family:'Playfair Display',serif; font-weight:700;",
+        ring: 'box-shadow:0 0 0 2px #1a110b, 0 0 0 4px #e8c46a, 0 0 18px rgba(232,196,106,.7);',
+        turnTag: "color:#e8c46a; font-family:'Playfair Display',serif; font-style:italic; font-size:15px;",
+        face: 'background:#f4ead3; background-image:radial-gradient(rgba(120,90,40,.08) 1px, transparent 1px); background-size:3px 3px; border:1px solid #cdbb94;',
+        black: '#1d1a17', red: '#a8322d', idxFont: "'Playfair Display', serif", fw: 700, idx: 22, pip: 46, courtSize: 40,
+        court: "border:1px solid currentColor; outline:1px solid currentColor; outline-offset:2px; border-radius:2px; font-family:'Playfair Display',serif; font-style:italic; font-weight:700;",
+        backOuter: 'background:#f4ead3; border:1px solid #cdbb94;',
+        backInner: 'background-color:#6e1c1c; background-image:repeating-linear-gradient(45deg, rgba(201,164,92,.38) 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, rgba(201,164,92,.38) 0 1px, transparent 1px 7px); border:1px solid #c9a45c; border-radius:2px;',
+        backMark: "color:#c9a45c; background:#6e1c1c; border:1px solid #c9a45c; border-radius:50%; font-family:'Playfair Display',serif; font-style:italic; font-weight:700;", mc: 'P',
+        cr: 6, shadow: '0 2px 5px rgba(0,0,0,.35)',
+        slap: 'background:#a8322d; color:#f4ead3; border:3px double #f4ead3; border-radius:2px; transform:rotate(-4deg); box-shadow:0 0 0 6px #a8322d, 0 20px 40px rgba(0,0,0,.6);',
+        slapText: "font-family:'Rye',serif; font-size:52px;",
+        haha: 'background:#c9a45c; color:#1a110b; border:3px double #1a110b; border-radius:2px; transform:rotate(3deg); box-shadow:0 0 0 6px #c9a45c, 0 20px 40px rgba(0,0,0,.6);',
+        hahaText: "font-family:'Rye',serif; font-size:36px;",
+        panel: 'background:#f1e6cc; color:#2a1d12; border:1px solid #c9a45c; border-radius:3px; box-shadow:0 0 0 4px #2a1d12, 0 0 0 5px rgba(201,164,92,.8), 0 18px 40px rgba(0,0,0,.5);',
+        panelHead: "font-family:'Playfair Display',serif; font-style:italic; font-weight:700;", panelMuted: '#6b5a40',
+        yes: 'background:#2f5d3a; color:#f4ead3; border-radius:3px;', no: 'background:#a8322d; color:#f4ead3; border-radius:3px;',
+        tabOn: 'border-bottom:2px solid #a8322d; font-weight:700;', tabOff: 'color:#6b5a40;',
+        note: 'border:1px solid rgba(201,164,92,.35); border-radius:3px; background:rgba(0,0,0,.25);',
+        gold: '#c9a45c', silver: '#b9bbbe', bronze: '#b07a4a', last: '#a8322d', swR: '50%', badgeR: '3px',
+        swatches: [['#1a110b','Wood'],['#3a2214','Leather'],['#1f4a32','Felt'],['#c9a45c','Brass'],['#f4ead3','Card'],['#a8322d','Red']],
+        fonts: 'Playfair Display · Source Sans 3 · Rye (SLAP!)',
+        faceNote: 'Faces: cream card stock with a faint grain, serif indexes, court cards as framed italic letters. Back: deep red lattice with a brass P.',
+        assets: ['Penzilla Classic Card Pack (itch.io, from $3, hand-drawn, no AI)', 'Byron Knoll vector cards (free, CC0) as a base to recolour', 'ambientCG or Poly Haven leather, wood and fabric textures (free, CC0)', 'Google Fonts: Playfair Display, Source Sans 3, Rye']
+      },
+      truck: {
+        n: '2', name: 'Truck art', tag: 'Bhabhi is a South Asian game, so borrow the painted borders, stripes and flowers of truck art. Loud colour on the rail, backs and pop-ups; plain faces so cards stay easy to read.',
+        page: 'background-color:#0d1b3e; background-image:radial-gradient(circle at 10px 10px, rgba(247,194,27,.12) 2px, transparent 3px); background-size:20px 20px;',
+        screen: 'background-color:#0d1b3e; background-image:radial-gradient(circle at 10px 10px, rgba(247,194,27,.14) 2px, transparent 3px); background-size:20px 20px;',
+        body: "'Nunito', sans-serif", ink: '#fff6e0', muted: '#c8d2ee', accent: '#f7c21b', accentInk: '#3a0d12',
+        h1: "font-family:'Baloo 2',sans-serif; font-weight:800; font-size:62px; line-height:1; color:#f7c21b; text-shadow:3px 3px 0 #e63946, 6px 6px 0 #1fa58f;",
+        logo: "font-family:'Baloo 2',sans-serif; font-weight:800; color:#f7c21b; font-size:62px; text-shadow:3px 3px 0 #e63946, 6px 6px 0 #1fa58f;", logoText: 'Pubby', logoSub: 'Horn OK please · 2 to 8 players',
+        btnP: "background:#e63946; color:#fff6e0; border:3px solid #f7c21b; border-radius:14px; font-family:'Baloo 2',sans-serif; font-weight:800; box-shadow:0 4px 0 #8f1d27;",
+        btnS: 'background:#163070; color:#fff6e0; border:2px solid #1fa58f; border-radius:14px; font-weight:700;',
+        tile: 'background:#163070; border:2px solid #ff6fb5; border-radius:14px; color:#fff6e0; font-weight:700;',
+        chip: 'background:#f7c21b; color:#3a0d12; border-radius:999px;',
+        rail: 'background-image:repeating-linear-gradient(135deg, #e63946 0 12px, #f7c21b 12px 24px, #1fa58f 24px 36px, #ff6fb5 36px 48px); border-radius:999px; padding:14px; box-shadow:0 14px 30px rgba(0,0,0,.6);',
+        felt: 'background-color:#0f5e5a; background-image:radial-gradient(circle, rgba(255,255,255,.08) 2px, transparent 2.5px); background-size:18px 18px; border-radius:999px; box-shadow:0 0 0 4px #0d1b3e;',
+        stitch: 'border:3px dotted #f7c21b; border-radius:999px;',
+        plate: "background:#f7c21b; color:#3a0d12; border:2px solid #e63946; border-radius:999px; font-family:'Baloo 2',sans-serif; font-weight:800;",
+        ring: 'box-shadow:0 0 0 3px #0f5e5a, 0 0 0 6px #ff6fb5, 0 0 18px rgba(255,111,181,.8);',
+        turnTag: "background:#ff6fb5; color:#3a0d12; border-radius:999px; font-family:'Baloo 2',sans-serif; font-weight:800;",
+        face: 'background:#fffaf0; border:2px solid #f7c21b;',
+        black: '#14213d', red: '#d62839', idxFont: "'Baloo 2', sans-serif", fw: 800, idx: 24, pip: 44, courtSize: 36,
+        court: "border-radius:50%; background:#ffe8a3; border:2px solid currentColor; font-family:'Baloo 2',sans-serif; font-weight:800;",
+        backOuter: 'background:#fffaf0; border:2px solid #f7c21b;',
+        backInner: 'background-color:#b0172a; background-image:radial-gradient(circle at 50% 50%, #f7c21b 0 2px, transparent 2.5px), radial-gradient(circle at 0 0, #ff6fb5 0 3px, transparent 3.5px), radial-gradient(circle at 100% 100%, #1fa58f 0 3px, transparent 3.5px); background-size:12px 12px; border-radius:6px;',
+        backMark: "color:#3a0d12; background:#f7c21b; border:2px solid #fff6e0; border-radius:50%; font-family:'Baloo 2',sans-serif; font-weight:800;", mc: 'P',
+        cr: 10, shadow: '0 3px 6px rgba(0,0,0,.35)',
+        slap: 'background:#f7c21b; color:#b0172a; border:5px solid #e63946; border-radius:20px; transform:rotate(-5deg); box-shadow:0 0 0 5px #1fa58f, 0 0 0 10px #ff6fb5, 0 20px 40px rgba(0,0,0,.6);',
+        slapText: "font-family:'Bungee',sans-serif; font-size:48px;",
+        haha: 'background:#ff6fb5; color:#3a0d12; border:5px solid #f7c21b; border-radius:20px; transform:rotate(4deg); box-shadow:0 0 0 5px #2a6fdb, 0 20px 40px rgba(0,0,0,.6);',
+        hahaText: "font-family:'Bungee',sans-serif; font-size:32px;",
+        panel: 'background:#fff6e0; color:#14213d; border:4px solid #f7c21b; border-radius:18px; box-shadow:0 0 0 4px #e63946, 0 18px 40px rgba(0,0,0,.5);',
+        panelHead: "font-family:'Baloo 2',sans-serif; font-weight:800;", panelMuted: '#51607f',
+        yes: 'background:#1fa58f; color:#ffffff; border-radius:12px; box-shadow:0 3px 0 #0f6b5c;', no: 'background:#e63946; color:#ffffff; border-radius:12px; box-shadow:0 3px 0 #8f1d27;',
+        tabOn: 'background:#e63946; color:#fff6e0; border-radius:999px; font-weight:800;', tabOff: 'color:#51607f; font-weight:700;',
+        note: 'border:2px solid #1fa58f; border-radius:16px; background:#122a5e;',
+        gold: '#f7c21b', silver: '#c8d2ee', bronze: '#e98b3a', last: '#e63946', swR: '14px', badgeR: '999px',
+        swatches: [['#0d1b3e','Night'],['#e63946','Red'],['#f7c21b','Yellow'],['#1fa58f','Teal'],['#ff6fb5','Pink'],['#0f5e5a','Felt']],
+        fonts: 'Baloo 2 · Nunito · Bungee (SLAP!)',
+        faceNote: 'Faces: warm white with a yellow edge, round chunky indexes, court letters in a painted medallion. Back: red with flower dots and a yellow P.',
+        assets: ['Truck-art border and flower vectors from stock sites (check each licence)', 'Or commission a truck artist for a card back and rail pattern', 'svg-cards or Byron Knoll faces, recoloured (free)', 'Google Fonts: Baloo 2, Nunito, Bungee']
+      },
+      modern: {
+        n: '3', name: 'Clean modern', tag: 'Big, simple card faces, a muted felt and one warm accent. The easiest to read on phones and iPads, and the quickest of the four to build well.',
+        page: 'background:#0c1214;', screen: 'background:#0c1214;',
+        body: "'Figtree', sans-serif", ink: '#e9efee', muted: '#93a3a2', accent: '#ffb547', accentInk: '#1a1204',
+        h1: "font-family:'Bricolage Grotesque',sans-serif; font-weight:800; font-size:60px; letter-spacing:-0.03em; color:#e9efee;",
+        logo: "font-family:'Bricolage Grotesque',sans-serif; font-weight:800; color:#e9efee; font-size:58px; letter-spacing:-0.04em;", logoText: 'Pubby.', logoSub: 'The house-rules card game',
+        btnP: "background:#ffb547; color:#1a1204; border:none; border-radius:16px; font-family:'Bricolage Grotesque',sans-serif; font-weight:700;",
+        btnS: 'background:#172326; color:#e9efee; border:1px solid #24363a; border-radius:16px; font-weight:500;',
+        tile: 'background:#172326; border:1px solid #24363a; border-radius:16px; color:#e9efee;',
+        chip: 'background:#24363a; color:#e9efee; border-radius:10px;',
+        rail: 'background:#0a2624; border-radius:999px; padding:10px; box-shadow:0 0 0 1px #1d3d3a, 0 20px 40px rgba(0,0,0,.5);',
+        felt: 'background:#14514d; border-radius:999px;',
+        stitch: 'border:1px solid rgba(255,255,255,.08); border-radius:999px;',
+        plate: 'background:#0c1214; color:#e9efee; border-radius:999px; font-weight:600;',
+        ring: 'box-shadow:0 0 0 2px #ffb547;',
+        turnTag: 'background:#ffb547; color:#1a1204; border-radius:999px;',
+        face: 'background:#ffffff; border:none;',
+        black: '#111619', red: '#e5484d', idxFont: "'Bricolage Grotesque', sans-serif", fw: 700, idx: 30, pip: 56, courtSize: 60,
+        court: "font-family:'Bricolage Grotesque',sans-serif; font-weight:800;",
+        backOuter: 'background:#ffb547; border:none;',
+        backInner: 'background-color:#ffb547; background-image:repeating-linear-gradient(45deg, rgba(26,18,4,.12) 0 2px, transparent 2px 8px); border-radius:4px;',
+        backMark: "color:#ffb547; background:#1a1204; border-radius:50%; font-family:'Bricolage Grotesque',sans-serif; font-weight:800;", mc: 'p',
+        cr: 10, shadow: '0 4px 12px rgba(0,0,0,.35)',
+        slap: 'background:#e5484d; color:#ffffff; border-radius:24px; box-shadow:0 20px 40px rgba(0,0,0,.5);',
+        slapText: "font-family:'Bricolage Grotesque',sans-serif; font-weight:900; font-size:58px; letter-spacing:-0.03em;",
+        haha: 'background:#ffb547; color:#1a1204; border-radius:24px; box-shadow:0 20px 40px rgba(0,0,0,.5);',
+        hahaText: "font-family:'Bricolage Grotesque',sans-serif; font-weight:900; font-size:42px; letter-spacing:-0.03em;",
+        panel: 'background:#162124; color:#e9efee; border:1px solid #24363a; border-radius:20px; box-shadow:0 20px 40px rgba(0,0,0,.5);',
+        panelHead: "font-family:'Bricolage Grotesque',sans-serif; font-weight:700;", panelMuted: '#93a3a2',
+        yes: 'background:#3ecf8e; color:#06231a; border-radius:14px;', no: 'background:#2a3a3e; color:#e9efee; border-radius:14px;',
+        tabOn: 'background:#24363a; border-radius:999px; font-weight:600;', tabOff: 'color:#93a3a2;',
+        note: 'border:1px solid #24363a; border-radius:16px; background:#121b1e;',
+        gold: '#ffb547', silver: '#c3ccd0', bronze: '#d08a5a', last: '#e5484d', swR: '12px', badgeR: '999px',
+        swatches: [['#0c1214','Ink'],['#14514d','Felt'],['#0a2624','Rail'],['#ffb547','Amber'],['#ffffff','Card'],['#e5484d','Red']],
+        fonts: 'Bricolage Grotesque · Figtree',
+        faceNote: 'Faces: pure white, oversized index and pip, court cards as one bold letter. No artwork to licence. Back: amber with fine diagonal lines.',
+        assets: ['Lucide or Phosphor line icons (free)', 'Card faces drawn in code: nothing to buy or credit', 'Google Fonts: Bricolage Grotesque, Figtree', 'Optional: Lottie or Rive for smooth card and pop-up motion']
+      },
+      modernpub: {
+        n: '5', name: 'Modern pub', tag: 'Your two picks combined: the clean layout and big card faces of Clean modern, with bottle-green felt, a leather rail and brass. One characterful serif (Fraunces) for big words, a clean sans for everything else.',
+        page: 'background:#14110e;', screen: 'background:#14110e;',
+        body: "'Figtree', sans-serif", ink: '#f3ead8', muted: '#b5a68c', accent: '#d4a85a', accentInk: '#1b140c',
+        h1: "font-family:'Fraunces',serif; font-weight:800; font-size:64px; letter-spacing:-0.02em; color:#f3ead8; font-variation-settings:'SOFT' 100, 'WONK' 1;",
+        logo: "font-family:'Fraunces',serif; font-weight:800; color:#d4a85a; font-size:62px; letter-spacing:-0.02em; font-variation-settings:'SOFT' 100, 'WONK' 1;", logoText: 'Pubby', logoSub: 'The house-rules card game',
+        btnP: "background:#d4a85a; color:#1b140c; border:none; border-radius:14px; font-family:'Figtree',sans-serif; font-weight:700;",
+        btnS: 'background:#221c16; color:#f3ead8; border:1px solid #3a3026; border-radius:14px; font-weight:600;',
+        tile: 'background:#221c16; border:1px solid #3a3026; border-radius:14px; color:#f3ead8;',
+        chip: 'background:#d4a85a; color:#1b140c; border-radius:8px;',
+        rail: 'background:#4a2a18; border-radius:999px; padding:12px; box-shadow:inset 0 1px 0 rgba(255,220,170,.18), 0 0 0 1px #d4a85a, 0 18px 36px rgba(0,0,0,.55);',
+        felt: 'background:#1d4a36; border-radius:999px; box-shadow:inset 0 0 40px rgba(0,0,0,.35);',
+        stitch: 'border:1px solid rgba(212,168,90,.35); border-radius:999px;',
+        plate: 'background:#14110e; color:#f3ead8; border-radius:999px; font-weight:600;',
+        ring: 'box-shadow:0 0 0 2px #d4a85a, 0 0 14px rgba(212,168,90,.6);',
+        turnTag: 'background:#d4a85a; color:#1b140c; border-radius:999px;',
+        face: 'background:#fbf6ea; border:none;',
+        black: '#1b1916', red: '#b8322c', idxFont: "'Fraunces', serif", fw: 800, idx: 30, pip: 54, courtSize: 58,
+        court: "font-family:'Fraunces',serif; font-weight:800; font-style:italic;",
+        backOuter: 'background:#fbf6ea; border:none;',
+        backInner: 'background-color:#1d4a36; background-image:repeating-linear-gradient(45deg, rgba(212,168,90,.3) 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, rgba(212,168,90,.3) 0 1px, transparent 1px 9px); border-radius:5px;',
+        backMark: "color:#1b140c; background:#d4a85a; border-radius:50%; font-family:'Fraunces',serif; font-weight:800; font-style:italic;", mc: 'P',
+        cr: 10, shadow: '0 4px 12px rgba(0,0,0,.4)',
+        slap: 'background:#b8322c; color:#fbf6ea; border-radius:18px; transform:rotate(-3deg); box-shadow:0 20px 40px rgba(0,0,0,.55);',
+        slapText: "font-family:'Alfa Slab One',serif; font-size:52px;",
+        haha: 'background:#d4a85a; color:#1b140c; border-radius:18px; transform:rotate(2deg); box-shadow:0 20px 40px rgba(0,0,0,.55);',
+        hahaText: "font-family:'Alfa Slab One',serif; font-size:34px;",
+        panel: 'background:#fbf6ea; color:#1b1916; border-radius:18px; box-shadow:0 20px 40px rgba(0,0,0,.5);',
+        panelHead: "font-family:'Fraunces',serif; font-weight:800;", panelMuted: '#6e6352',
+        yes: 'background:#1d4a36; color:#fbf6ea; border-radius:12px;', no: 'background:#b8322c; color:#fbf6ea; border-radius:12px;',
+        tabOn: 'background:#1d4a36; color:#fbf6ea; border-radius:999px; font-weight:600;', tabOff: 'color:#6e6352;',
+        note: 'border:1px solid #3a3026; border-radius:16px; background:#1b1611;',
+        gold: '#d4a85a', silver: '#c4c1b8', bronze: '#b9794a', last: '#b8322c', swR: '12px', badgeR: '999px',
+        swatches: [['#14110e','Ink'],['#4a2a18','Leather'],['#1d4a36','Felt'],['#d4a85a','Brass'],['#fbf6ea','Card'],['#b8322c','Red']],
+        fonts: 'Fraunces · Figtree · Alfa Slab One (SLAP!)',
+        faceNote: 'Faces: flat cream with big Fraunces numbers you can read across the table; court cards as one italic letter. Back: bottle green with a brass lattice and P.',
+        assets: ['Google Fonts: Fraunces, Figtree, Alfa Slab One (free, OFL)', 'Card faces drawn in code: nothing to buy or credit', 'ambientCG leather texture for the rail (free, CC0)', 'Lucide line icons (free)']
+      },
+      deco: {
+        n: '6', name: 'Speakeasy', tag: '1920s Art Deco: black lacquer, thin gold lines and sunburst fans. Fancier than a pub but still warm; the gold-on-black back would look great fanned out in a hand.',
+        page: 'background-color:#0b0b0c; background-image:repeating-linear-gradient(90deg, rgba(216,182,92,.05) 0 1px, transparent 1px 48px);',
+        screen: 'background-color:#0b0b0c; background-image:repeating-linear-gradient(90deg, rgba(216,182,92,.06) 0 1px, transparent 1px 40px);',
+        body: "'Josefin Sans', sans-serif", ink: '#f1e7cf', muted: '#b7a985', accent: '#d8b65c', accentInk: '#0b0b0c',
+        h1: "font-family:'Limelight',serif; font-size:60px; color:#d8b65c; letter-spacing:0.04em;",
+        logo: "font-family:'Limelight',serif; color:#d8b65c; font-size:48px; letter-spacing:0.08em; border-top:1px solid #d8b65c; border-bottom:1px solid #d8b65c; padding:8px 10px 4px;", logoText: 'PUBBY', logoSub: 'Members only · 2 to 8 players',
+        btnP: "background:#d8b65c; color:#0b0b0c; border:none; border-radius:0; font-family:'Josefin Sans',sans-serif; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; font-size:14px;",
+        btnS: 'background:transparent; color:#f1e7cf; border:1px solid #d8b65c; border-radius:0; letter-spacing:0.04em;',
+        tile: 'background:transparent; border:1px solid rgba(216,182,92,.5); border-radius:0; color:#f1e7cf;',
+        chip: 'background:#0b0b0c; color:#d8b65c; border:1px solid #d8b65c; border-radius:0;',
+        rail: 'background:#141414; border-radius:999px; padding:14px; box-shadow:0 0 0 1px #d8b65c, inset 0 0 0 4px #141414, inset 0 0 0 5px rgba(216,182,92,.6), 0 18px 36px rgba(0,0,0,.6);',
+        felt: 'background-color:#0f3d33; background-image:repeating-conic-gradient(from 0deg at 50% 100%, rgba(216,182,92,.07) 0 4deg, transparent 4deg 12deg); border-radius:999px;',
+        stitch: 'border:1px solid rgba(216,182,92,.45); border-radius:999px;',
+        plate: 'background:#0b0b0c; color:#d8b65c; border:1px solid #d8b65c; border-radius:0; letter-spacing:0.05em;',
+        ring: 'box-shadow:0 0 0 3px #0b0b0c, 0 0 0 4px #d8b65c, 0 0 16px rgba(216,182,92,.7);',
+        turnTag: "color:#d8b65c; font-family:'Limelight',serif; font-size:15px; letter-spacing:0.08em;",
+        face: 'background:#f6efdc; border:1px solid #b8923c;',
+        black: '#121212', red: '#9e2a2b', idxFont: "'Limelight', serif", fw: 400, idx: 22, pip: 46, courtSize: 36,
+        court: "border:1px solid #b8923c; background:#0b0b0c; color:#d8b65c; font-family:'Limelight',serif;",
+        backOuter: 'background:#0b0b0c; border:1px solid #d8b65c;',
+        backInner: 'background-color:#0b0b0c; background-image:repeating-conic-gradient(from 0deg at 50% 50%, rgba(216,182,92,.55) 0 3deg, transparent 3deg 15deg); border:1px solid #d8b65c;',
+        backMark: "color:#d8b65c; background:#0b0b0c; border:1px solid #d8b65c; border-radius:0; font-family:'Limelight',serif;", mc: 'P',
+        cr: 4, shadow: '0 3px 8px rgba(0,0,0,.5)',
+        slap: 'background:#0b0b0c; color:#d8b65c; border:1px solid #d8b65c; border-radius:0; box-shadow:0 0 0 5px #0b0b0c, 0 0 0 6px #d8b65c, 0 20px 40px rgba(0,0,0,.6);',
+        slapText: "font-family:'Limelight',serif; font-size:50px; letter-spacing:0.06em;",
+        haha: 'background:#d8b65c; color:#0b0b0c; border-radius:0; box-shadow:0 0 0 5px #0b0b0c, 0 0 0 6px #d8b65c, 0 20px 40px rgba(0,0,0,.6);',
+        hahaText: "font-family:'Limelight',serif; font-size:32px; letter-spacing:0.04em;",
+        panel: 'background:#121212; color:#f1e7cf; border:1px solid #d8b65c; border-radius:0; box-shadow:0 0 0 5px #121212, 0 0 0 6px rgba(216,182,92,.5), 0 20px 40px rgba(0,0,0,.6);',
+        panelHead: "font-family:'Limelight',serif; color:#d8b65c;", panelMuted: '#b7a985',
+        yes: 'background:#d8b65c; color:#0b0b0c; border-radius:0; letter-spacing:0.1em;', no: 'background:transparent; color:#f1e7cf; box-shadow:inset 0 0 0 1px #d8b65c; border-radius:0; letter-spacing:0.1em;',
+        tabOn: 'border-bottom:1px solid #d8b65c; color:#d8b65c; letter-spacing:0.05em;', tabOff: 'color:#b7a985;',
+        note: 'border:1px solid rgba(216,182,92,.45); background:#121212;',
+        gold: '#d8b65c', silver: '#c9c6bd', bronze: '#b7814e', last: '#9e2a2b', swR: '0', badgeR: '0',
+        swatches: [['#0b0b0c','Lacquer'],['#0f3d33','Emerald'],['#d8b65c','Gold'],['#f6efdc','Ivory'],['#9e2a2b','Garnet'],['#141414','Rail']],
+        fonts: 'Limelight · Josefin Sans',
+        faceNote: 'Faces: ivory with a fine gold edge, Deco indexes, court cards as gold letters on black tiles. Back: black with a gold sunburst.',
+        assets: ['Google Fonts: Limelight, Josefin Sans, Poiret One (free)', 'Art Deco pattern vectors from stock sites (check each licence)', 'Card faces drawn in code, or recoloured Byron Knoll cards (CC0)', 'Lucide line icons, thin weight (free)']
+      },
+      riso: {
+        n: '7', name: 'Risograph', tag: 'Looks like a two-ink print on paper: halftone grain, colours slightly out of line, cream stock, fluorescent pink and blue. Rare for a card game, so it stands out at once.',
+        page: 'background-color:#f2ead8; background-image:radial-gradient(rgba(29,43,107,.10) 1px, transparent 1.2px); background-size:5px 5px;',
+        screen: 'background-color:#f2ead8; background-image:radial-gradient(rgba(29,43,107,.10) 1px, transparent 1.2px); background-size:5px 5px;',
+        body: "'Space Mono', monospace", ink: '#1d2b6b', muted: '#4a5590', accent: '#ff48b0', accentInk: '#1d2b6b',
+        h1: "font-family:'Archivo Black',sans-serif; font-size:62px; color:#0078bf; text-shadow:4px 3px 0 rgba(255,72,176,.85); letter-spacing:-0.02em;",
+        logo: "font-family:'Archivo Black',sans-serif; font-size:54px; color:#0078bf; text-shadow:4px 3px 0 rgba(255,72,176,.85);", logoText: 'PUBBY', logoSub: 'Printed in two inks',
+        btnP: "background:#ff48b0; color:#1d2b6b; border:2px solid #1d2b6b; border-radius:6px; font-family:'Archivo Black',sans-serif; box-shadow:3px 3px 0 #0078bf;",
+        btnS: 'background:transparent; color:#1d2b6b; border:2px solid #0078bf; border-radius:6px; font-weight:700;',
+        tile: 'background:rgba(0,120,191,.12); border:2px solid #0078bf; border-radius:6px; color:#1d2b6b; font-weight:700;',
+        chip: 'background:#1d2b6b; color:#f2ead8; border-radius:4px;',
+        rail: 'background-color:#ff48b0; background-image:radial-gradient(rgba(29,43,107,.35) 1.2px, transparent 1.6px); background-size:6px 6px; border-radius:999px; padding:14px; box-shadow:4px 3px 0 #0078bf;',
+        felt: 'background-color:#0078bf; background-image:radial-gradient(rgba(242,234,216,.18) 1.4px, transparent 1.8px); background-size:7px 7px; border-radius:999px;',
+        stitch: 'border:2px dashed rgba(242,234,216,.5); border-radius:999px;',
+        plate: 'background:#f2ead8; color:#1d2b6b; border:2px solid #1d2b6b; border-radius:4px; font-weight:700;',
+        ring: 'box-shadow:0 0 0 3px #ff48b0, 4px 4px 0 3px #1d2b6b;',
+        turnTag: 'background:#ff48b0; color:#1d2b6b; border:2px solid #1d2b6b; border-radius:4px;',
+        face: 'background:#f7f1e2; border:2px solid #1d2b6b;',
+        black: '#1d2b6b', red: '#e0287f', idxFont: "'Archivo Black', sans-serif", fw: 400, idx: 24, pip: 48, courtSize: 40,
+        court: "background:#ff48b0; color:#1d2b6b; border:2px solid #1d2b6b; border-radius:4px; font-family:'Archivo Black',sans-serif; text-shadow:2px 1px 0 rgba(0,120,191,.7);",
+        backOuter: 'background:#f7f1e2; border:2px solid #1d2b6b;',
+        backInner: 'background-color:#0078bf; background-image:radial-gradient(#ff48b0 1.6px, transparent 2px); background-size:7px 7px; border-radius:3px;',
+        backMark: "color:#1d2b6b; background:#f2ead8; border:2px solid #1d2b6b; border-radius:50%; font-family:'Archivo Black',sans-serif;", mc: 'P',
+        cr: 8, shadow: '3px 3px 0 rgba(0,120,191,.55)',
+        slap: 'background:#ff48b0; color:#1d2b6b; border:3px solid #1d2b6b; border-radius:8px; transform:rotate(-4deg); box-shadow:6px 5px 0 #0078bf;',
+        slapText: "font-family:'Archivo Black',sans-serif; font-size:54px; text-shadow:3px 2px 0 rgba(0,120,191,.8);",
+        haha: 'background:#0078bf; color:#f2ead8; border:3px solid #1d2b6b; border-radius:8px; transform:rotate(3deg); box-shadow:6px 5px 0 #ff48b0;',
+        hahaText: "font-family:'Archivo Black',sans-serif; font-size:36px; text-shadow:3px 2px 0 rgba(255,72,176,.85);",
+        panel: 'background:#f7f1e2; color:#1d2b6b; border:3px solid #1d2b6b; border-radius:8px; box-shadow:6px 5px 0 #0078bf;',
+        panelHead: "font-family:'Archivo Black',sans-serif;", panelMuted: '#4a5590',
+        yes: 'background:#0078bf; color:#f7f1e2; border-radius:6px;', no: 'background:#ff48b0; color:#1d2b6b; border-radius:6px;',
+        tabOn: 'background:#1d2b6b; color:#f7f1e2; border-radius:4px; font-weight:700;', tabOff: 'color:#4a5590;',
+        note: 'border:2px solid #1d2b6b; border-radius:8px; background:rgba(255,72,176,.12);',
+        gold: '#ffd23f', silver: '#c9cfe0', bronze: '#f39a5b', last: '#ff48b0', swR: '50%', badgeR: '4px',
+        swatches: [['#f2ead8','Paper'],['#0078bf','Blue ink'],['#ff48b0','Pink ink'],['#1d2b6b','Navy'],['#ffd23f','Yellow'],['#f7f1e2','Card']],
+        fonts: 'Archivo Black · Space Mono',
+        faceNote: 'Faces: cream stock with navy ink, chunky indexes, court letters on pink blocks with a blue offset. Back: blue with pink halftone dots.',
+        assets: ['Google Fonts: Archivo Black, Space Mono (free)', 'Halftone and grain done in CSS: no textures to licence', 'Card faces drawn in code, two inks only', 'Lucide line icons (free)']
+      },
+      pixel: {
+        n: '4', name: 'Retro pixel', tag: 'Chunky pixels, hard shadows and arcade pop-ups. Full of character and obviously hand-made, but every piece of art has to be redrawn, so it is the biggest job.',
+        page: 'background-color:#1b1530; background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size:4px 4px;',
+        screen: 'background-color:#1b1530; background-image:radial-gradient(rgba(255,255,255,.05) 1px, transparent 1px); background-size:4px 4px;',
+        body: "'Pixelify Sans', sans-serif", ink: '#f4f0e6', muted: '#b7aecf', accent: '#ffcc33', accentInk: '#1b1530',
+        h1: "font-family:'Press Start 2P',monospace; font-size:38px; line-height:1.3; color:#ffcc33; text-shadow:4px 4px 0 #d23a4a;",
+        logo: "font-family:'Press Start 2P',monospace; color:#ffcc33; font-size:34px; text-shadow:4px 4px 0 #d23a4a;", logoText: 'PUBBY', logoSub: 'Insert coin · 2 to 8 players',
+        btnP: "background:#ffcc33; color:#1b1530; border:none; border-radius:0; box-shadow:0 0 0 3px #1b1530, 5px 5px 0 3px #000; font-family:'Press Start 2P',monospace; font-size:11px;",
+        btnS: 'background:#3b2f63; color:#f4f0e6; border:none; border-radius:0; box-shadow:0 0 0 3px #1b1530, 0 0 0 5px #6d5fa8;',
+        tile: 'background:#3b2f63; border:none; border-radius:0; box-shadow:0 0 0 3px #6d5fa8; color:#f4f0e6;',
+        chip: 'background:#ffcc33; color:#1b1530; border-radius:0; box-shadow:0 0 0 2px #1b1530;',
+        rail: 'background:#5a3a22; border-radius:56px; padding:12px; box-shadow:0 0 0 4px #1b1530, inset 0 4px 0 #7a5232, inset 0 -4px 0 #3c2616;',
+        felt: 'background-color:#2e7a3c; background-image:repeating-conic-gradient(#2a7037 0 25%, #2e7a3c 0 50%); background-size:6px 6px; border-radius:46px; box-shadow:inset 0 0 0 4px #24602f;',
+        stitch: 'border:none;',
+        plate: "background:#1b1530; color:#f4f0e6; border-radius:0; box-shadow:0 0 0 2px #f4f0e6;",
+        ring: 'box-shadow:0 0 0 2px #1b1530, 0 0 0 5px #ffcc33;',
+        turnTag: "background:#ffcc33; color:#1b1530; box-shadow:0 0 0 2px #1b1530; font-family:'Press Start 2P',monospace; font-size:9px;",
+        face: 'background:#f4f0e6; border:none; box-shadow:inset 0 0 0 2px #1b1530;',
+        black: '#1b1530', red: '#d23a4a', idxFont: "'Pixelify Sans', sans-serif", fw: 700, idx: 22, pip: 40, courtSize: 26,
+        court: "background:#ffcc33; box-shadow:0 0 0 2px currentColor; font-family:'Press Start 2P',monospace;",
+        backOuter: 'background:#f4f0e6; border:none; box-shadow:inset 0 0 0 2px #1b1530;',
+        backInner: 'background-color:#3d5bd9; background-image:repeating-conic-gradient(#3d5bd9 0 25%, #5b77ee 0 50%); background-size:8px 8px;',
+        backMark: "color:#ffcc33; background:#1b1530; border-radius:0; font-family:'Press Start 2P',monospace; box-shadow:0 0 0 2px #ffcc33;", mc: 'P',
+        cr: 0, shadow: '4px 4px 0 rgba(0,0,0,.55)',
+        slap: 'background:#d23a4a; color:#ffffff; border-radius:0; transform:rotate(-3deg); box-shadow:0 0 0 4px #1b1530, 0 0 0 8px #ffffff, 10px 10px 0 8px #000;',
+        slapText: "font-family:'Press Start 2P',monospace; font-size:34px;",
+        haha: 'background:#ffcc33; color:#1b1530; border-radius:0; transform:rotate(2deg); box-shadow:0 0 0 4px #1b1530, 0 0 0 8px #ffffff, 10px 10px 0 8px #000;',
+        hahaText: "font-family:'Press Start 2P',monospace; font-size:22px;",
+        panel: 'background:#2a2148; color:#f4f0e6; border-radius:0; box-shadow:0 0 0 3px #1b1530, 0 0 0 6px #6d5fa8, 10px 10px 0 6px #000;',
+        panelHead: "font-family:'Press Start 2P',monospace; font-size:15px; line-height:1.4;", panelMuted: '#b7aecf',
+        yes: "background:#3fbf5f; color:#0c2412; border-radius:0; box-shadow:0 0 0 3px #1b1530;", no: "background:#d23a4a; color:#ffffff; border-radius:0; box-shadow:0 0 0 3px #1b1530;",
+        tabOn: 'background:#ffcc33; color:#1b1530;', tabOff: 'color:#b7aecf;',
+        note: 'background:#2a2148; box-shadow:0 0 0 3px #6d5fa8;',
+        gold: '#ffcc33', silver: '#c9c9d9', bronze: '#d98a4a', last: '#d23a4a', swR: '0', badgeR: '0',
+        swatches: [['#1b1530','Night'],['#2e7a3c','Felt'],['#5a3a22','Rail'],['#ffcc33','Gold'],['#f4f0e6','Card'],['#d23a4a','Red']],
+        fonts: 'Press Start 2P · Pixelify Sans',
+        faceNote: 'Faces: off-white with a 2-pixel outline and hard drop shadow, pixel indexes, court cards in a gold block. Back: blue checkerboard with a gold P.',
+        assets: ['Soap Boy Pixel Tabletop Kit (itch.io, paid, no AI)', 'xfez Pixel Cards Pack (itch.io, name your price)', 'Kenney Playing Cards Pack (free, CC0)', 'Google Fonts: Press Start 2P, Pixelify Sans']
+      }
+    };
+  }
+
+  mk(t, card, o) {
+    const k = o.w / 96;
+    const isBack = card === 'back';
+    const isJoker = card === 'joker';
+    const r = isBack ? '' : (isJoker ? '★' : card[0]);
+    const s = isBack || isJoker ? '' : card[1];
+    const red = isJoker || s === '♥' || s === '♦';
+    const col = red ? t.red : t.black;
+    const pos = o.flow ? 'position:relative; flex:none;' : `position:absolute; left:${o.x}px; top:${o.y - (o.lift || 0)}px;`;
+    const box = `${pos} width:${o.w}px; height:${o.h}px; border-radius:${Math.round(t.cr * k)}px; transform:rotate(${o.rot || 0}deg); opacity:${o.dim ? 0.45 : 1}; box-shadow:${t.shadow}; ${isBack ? t.backOuter : t.face}`;
+    const court = ['K', 'Q', 'J'].includes(r);
+    let centre = s, centreBox = `font-size:${Math.round(t.pip * k)}px;`;
+    if (court) {
+      centre = r;
+      centreBox = `${t.court} width:${Math.round(50 * k)}px; height:${Math.round(66 * k)}px; display:flex; align-items:center; justify-content:center; font-size:${Math.round(t.courtSize * k)}px;`;
+    }
+    if (isJoker) {
+      centre = 'JOKER';
+      centreBox = `font-family:${t.idxFont}; font-weight:${t.fw}; writing-mode:vertical-rl; text-orientation:upright; letter-spacing:-2px; font-size:${Math.round(16 * k)}px;`;
+    }
+    const m = Math.round(32 * k);
+    return {
+      box, isFace: !isBack, isBack, r, s, col, centre, centreBox,
+      font: t.idxFont, fw: t.fw, is: Math.max(9, Math.round(t.idx * k)), ix: Math.round(6 * k), iy: Math.round(6 * k),
+      bi: Math.max(2, Math.round(6 * k)), bin: t.backInner, mark: o.w >= 50, mc: t.mc,
+      markStyle: `width:${m}px; height:${m}px; font-size:${Math.round(m * 0.55)}px; ${t.backMark}`
+    };
+  }
+
+  renderVals() {
+    const all = this.themes();
+    const t0 = all[this.props.look] || all.pub;
+    const t = { ...t0, swatches: t0.swatches.map(([hex, label]) => ({ hex, label })) };
+    const mk = (c, o) => this.mk(t0, c, o);
+
+    const menuFan = [
+      mk('back', { w: 56, h: 78, x: 14, y: 10, rot: -16 }),
+      mk('joker', { w: 56, h: 78, x: 47, y: 2, rot: 0 }),
+      mk('A♠', { w: 56, h: 78, x: 80, y: 10, rot: 16 })
+    ];
+
+    const fan = (n) => Array.from({ length: n }, (_, i) => {
+      const d = i - (n - 1) / 2;
+      return mk('back', { w: 24, h: 34, x: 36 + d * 9, y: 4 + Math.abs(d) * 2, rot: d * 11 });
+    });
+    const seatDefs = [
+      { label: 'Ann · 5', x: 150, y: -6, n: 5 },
+      { label: 'Ben · 6', x: 332, y: -10, n: 6, turn: true },
+      { label: 'Cat · 4', x: 514, y: -6, n: 4 },
+      { label: 'Dan · 7', x: -8, y: 108, n: 7 },
+      { label: 'Eve · 3', x: 636, y: 108, n: 3 }
+    ];
+    const seats = seatDefs.map((s) => ({ ...s, op: s.turn ? 1 : 0.6, ring: s.turn ? t0.ring : '', backs: fan(s.n) }));
+
+    const trick = [
+      mk('9♥', { w: 58, h: 82, x: 318, y: 130, rot: -14 }),
+      mk('J♥', { w: 58, h: 82, x: 350, y: 124, rot: 7 }),
+      mk('6♥', { w: 58, h: 82, x: 380, y: 136, rot: -3 })
+    ];
+    const waste = [
+      mk('back', { w: 40, h: 56, x: 598, y: 186, rot: -8 }),
+      mk('back', { w: 40, h: 56, x: 604, y: 182, rot: 6 }),
+      mk('back', { w: 40, h: 56, x: 601, y: 178, rot: -2 })
+    ];
+
+    const handCards = [['3♣', 1], ['8♣', 1], ['5♦', 1], ['Q♦', 1], ['2♥', 0], ['7♥', 0, 18], ['K♥', 0], ['A♠', 1]];
+    const hand = handCards.map(([c, dim, lift], i) => mk(c, { w: 66, h: 94, x: 196 + i * 48, y: 300, rot: (i - 3.5) * 2.5, dim: !!dim, lift: lift || 0 }));
+
+    const show = ['A♠', 'K♥', 'Q♦', '10♣', 'joker', 'back'].map((c) => mk(c, { w: 84, h: 118, flow: true }));
+
+    const places = [
+      { place: '1st', name: 'Cat', pts: '12 pts', bg: t0.gold, ink: '#1a1408' },
+      { place: '2nd', name: 'Ben', pts: '9 pts', bg: t0.silver, ink: '#1a1408' },
+      { place: '3rd', name: 'You', pts: '7 pts', bg: t0.bronze, ink: '#1a1408' },
+      { place: '4th', name: 'Dan', pts: '4 pts', bg: 'transparent', ink: t0.panelMuted },
+      { place: 'Last', name: 'Eve', pts: '2 pts', bg: t0.last, ink: '#ffffff' }
+    ];
+
+    return { t, menuFan, seats, trick, waste, hand, show, places };
+  }
+}
+</script>
+</body>
+</html>
