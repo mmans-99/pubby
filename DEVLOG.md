@@ -2,6 +2,12 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-08 (Opus, art direction and plan 9bl, 12:57 to 14:15) — table styles (docs only; still 3.12.0)
+- User asked how to make Pubby look more polished and less AI-made. Found the give-aways: system fonts (Georgia, Impact, system-ui) and stock Material greens and reds. Suggested styles and free or paid assets (Kenney, Byron Knoll vector cards, svg-cards, Penzilla, itch.io pixel decks, Game-icons, Lucide, Google Fonts, Fontshare, ambientCG).
+- Design canvas https://claude.ai/artifact/MvLWSTJzvf4eoe9AFWhSUj: seven style boards (Old pub, Truck art, Clean modern, Retro pixel, Modern pub, Speakeasy, Risograph), each with the menu, landscape table, cards, pop-ups and results, plus a font-pairing board.
+- User chose (13:58): Modern pub with Fraunces and Figtree, Clean modern with Bricolage Grotesque and Figtree (capital P in the logo), Speakeasy as shown; all three switchable in Settings, Modern pub the default.
+- Plan `CODE.md` 9bl (4.0.0) and spec `PROJECT.md` 12aj written; TODO updated. User approved and said "Push it" (14:12): pushed (docs only, still 3.12.0). Next: Haiku builds 9bl in a fresh chat.
+
 ## 2026-12-04 (Haiku, build of plan 9bk.H, 20:55 to 21:00) — full Street Fighter roster (3.12.0, NOT committed or pushed)
 - `src/audio/egg.ts`: `EGG_NAMES` replaced with the 9bk.H regex (SF1 to SF6 roster; ordinary first names, single letters and guest fighters left out). `isEggName` and `eggClip` unchanged otherwise.
 - `tests/audio/egg.test.ts`: the match list (37 names) and the no-match list (29 names) from 9bk.H. Also 9bk.H regex check run on the same lists before build: 0 mismatches.

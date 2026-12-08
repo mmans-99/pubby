@@ -765,3 +765,12 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] **9bj** Agreed sounds (3.11.0, `CODE.md` 9bj): recorded card sounds, felt tap, shuffle once, recorded hard slap, Street Fighter slap Easter egg. Built and pushed 2026-12-04 (Haiku build, Opus push); single player tested OK by the user 20:31; multiplayer (9bj.G.2 item 9) and offline (item 10) still to test
 - [x] **9bk** Street Fighter round end (3.12.0, `CODE.md` 9bk): Perfect for a Street Fighter name in 1st, You Lose when one gets away in the final two, every phone. Plan written 2026-12-04 (Opus); sample files in `src/audio/samples/`; built 3.12.0 (20:50); test build made, waiting for the user's phone test, then "push"
 - [x] **9bk.H** Full Street Fighter roster for the egg (3.12.0, `CODE.md` 9bk.H): every distinctive name from SF1 to SF6, no ordinary first names, no guests. Built 2026-12-04 (Haiku); new test build made; waiting for the user's phone test, then "push"
+
+## Plan 9bl (4.0.0): table styles, Modern pub (default), Clean modern, Speakeasy (`CODE.md` 9bl, `PROJECT.md` 12aj; approved and pushed 2026-12-08 14:12)
+
+- [ ] 9bl.A Fonts bundled in the page (Fraunces, Figtree, Bricolage Grotesque, Josefin Sans, Alfa Slab One, Limelight)
+- [ ] 9bl.B `theme.ts`, `data-theme` on `<html>`, theme variables in `styles.css`
+- [ ] 9bl.C The three styles' values (from the design canvas)
+- [ ] 9bl.D Settings › Table style
+- [ ] 9bl.E Checks (`theme.test.ts`, `testbed/theme_check.py`)
+- [ ] 9bl.F Version 4.0.0, docs, test build and phone checklist

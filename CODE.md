@@ -6229,6 +6229,88 @@ Phone checklist (add to 9bk.F.3): 8. Name yourself **Zangief** (or any older nam
 ### 9bk.G Licence
 - Same as 9bj.H: these are Capcom's clips (uploaded by the user). Capcom's permission, or removal, before any public release.
 
+## 9bl. Table styles: Modern pub, Clean modern, Speakeasy (PLAN, Opus, user 2026-12-08 13:16 to 14:10; spec `PROJECT.md` 12aj; written for Haiku; target **4.0.0**; APPROVED by the user 2026-12-08 14:12 ("Push it"))
+
+**What:** the whole app gets a new look, in three styles the player picks in Settings. Each phone keeps its own choice. **Modern pub** is the default for everyone, new players and existing ones after the update. The current green look is replaced, not kept as a fourth choice.
+
+**Mockups (the source of truth for colours and fonts):** design canvas https://claude.ai/artifact/MvLWSTJzvf4eoe9AFWhSUj, boards **5 · Modern pub**, **3 · Clean modern** and **6 · Speakeasy**. Every value in 9bl.C comes from the `themes()` block in the canvas file `project/Board.dc.html` (keys `modernpub`, `modern`, `deco`). If a value here and the canvas differ, the canvas wins. A copy of those three blocks is in the claude.ai Project doc `claude/pubby-9bl-themes.md`, for a chat that can't open the canvas. Boards 1, 2, 4 and 7 were not chosen: don't build them.
+
+**Only the look changes.** Layout, sizes, positions, animations, timings, pop-up logic, sounds and rules stay exactly as they are. No new screens, no markup changes except where named below. Line icons stay the same.
+
+### 9bl.A Fonts, bundled for offline play
+1. Make a temporary folder outside the repo, `npm i @fontsource-variable/fraunces @fontsource-variable/figtree @fontsource-variable/bricolage-grotesque @fontsource-variable/josefin-sans @fontsource/alfa-slab-one @fontsource/limelight` there, and copy these files into a new `src/ui/fonts/` (do **not** add the packages to `package.json`):
+
+| File | Family name in CSS | Weights | Size |
+|---|---|---|---|
+| `fraunces-latin-wght-normal.woff2` | Fraunces | 100–900 | 37 KB |
+| `fraunces-latin-wght-italic.woff2` | Fraunces (italic) | 100–900 | 46 KB |
+| `figtree-latin-wght-normal.woff2` | Figtree | 300–900 | 20 KB |
+| `bricolage-grotesque-latin-wght-normal.woff2` | Bricolage Grotesque | 200–800 | 41 KB |
+| `josefin-sans-latin-wght-normal.woff2` | Josefin Sans | 100–700 | 29 KB |
+| `alfa-slab-one-latin-400-normal.woff2` | Alfa Slab One | 400 | 19 KB |
+| `limelight-latin-400-normal.woff2` | Limelight | 400 | 23 KB |
+
+   Also copy each package's licence (SIL Open Font License) into `src/ui/fonts/` as `OFL-<family>.txt`. About 215 KB of fonts, about 290 KB in the page.
+2. `build.mjs`: read each `.woff2`, base64 it, and build one `@font-face` rule per file (`font-display: swap`, `src: url(data:font/woff2;base64,…) format('woff2')`, `font-weight` range from the table, `font-style: italic` for the Fraunces italic). Put the rules where a new `/*FONTS*/` comment sits on the first line of `styles.css` (same idea as `/*STYLES*/`). The fonts are then inside `index.html`, so offline play, the service worker and the one-page test builds need no other change. If `testbed/build.mjs` builds its own page from `styles.css`, do the same there or strip `/*FONTS*/`.
+3. Fallbacks in every stack: `'Fraunces', Georgia, serif`; `'Figtree', system-ui, sans-serif`; `'Bricolage Grotesque', system-ui, sans-serif`; `'Josefin Sans', system-ui, sans-serif`; `'Alfa Slab One', Georgia, serif`; `'Limelight', Georgia, serif`.
+
+### 9bl.B Theme switch: variables on `<html data-theme>`
+1. New `src/ui/theme.ts`, copied from the pattern of `src/ai/style.ts`: `type Theme = 'pub' | 'modern' | 'deco'`; key `pubby.theme.v1`; `theme()`, `setTheme(t)`, `normalizeTheme(x)` (anything unknown → `'pub'`); storage errors are ignored (the choice lasts for the visit). `applyTheme()` sets `document.documentElement.dataset.theme`.
+2. `src/main.ts`: call `applyTheme()` before `startApp`, so the first screen is drawn in the right style with no flash.
+3. `styles.css`: add new custom properties, set in three blocks `html[data-theme="pub"]`, `html[data-theme="modern"]`, `html[data-theme="deco"]` (pub values also in `:root`, so a missing attribute still looks right). **Add new names; don't reuse `--cream`, `--ink` and the others for something else**, because they are used in many places with different meanings. Then go through the hard-coded colours, fonts, radii and shadows in `styles.css` (about 107 colours) and point each piece that belongs to the look at a variable. Groups: page background and text; headings and logo; buttons (main, secondary, chips, seg buttons); sheets and pop-ups; the table rail, stitch and felt (`.round-table`, `.table-felt`, `::after`); card faces, court cards, joker; card backs (`.card-back`, edge fans, deck, flying cards); turn ring and your-turn glow; SLAP!-style pop-ups (SLAP!, HAHAHA!, PATHETIC!!!, Ultimate Badboy); places badges; the lobby, setup, stats and results screens. Leave colours that carry meaning (danger red on Remove, green Ready ticks, voice talk rings) unless the table below names them.
+4. Nothing about the theme goes over the network or into saved games or recordings. Two phones in one game can use different styles.
+
+### 9bl.C The three styles (values from the canvas)
+
+| Piece | Modern pub (`pub`, default) | Clean modern (`modern`) | Speakeasy (`deco`) |
+|---|---|---|---|
+| Page background | `#14110e` | `#0c1214` | `#0b0b0c` with faint gold vertical lines every 40 px (`repeating-linear-gradient(90deg, rgba(216,182,92,.06) 0 1px, transparent 1px 40px)`) |
+| Text / muted | `#f3ead8` / `#b5a68c` | `#e9efee` / `#93a3a2` | `#f1e7cf` / `#b7a985` |
+| Accent (gold role) / text on it | `#d4a85a` / `#1b140c` | `#ffb547` / `#1a1204` | `#d8b65c` / `#0b0b0c` |
+| Body font | Figtree | Figtree | Josefin Sans |
+| Headline font (logo, titles, card ranks) | Fraunces 800 | Bricolage Grotesque 800 | Limelight 400 |
+| SLAP!-style word font | Alfa Slab One | Bricolage Grotesque 800, letter-spacing -0.03em | Limelight, letter-spacing 0.06em |
+| Logo | "Pubby" in Fraunces 800, accent colour | "Pubby" plus a dot in the accent colour (`.logo h1::after { content: '.' }`), white text, letter-spacing -0.04em. **Capital P** (user 13:58) | "PUBBY" (`text-transform: uppercase`), letter-spacing 0.08em, a thin gold line above and below |
+| Main button | `#d4a85a` / `#1b140c`, radius 14px, Figtree 700 | `#ffb547` / `#1a1204`, radius 16px, Bricolage 700 | `#d8b65c` / `#0b0b0c`, radius 0, Josefin 700, uppercase, letter-spacing 0.1em |
+| Secondary button / tile | `#221c16`, 1px `#3a3026`, radius 14px | `#172326`, 1px `#24363a`, radius 16px | transparent, 1px `#d8b65c` (tiles 1px gold at 50%), radius 0 |
+| Rail | `#4a2a18`, 1px `#d4a85a` hairline outside, soft top highlight | `#0a2624`, 1px `#1d3d3a` outline | `#141414`, 1px gold outside plus a gold inner line 4px in |
+| Stitch line | 1px solid brass at 35% | 1px white at 8% | 1px gold at 45% |
+| Felt | `#1d4a36`, inner shadow `inset 0 0 40px rgba(0,0,0,.35)` | `#14514d` flat | `#0f3d33` with a faint gold sunburst from the bottom middle (canvas `felt`) |
+| Player name plate | `#14110e` pill, text `#f3ead8` | `#0c1214` pill | black box, gold text, 1px gold border, radius 0 |
+| Turn ring | 2px `#d4a85a` plus glow `0 0 14px rgba(212,168,90,.6)` | 2px `#ffb547` | black gap, 1px gold, glow `0 0 16px rgba(216,182,92,.7)` |
+| Card face | `#fbf6ea`, no border, radius 10% of width | `#ffffff`, no border | `#f6efdc`, 1px `#b8923c` |
+| Card ink black / red | `#1b1916` / `#b8322c` | `#111619` / `#e5484d` | `#121212` / `#9e2a2b` |
+| Card rank font | Fraunces 800 | Bricolage Grotesque 800 | Limelight |
+| Court cards (J, Q, K) | the big letter only, Fraunces 800 italic, no panel; hide `.crown` and `.crest` | the big letter only, Bricolage 800, no panel | gold letter on a black tile with a 1px `#b8923c` edge (the `.court` panel restyled; hide crown and crest) |
+| Joker | same layout; colours: accent star, ink "JOKER" | same | gold star on ivory |
+| Card back | `#fbf6ea` edge; inside bottle green `#1d4a36` with a brass diagonal lattice (canvas `backInner`) | amber `#ffb547` with fine dark diagonal lines | black with a gold sunburst, 1px gold edge |
+| Sheets and small pop-ups | `#fbf6ea`, text `#1b1916`, muted `#6e6352`, radius 18px | `#162124`, 1px `#24363a`, text `#e9efee`, radius 20px | `#121212`, 1px gold plus a second gold line 5px out, text `#f1e7cf`, radius 0 |
+| SLAP! box | `#b8322c`, word `#fbf6ea`, radius 18px, tilt -3° | `#e5484d`, word white, radius 24px | black, word gold, double gold frame, no tilt |
+| HAHAHA! / PATHETIC!!! / Badboy box | accent `#d4a85a`, word `#1b140c`, tilt 2° | `#ffb547`, word `#1a1204` | gold box, black word, black-and-gold frame |
+| YES / NO | `#1d4a36` / `#b8322c` | `#3ecf8e` (text `#06231a`) / `#2a3a3e` | gold / outline |
+| Places badges 1st / 2nd / 3rd / Last | `#d4a85a` / `#c4c1b8` / `#b9794a` / `#b8322c` | `#ffb547` / `#c3ccd0` / `#d08a5a` / `#e5484d` | `#d8b65c` / `#c9c6bd` / `#b7814e` / `#9e2a2b` |
+
+The comic sunburst, the black text outline and the hard drop shadow on SLAP! go in all three styles (the pop-up keeps its size, its "who slapped who" line and its timing). Every text and background pair must keep at least 4.5:1 contrast (3:1 for text 24 px and up). Check the muted greys on sheets.
+
+### 9bl.D Settings › Table style
+In `soundOverlay()` (`src/ui/sound.ts`), add a row **above** "Computer players": the title "Table style", with a line under it naming the chosen style, and three buttons side by side. Each button shows a small card back in that style (a 28×40 `.card-back` inside a `[data-theme-preview="…"]` wrapper that sets the same variables) with the name under it: **Modern pub**, **Clean modern**, **Speakeasy**. The chosen one has the check icon and the filled look, like the Computer players switch (9bb.A). Tapping one calls `setTheme`, `applyTheme` and `update({})`: the whole app changes at once, in or out of a game. No pop-up, no reload.
+
+### 9bl.E Checks
+1. `tests/ui/theme.test.ts`: the default is `pub`; unknown or missing values → `pub`; set then load keeps the value; storage errors don't throw.
+2. New `testbed/theme_check.py` (Playwright, like the other browser checks), run for each theme: the home screen, a single-player table mid-trick, a SLAP! pop-up and the results screen. Assert `document.fonts.check('16px Fraunces')` (and the other families of that theme) is true **with the network blocked** (fonts are inside the page); `getComputedStyle` of `.logo h1` uses the theme's headline font; `html[data-theme]` is right after a Settings switch and after a reload. Save screenshots at the six sizes the screenshot script already uses. Add it to `run_checks.py`.
+3. `testbed/flash_check.py` and the other checks must still pass unchanged (the look changed, the behaviour did not).
+4. Note the new `index.html` size in the DEVLOG (it was 734 KB; expect about 1.03 MB).
+
+### 9bl.F Version, docs, test build
+Version **4.0.0** (a big visible change). Update the five MD files. Test build with this checklist:
+1. Open the app: everything is in Modern pub (menu, setup, table, cards, pop-ups, results).
+2. Settings › Table style: switch to Clean modern, then Speakeasy. The whole app changes at once; close and reopen the app, and the choice is kept.
+3. In each style, play a single-player round: card numbers easy to read (10 fits), court cards show one letter, joker looks right, your turn and Ben's turn are clear.
+4. In each style see SLAP!, HAHAHA!, PATHETIC!!!, a vote, round over and the results screen: nothing overlaps, flashes or is hard to read.
+5. Phone landscape and an iPad (both ways): nothing cut off.
+6. Flight mode, then reopen: the fonts still show (they're inside the app).
+7. Online or Nearby with two phones on different styles: the game plays normally; each phone shows its own style.
+
 ## 9. Conventions
 
 - Language: TypeScript, strict mode.

@@ -1056,6 +1056,14 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - Like people no longer snaps its follow cards down instantly (at least 0.6 to 1.4 s), and after going out it may ask to watch someone (what it sees is never used).
 - **Status (3.10.0, built 2026-12-03):** built as written. Deal again votes and calls follow the cards only (worse than average votes yes; a weak hand in the worst quarter always calls). Like people's one-card moves take 0.6 to 1.4 s, and a follow with a real choice takes at least 0.9 s. An out Like people computer asks to watch its rival, or else the player with fewest cards, once per player per round; it stops after 3 to 6 tricks. The watched hand is never read by the computer.
 
+### 12aj. Table styles: Modern pub, Clean modern, Speakeasy (PLAN, user 2026-12-08 13:16 to 14:10; build guide `CODE.md` 9bl; target 4.0.0; APPROVED 2026-12-08 14:12)
+- **Why:** the user wants Pubby to look polished and less like an AI-made app. The system fonts (Georgia, Impact, system-ui) and the stock greens and reds were the main give-aways.
+- **Chosen (13:58)** from the design canvas https://claude.ai/artifact/MvLWSTJzvf4eoe9AFWhSUj (seven styles and a font board were shown): **Modern pub** (bottle-green felt, leather rail, brass, cream cards; Fraunces with Figtree), **Clean modern** (dark teal, amber, white cards with big numbers; Bricolage Grotesque with Figtree; the logo keeps a capital P) and **Speakeasy** (1920s black and gold Art Deco; Limelight with Josefin Sans).
+- **All three** can be picked in Settings › Table style; each phone keeps its own choice, and it is never sent to other phones. **Modern pub is the default** for new players and after the update. The old green look is replaced.
+- Only the look changes: colours, fonts, borders, card faces and backs, pop-up styling. Layout, sizes, animations, timings and rules stay the same. Court cards become one big letter.
+- Fonts are free (SIL Open Font License) and bundled in the app, so they work offline.
+- **Status:** plan approved and pushed 2026-12-08; next: Haiku builds `CODE.md` 9bl.
+
 ## 13. Quick rules (in-game help)
 
 - **What it is:** A short, simplified rules guide inside the app.
