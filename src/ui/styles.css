@@ -1883,3 +1883,13 @@ html[data-theme="modern"] .card.red .court { color: var(--t-card-red-ink); }
 html[data-theme="pub"] .card .court .crown, html[data-theme="modern"] .card .court .crown { display: block; width: 38cqw; height: 19cqw; fill: var(--t-accent); stroke: var(--t-card); stroke-width: 3; paint-order: stroke; }
 html[data-theme="pub"] .card .court .big-letter, html[data-theme="modern"] .card .court .big-letter { font-size: 40cqw; font-weight: 800; width: 44cqw; text-align: center; border-top: 1px solid var(--t-accent); padding-top: 1cqw; line-height: 0.95; }
 html[data-theme="pub"] .card .court .crest, html[data-theme="modern"] .card .court .crest { display: block; width: 18cqw; height: 18cqw; }
+
+/* ===== 9bl.H (4.0.0, CODE.md 9bl.H.1, H.2): Speakeasy fixes ===== */
+/* H.1: Speakeasy's SLAP!, PATHETIC!!!, HAHAHA! and Badboy words: gold letters on the black box, no dark stroke
+   (it ate the thin Limelight letters) and a dark-gold offset shadow (the grey ghost was the old black one). */
+html[data-theme="deco"] .slap-word { -webkit-text-stroke: 0; text-shadow: 0 0 0 transparent, 3px 3px 0 #6b5420; }
+/* H.1: Speakeasy's SLAP! pop-up border is gold, not the dark ink. */
+html[data-theme="deco"] .popup.slap { border-color: var(--t-accent); }
+/* H.2: Speakeasy's round note ("Round 1 · first to 10 points") gets a solid background (Speakeasy's tile is transparent). */
+html[data-theme="deco"] .round-note { background: var(--t-note); color: var(--t-note-ink); box-shadow: inset 0 0 0 1px var(--t-note-line); }
+html[data-theme="deco"] .note-layer > .round-note { box-shadow: inset 0 0 0 1px var(--t-note-line), 0 8px 20px rgba(0, 0, 0, 0.35); }

@@ -1066,6 +1066,7 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Decided (15:05):** court cards option A (crown, letter, suit; mockup https://claude.ai/artifact/QDmhEmnEvUDshmG1AwxNUY). The free and paid card packs found online didn't fit the look. The Settings button becomes a gear and the sheet is called **Settings**.
 - **Branch (user 14:43):** all 9bl work stays on branch `table-styles` until the user is happy; nothing goes to main (the live app) before that.
 - **12aj-Q1 (answered 2026-12-08, "Yes to both"):** Clean modern keeps the mockup red `#e5484d` for pips and the SLAP! box; red text (card numbers, court letters) uses `#cf3a40` (4.85:1 on white). Built in 9bl.G.8.
+- **Second phone test (2026-12-08 22:11, user):** Modern pub and Clean modern fine; Speakeasy SLAP! hard to read and the round note (tap R1) has no background. User decisions (22:15): keep the original 3.12 look as a 4th style, **Classic**, and make it the **default** (players who already picked a style keep it); a "Show all pop-ups" button in **test builds only** so rare pop-ups can be checked. Plan `CODE.md` 9bl.H.
 - **Status:** first build on branch `table-styles` (5c3ca2b, 4.0.0); fix round 9bl.G BUILT on `table-styles` (not pushed, not on main). Every text piece on the screens the check reaches passes the reading rule in all three styles (`testbed/theme_check.py`).
 
 ## 13. Quick rules (in-game help)
