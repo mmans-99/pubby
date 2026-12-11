@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-11 (Opus) — music mock-ups saved (docs and design files only, still 4.0.0)
+- User asked for synthwave and techno music in place of Fireside Piano, then four more sets (pop, rock, synth, techno), each with its own tune used in all four of its tracks, then recorded instruments instead of the browser-made ones. Sound board: https://claude.ai/artifact/9x3DMnDfxtLCVcszUwKRav, saved in `design/music-board/` (`index.html` plus 298 short MP3 samples, about 7 MB).
+- Samples: FluidR3 GM (CC BY 3.0) via midi-js-soundfonts; drums from TidalCycles Dirt-Samples and Chris Wilson's web-audio-samples (licences unclear, to check before any public release).
+- User shared a Gemini (Lyria) track that sounds more real; Claude explained the gap (single-layer samples, programmed playing, mixing without ears) and gave a Gemini prompt template (instrumental, loopable). Upgrade pass and next steps added to `TODO.md`. No source code changed; `CLAUDE.md` and `CODE.md` need no change (no plan yet).
+
 ## 2026-12-08 to 12-09 (Opus, 9bl.G resume to release) — table styles released (4.0.0, merged into main)
 - Resumed the paused 9bl.G round with a Haiku helper. theme_check could not reach the vote sheet or HAHAHA! in games; user asked why play games for colours that are in the CSS: approved a static check of those colour pairs from `styles.css` instead (20 of 20 pass). `online_check.py` fixed for Windows (no `os.killpg`).
 - Phone test 22:11: Speakeasy SLAP! ghosted (dark text stroke and shadow on a black box) and the round note had no background (`--t-tile: transparent`). User decisions 22:15: keep the original 3.12 look as a 4th style, **Classic, the default**; a "Show all pop-ups" button in **test builds only** (`PUBBY_TEST=1`). Plan `CODE.md` 9bl.H, built by Haiku helpers (H.1 to H.5).

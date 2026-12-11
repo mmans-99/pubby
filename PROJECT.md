@@ -465,6 +465,8 @@ Chosen from a sample page the user listens to on their phone: **Pubby sound samp
 - Every other effect and all the music stay as they are.
 - Some files are not Pubby's own (KPatience card sounds, two downloaded clips, and Capcom's Street Fighter clips). Their licences must be checked, and the Street Fighter clips cleared with Capcom or removed, before Pubby is published anywhere public (`CODE.md` 9bj.H).
 
+**New soundtrack mock-ups (2026-12-11, nothing decided):** six sets of four tracks (synthwave, two techno, pop, rock, 8-bit synth), each with its own tune, on a sound board saved in `design/music-board/` (https://claude.ai/artifact/9x3DMnDfxtLCVcszUwKRav). The game still plays Fireside Piano. Next steps and licence notes are in `TODO.md` ("Music: new soundtrack sets").
+
 **Sound controls (decided 2026-11-08 07:29):** the sound settings can be changed at any time, including in the middle of a game, not only from the menu: music on/off and volume, effects on/off and volume. They open from the round sound button (🔊, 🔇 when both are off) next to the quick rules button, on every screen, also over pop-ups and the pause screen. Changing them never pauses the game or affects other players' phones. Settings are kept on the phone.
 
 **Earlier samples the user turned down:** Pub Piano, Knees-Up, Saloon Rag, Skank Night, Darts Night (menu: wanted slower and cosier); Back Room, Bossa Table, Smoky Corner (play); Last Orders (results: "I don't need it sentimental"), Scoreboard, Closing Time Shuffle, Victory Lap; the two other cosy sets (Snug Guitar, Lamplight Keys). The user liked the original Ultimate Round track and Boogie Woogie; both live on in the Fireside Piano set. Paused three-note bells and the first take-cards sound were turned down.

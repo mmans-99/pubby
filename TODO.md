@@ -789,3 +789,12 @@ Also open from this session (not committed): 2.32.1 and 2.32.2 fixes (Fast forwa
 - [x] 9bl.G.8 Clean modern red text `#cf3a40` (open question 12aj-Q1, approved by the user 2026-12-08)
 
 - [ ] Later (noted 2026-12-09): Speakeasy turn name (gold on the gold glow) hard to read on iPad; 6 Classic contrast items from 3.12 (HAHAHA! purple on green, YES/NO white text, red on gold turn label); `npm run test:all` fails on Windows (POSIX env syntax).
+
+## Music: new soundtrack sets (mock-ups 2026-12-11, no plan yet)
+Sound board saved in `design/music-board/` (open `index.html` through a local web server, e.g. `npx serve design/music-board`, since it loads its sounds from `s/`). Published copy: https://claude.ai/artifact/9x3DMnDfxtLCVcszUwKRav
+- [x] Six mock-up sets, four tracks each (menu and lobby, during play, Ultimate Round, results), each set with its own tune used in all four tracks: Synthwave "Night Drive" (Pubby tune), Techno "Warehouse", Pop "Big Night Out", Rock "Garage Band", Synth "Arcade", Techno "Peak Time".
+- [x] Instruments and drums are recorded samples (FluidR3 GM by Frank Wen, CC BY 3.0, via midi-js-soundfonts; drums from TidalCycles Dirt-Samples and Chris Wilson's web-audio-samples). User: still sounds less real than a Gemini (Lyria) track they made.
+- [ ] **Upgrade pass on one set (Pop or Rock first), to compare:** better free instruments (multi-layer recorded grand piano, real strings, stereo drum kit), human feel (small timing shifts, varied note strength), a proper mix (left/right placement, EQ per instrument, bus compression, better reverb). Expected: clearly better than now, still not as real as a produced track.
+- [ ] Alternative: user makes tracks in Gemini (no vocals; prompt template given 2026-12-11), Claude trims each into a clean loop and adds it to the sound board. About 1 MB per one-minute track.
+- [ ] User picks sets/tracks; then an Opus plan for Haiku (swap the music, or a Settings › Music choice per phone, with Fireside Piano kept as an option).
+- [ ] Before any public release: credit FluidR3 (CC BY 3.0) in the app; check the drum sample licences (unclear) or replace them; check Google's terms for Gemini-made music if used.
