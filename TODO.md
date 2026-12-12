@@ -840,3 +840,6 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] 9bp.L item 1 (testbed support: `habit` per style, `tweakPlayStyle` takes `base` and `habit`, arena `--tweak` string values) built by Haiku as 4.2.0; tests and smoke run pass. Item 2 (the Opus runs) is WAITING.
 - [x] 9bp.L item 5 (Hard brain for Speedster and Wildcard; `base: 'hard'` in `src/ai/playstyles.ts`, habit stays 0.35, Tortoise stays Normal) built by Haiku as 4.2.0; checks pass (see DEVLOG).
 - [x] User tested 4.2.0 on the phone ("It's fine now"); committed and merged to main as 4.2.0 (2026-12-12). This also brings 4.1.0 (play styles, 9bm/9bn) to main.
+
+## 9bq (2026-12-12): card sounds' 240 Hz hum (`CODE.md` 9bq)
+- [x] APPROVED 2026-12-12, built by Haiku as 4.2.1: 240 Hz notch in `cleanSample` (`src/audio/clean.ts`), test (`tests/audio/clean.test.ts`), version 4.2.1; test build published, tested by the user and pushed to main 2026-12-12.

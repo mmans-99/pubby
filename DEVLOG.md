@@ -2,6 +2,22 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-12 (Opus) — 4.2.1 tested by the user, pushed to main
+- User tested the 4.2.1 test build ("Yep it works. Push it"). Full set before the push: 934 of 934 pass (`PUBBY_SLOW=1`). Committed on `play-styles`, fast-forwarded `main`, both pushed. Version 4.2.1. CLAUDE.md checked, no change needed.
+
+## 2026-12-12 (Opus) — card sound hum found (9bq), 4.2.1 reviewed, test build published
+- User: "The playing card still has a hum, it might be the background?" Not the music: Opus decoded the card sounds in Chromium and found a steady 240 Hz tone (mains hum, 4 × 60 Hz) through the whole of card-down, card-pull-up and card-pull-down (faint in card-pickup), untouched by the 9bp.D 60 Hz high-pass. A notch at 240 Hz, Q 4, tested offline: tone gone, 89 to 98% of the level kept. Plan `CODE.md` 9bq, approved by the user ("Yes"), built by a Haiku helper as 4.2.1.
+- Review: code matches the plan; the helper's test fixture change (a clean hum + hit, not the swell fixture) follows the plan's wording.
+- Checks: `run_checks.py --since origin/main` picks every check because of the untracked `games/` folder; for this change only sound_check applies: 44 of 44 pass. drawer_check failed once in the batch, then passed 9 of 9 alone on both 4.2.0 and 4.2.1 (flake). netgame_check crashed the browser in the batch ("Target crashed"); it does not cover sound. 
+- Test build 4.2.1 (`PUBBY_TEST=1`) published at the same link: https://claude.ai/artifact/7Tav5upNRyZpK1Q2Je9tar. The app shows the version as 4.2. Waiting for the user's phone test before commit and push.
+
+## 2026-12-12 (Haiku, build of plan 9bq: 240 Hz hum) — 4.2.1, not committed or pushed
+- 9bq: `src/audio/clean.ts` runs a 240 Hz biquad notch (RBJ, Q 4; constants `HUM_HZ` and `HUM_Q`, named 9bq) on the output of the 9bp.D DC blocker, before the hit search, so the hit peak is measured after the notch. The rest of `cleanSample` is unchanged. File header updated.
+- `tests/audio/clean.test.ts`: new 9bq test. Input is a 240 Hz sine at 0.1 for the whole clip plus a 5 ms broadband hit at 0.2 s (not the 9bp.D swell fixture: its DC swell inflates the input peak to about 1.03, so the 80% peak check could not pass for a reason unrelated to the notch; with and without the hum the cleaned peak was identical). Checks: the 240 Hz level (single-bin DFT, 0.1 s window after the hit) is below 10% of the input's, and the hit peak is at least 80% of the input peak. The 9bp.D tests still pass.
+- `package.json` version 4.2.0 to 4.2.1 (there is no `package-lock.json` in the repo).
+- Checks: clean test file 4 of 4 pass (first run failed the peak check on the swell fixture, see above; fixed in the test only). `npm run check` exit 0. `npm test` 934 tests, 921 pass, 0 fail, 13 skipped. `python testbed/run_checks.py --since origin/main`: still running when this entry was written; so far solo 40 of 40, playthrough 53 of 53, back 14 of 14, offline 20 of 20 pass; drawer_check FAILED with no output in the log (not yet investigated; it is a UI check and this build does not touch UI code). The batch stopped during lobby_check (see the Opus entry above).
+- No arena run (no change to how computers choose). Not committed or pushed; for Opus to publish the test build.
+
 ## 2026-12-12 (Opus) — 4.2.0 tested by the user, merged to main
 - User tested the 4.2.0 test build ("It's fine now, merge and push it to main"). Committed on `play-styles` and fast-forwarded `main`, which also brings 4.1.0 (play styles 9bm, slap guard 9bn) and the 9bo docs to main. Version 4.2.0.
 - What 4.2.0 holds: recording on by default and the "Recording is off" lobby line (9bp.A, 9bo.B); one chip per computer, Random style / Schemer / Speedster / Wildcard / Hard, with Easy, Normal, Like people and the Tortoise hidden but kept in the code (9bp.B); the Folder renamed the Wildcard (9bo.C); Stats sheet colours (9bp.C, H, J); card sound hum and clicks removed (9bp.D); one-riffle shuffle (9bp.E); Deal again yes only on the worst 25% of hands (9bp.F); all shown styles on the Hard brain (9bp.L); top-two slap rule for every Hard computer (9bp.N); arena `--tweak` and `--slap-mode` test switches.

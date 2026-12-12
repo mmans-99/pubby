@@ -1186,6 +1186,7 @@ Answer these in any order. Each one unblocks part of the build.
 - **Hidden for now, kept in the code:** Easy, Normal, Like people, the Tortoise (not enough data) and the Settings › Computer players row. No way to turn them on in the game.
 - **The 11 Dec game is blended into the styles** (weighted by rounds); Opus shows the numbers first.
 - **Fixes:** Stats sheet tabs colours (Modern pub clash, all themes checked); the hum before card play, deal and trick sounds (the recorded files have a low swell before the hit); the shuffle is one riffle so it matches the sound.
+- **4.2.1 (2026-12-12):** the steady 240 Hz hum recorded under the card play, deal, trick-done and pick-up sounds is filtered out (`CODE.md` 9bq). Tested by the user ("Yep it works").
 - **Slap card, strategy idea from the user (2026-12-12, not planned):** with no cards of the led suit and A and Q of spades (plus low spades), the user slaps with the Q (keeping the A) when the order of play shows the next lead will most likely be low again, so the A is safe; if the player before had played higher, they would slap with the A. Computers cannot reason like this yet (it needs a guess at what the player before will lead next). Fix for silly slaps (APPROVED by the user 2026-12-12 and BUILT by Haiku as 4.2.0, `CODE.md` 9bp.N): every Hard computer, Classic Hard included, slaps only with a card that does not have two higher cards of its suit in hand; measured 1 to 2 in about 600 slaps broke this before (Opus 2026-12-12).
 
 ### Decided (for reference)
