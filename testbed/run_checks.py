@@ -23,6 +23,8 @@ Path to script table (the first row that matches a path wins; a path can pick se
   src/net/, src/ui/netlobby.ts, netplay.ts, netscreens.ts  lobby_check, netgame_check, netvotes_check, online_check
   src/ui/online.ts                                        online_check, lobby_check
   src/audio/                                              sound_check
+  src/pwa/cards/, src/ui/cards.ts, cardfiles.ts,
+  carddownload.ts                                         card_check, offline_check
   src/ui/back.ts                                          back_check
   src/pwa/, any file named *offline* or sw.* / sw.ts      offline_check
   other src/ui/ files                                     solo_check, playthrough, drawer_check, flash_check,
@@ -70,6 +72,8 @@ ALL_ORDER = [
     'theme_check.py',
     # 9br.A.4 (4.3.0): the theme music files line up with their originals at the loop points
     'music_check.py',
+    # 9bs.F.1 (4.4.0): the picture cards: all 324 pictures, each style's hand and card back, the text fallback
+    'card_check.py',
 ]
 ALL = set(ALL_ORDER)
 PASS_LINE = re.compile(r'checks? (passed|pass)\b')
@@ -95,12 +99,14 @@ def scripts_for(path):
         return {'music_check.py'}, 'theme music files and their loop table'
     if path.startswith('src/audio/'):
         return {'sound_check.py'}, 'sound'
+    if path.startswith('src/pwa/cards/') or path in ('src/ui/cards.ts', 'src/ui/cardfiles.ts', 'src/ui/carddownload.ts'):
+        return {'card_check.py', 'offline_check.py'}, 'card pictures (9bs)'
     if path == 'src/ui/back.ts':
         return {'back_check.py'}, 'back button'
     if path.startswith('src/') and (path.startswith('src/pwa/') or 'offline' in name or stem == 'sw'):
         return {'offline_check.py'}, 'offline / service worker'
     if path in ('src/ui/theme.ts', 'src/ui/styles.css') or path.startswith('src/ui/fonts/'):
-        return {'theme_check.py', 'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'table style and look (every screen)'
+        return {'theme_check.py', 'card_check.py', 'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'table style and look (every screen)'
     if path.startswith('src/ui/'):
         return {'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'other screens'
     if path == 'testbed/relay_server.ts':

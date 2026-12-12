@@ -805,11 +805,24 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] Haiku helper builds 9br on branch `theme-music` (BUILT 2026-12-12, not committed; 4.3.0). Done: 9br.A (20 files, 15.4 MB, `testbed/tools/encode_music.mjs`, `musicfiles.ts`), B (build copies `dist/music`, `sw.js` music cache), C (`musicset.ts`, `music.ts`, `musicdownload.ts`), D (Settings › Music row), E (Neon 80s and Warehouse, fonts, six-style grid), F (`--t-danger-ink`), G.1 (`music_check.py`, `theme_check.py`), G.2 (`music_play_check.py`), H (version, MD files, test build).
 - [x] 9br.I built (Haiku, 2026-12-12, not committed): no old piano while a file loads; `music.ts` plays nothing until the file is ready, then a 1.5 s fade-in after silence; code-made songs removed; check added to `music_play_check.py`.
 - [ ] After the 4.3.0 push: open the live app once online, then flight mode, check every set plays (9br.H item 7).
-- [ ] Card decks from Gemini: all six styles checked and saved in `design/music-styles/decks/` (not in git, 86 MB). Next: an Opus plan to cut them to 400 x 560 and use them in the app.
+- [x] Card decks from Gemini: all six styles checked and saved in `design/music-styles/decks/` (not in git, 86 MB). Cut to 400 x 560 (9bs.A, Opus) and used in the app by plan 9bs (4.4.0).
 - [ ] 9br.G.3 offline check still to do: build, open once online, wait for `pubby-music-v1` to hold 20 files, block the network, check every set plays; a second build must not fetch music again. Needs a browser with a real service worker (not file://).
 - [x] 9br test build checklist: phone-tested by the user 2026-12-12 ("It's fine. Push it"). Item 7 (offline) can only be checked on the live app.
 - [ ] User picks sets/tracks; then an Opus plan for Haiku (swap the music, or a Settings › Music choice per phone, with Fireside Piano kept as an option).
 - [ ] Before any public release: credit FluidR3 (CC BY 3.0) in the app; check the drum sample licences (unclear) or replace them; check Google's terms for Gemini-made music if used.
+
+## Plan 9bs (4.4.0): picture card decks (`CODE.md` 9bs, `PROJECT.md` 12aj; approved 2026-12-12; BUILT by Haiku 2026-12-12, not committed)
+- [x] Opus plan for Haiku: `CODE.md` 9bs (target 4.4.0), approved by the user 2026-12-12 ("Yes go ahead").
+- [x] 9bs.A (Opus): 324 card files (six styles x 54: 52 cards, joker, back; 400 x 560 WebP) in `src/pwa/cards/<style>/`.
+- [x] 9bs.B: build copies `dist/cards`; `sw.js` cache `pubby-cards-v1` (cache first, kept by the clean-up); `src/ui/cardfiles.ts` (the 324 paths); `src/ui/carddownload.ts` (background download, style in use first, 5 s after start).
+- [x] 9bs.C: `cardFace` shows the card's picture only; if the picture can't load, the short label shows as text (`.card-text`).
+- [x] 9bs.D: drawn cards kept, unused: `src/ui/cards-drawn.ts`, `src/ui/cards-drawn.css` (not in the build).
+- [x] 9bs.E: picture CSS in `src/ui/styles.css` (card, tiny-card corner, `--t-back-img` per style, card backs and Settings previews).
+- [x] 9bs.F: `testbed/card_check.py` (324 files, six styles' hands and backs, text fallback), added to `testbed/run_checks.py`. No existing check needed a change.
+- [x] 9bs.G: version 4.4.0; MD files updated; test build made (`PUBBY_TEST=1`).
+- [ ] 9bs test build: user tests on the phone (checklist in `CODE.md` 9bs.G.2). Nothing committed until the user says so.
+- [ ] 9bs commit: `src/pwa/cards/` is new and untracked; add it with the rest of 9bs when the user approves the push.
+- [ ] 9bs offline check on the live app (flight mode, every style's cards), like 9br.G.3. Not checked by `card_check.py`.
 
 ## Plan 9bm (4.1.0): play styles (`CODE.md` 9bm, `PROJECT.md` 12ak; build guide written 2026-12-11, approved 2026-12-12; BUILT by Haiku 2026-12-12, not pushed)
 - [x] User answers 12ak-Q1 to Q5 (2026-12-11).
@@ -855,3 +868,7 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 
 ## 9bq (2026-12-12): card sounds' 240 Hz hum (`CODE.md` 9bq)
 - [x] APPROVED 2026-12-12, built by Haiku as 4.2.1: 240 Hz notch in `cleanSample` (`src/audio/clean.ts`), test (`tests/audio/clean.test.ts`), version 4.2.1; test build published, tested by the user and pushed to main 2026-12-12.
+- [x] 9bs picture card decks phone-tested by the user 2026-12-12 ("It's fine. Push it now"), pushed as 4.4.0.
+- [ ] After the 4.4.0 push: one online start, then flight mode, check every style's cards and music.
+- [ ] Classic contrast in theme_check (Yes, No, haha burst: 3 fails, the same on 4.3.0): separate fix if wanted.
+- [ ] sound_check "menu music on the setup screen" is late with 4.4.0 (card and music downloads start together); netvotes_check page-error check saw failed loads. Look into both.

@@ -25,6 +25,7 @@
 
 /* 9bl.H.4 (4.0.0): Classic, the default: the 3.12.0 look (the values of main's hard-coded colours). */
 :root, html[data-theme="classic"], [data-theme-preview="classic"] {
+  --t-back-img: url("cards/classic/back.webp");
   --t-bg: #133d18; --t-bg-art: radial-gradient(120% 80% at 50% 0%, #1a4f20, #133d18 45%, #0c2b10); --t-text: #fbf6e9; --t-accent: #f2c14e; --t-on-accent: #1d1d1b;
   --t-btn-radius: 14px; --t-btn-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   --t-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-head-weight: 800;
@@ -53,6 +54,7 @@
   --t-danger-ink: #e0533d;
 }
 html[data-theme="pub"], [data-theme-preview="pub"] {
+  --t-back-img: url("cards/pub/back.webp");
   --t-bg: #14110e; --t-bg-art: none; --t-text: #f3ead8; --t-accent: #d4a85a; --t-on-accent: #1b140c;
   --t-btn-radius: 14px; --t-btn-font: 'Figtree', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   --t-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: 'Fraunces', Georgia, serif; --t-head-weight: 800;
@@ -81,6 +83,7 @@ html[data-theme="pub"], [data-theme-preview="pub"] {
   --t-danger-ink: #b8322c;
 }
 html[data-theme="modern"], [data-theme-preview="modern"] {
+  --t-back-img: url("cards/modern/back.webp");
   --t-bg: #0c1214; --t-bg-art: none; --t-text: #e9efee; --t-accent: #ffb547; --t-on-accent: #1a1204;
   --t-btn-radius: 16px; --t-btn-font: 'Bricolage Grotesque', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   --t-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: 'Bricolage Grotesque', system-ui, sans-serif; --t-head-weight: 800;
@@ -109,6 +112,7 @@ html[data-theme="modern"], [data-theme-preview="modern"] {
   --t-danger-ink: #ff6b6b;
 }
 html[data-theme="deco"], [data-theme-preview="deco"] {
+  --t-back-img: url("cards/deco/back.webp");
   --t-bg: #0b0b0c; --t-bg-art: repeating-linear-gradient(90deg, rgba(216, 182, 92, 0.06) 0 1px, transparent 1px 40px); --t-text: #f1e7cf; --t-accent: #d8b65c; --t-on-accent: #0b0b0c;
   --t-btn-radius: 0; --t-btn-font: 'Josefin Sans', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.1em; --t-btn-shadow: none;
   --t-font-body: 'Josefin Sans', system-ui, sans-serif; --t-font-head: 'Limelight', Georgia, serif; --t-head-weight: 400;
@@ -139,6 +143,7 @@ html[data-theme="deco"], [data-theme-preview="deco"] {
 
 /* 9br.E (4.3.0): Neon 80s and Warehouse (values from design/music-styles/new-styles.css). */
 html[data-theme="neon"], [data-theme-preview="neon"] {
+  --t-back-img: url("cards/neon/back.webp");
   --t-bg: #160b2e; --t-bg-art: linear-gradient(180deg, #160b2e 55%, #2a0f45); --t-text: #f7ecff; --t-accent: #ff4fa8; --t-on-accent: #1a0614;
   --t-btn-radius: 12px; --t-btn-font: 'Righteous', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0.02em; --t-btn-shadow: 0 0 18px rgba(255, 79, 168, 0.45);
   --t-font-body: 'Outfit', system-ui, sans-serif; --t-font-head: 'Righteous', system-ui, sans-serif; --t-head-weight: 400;
@@ -167,6 +172,7 @@ html[data-theme="neon"], [data-theme-preview="neon"] {
   --t-danger-ink: #ff6f61;
 }
 html[data-theme="warehouse"], [data-theme-preview="warehouse"] {
+  --t-back-img: url("cards/warehouse/back.webp");
   --t-bg: #111213; --t-bg-art: none; --t-text: #ececec; --t-accent: #19d3ff; --t-on-accent: #04161c;
   --t-btn-radius: 4px; --t-btn-font: 'Archivo Black', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.04em; --t-btn-shadow: none;
   --t-font-body: 'Space Grotesk', system-ui, sans-serif; --t-font-head: 'Archivo Black', system-ui, sans-serif; --t-head-weight: 400;
@@ -432,39 +438,23 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
 .card {
   position: relative; overflow: hidden;
   aspect-ratio: 5 / 7;
-  border-radius: var(--t-card-radius);
+  border: 0; /* 9bs.E: the picture is the whole card */
+  border-radius: 6% / 4.3%; /* matches the pictures' rounded corners (400 x 560 px, 24 px radius) */
   background: var(--t-card);
   color: var(--t-card-ink);
-  border: 1px solid var(--t-card-edge);
   box-shadow: -2px 2px 6px rgba(0, 0, 0, 0.35);
   container-type: inline-size;
   font-family: var(--t-font-card);
 }
 .hand.fresh .card { animation: deal-in 0.35s ease-out both; }
+/* 9bs.E: the card's picture (cards/<theme>/<name>.webp) fills the card. While it loads, the card is the plain card colour. */
+.card .card-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* A card whose picture can't load shows its short label in plain text (cards.ts). */
+.card.card-text { display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 24cqw; color: var(--t-card-ink); }
+.card.card-text.red { color: var(--t-card-red-ink); }
+/* Tiny cards (26 px, last-trick row): the picture's top-left corner, enlarged, so the rank and suit can be read. */
+.card.tiny-card .card-img { width: 300%; height: 300%; inset: auto; left: 0; top: 0; }
 .card.red { color: var(--t-card-red); }
-.card.red .idx { color: var(--t-card-red-ink); }
-.card .idx { position: absolute; left: 3%; top: 3%; width: 30%; display: flex; flex-direction: column; align-items: center; line-height: 1; z-index: 2; }
-.card .idx .r { font-size: 34cqw; font-weight: 700; letter-spacing: -0.04em; }
-.card .idx .r.ten { font-size: 29cqw; letter-spacing: -0.09em; }
-.card .idx svg { width: 22cqw; height: 22cqw; margin-top: 2cqw; }
-.card .pip-big { position: absolute; width: 74%; right: -14%; bottom: -10%; opacity: 1; }
-.card .court {
-  position: absolute; left: 34%; top: 6%; right: 6%; bottom: 6%;
-  border: var(--t-court-edge); border-radius: 4cqw;
-  background: var(--t-court-bg); color: var(--t-court-color);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw;
-}
-.card .court .crown { width: 46cqw; height: 26cqw; display: none; }
-.card .court .big-letter { font-size: 44cqw; font-weight: 700; line-height: 0.9; font-family: var(--t-font-card); font-style: var(--t-court-style); }
-.card .court .crest { width: 20cqw; height: 20cqw; display: none; }
-.card.joker { background: var(--t-card); color: var(--t-card-ink); }
-.card.joker .idx .r { font-size: 15cqw; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: -0.1em; }
-.card.joker .jstar { position: absolute; width: 62%; right: 6%; bottom: 8%; }
-/* A tiny card (seat badges, last trick row) keeps only its index. */
-.card.tiny-card .pip-big, .card.tiny-card .court, .card.tiny-card .jstar { display: none; }
-.card.tiny-card .idx { width: 40%; }
-.card.tiny-card .idx .r { font-size: 9px; }
-.card.tiny-card .idx svg { width: 7px; height: 7px; margin-top: 1px; }
 /* Fanned hand: the cards overlap in an arc, placed by fanLayout (cards.ts). */
 .hand.fan { display: block; position: relative; height: var(--fan-h, 150px); }
 .hand.fan .card { position: absolute; left: var(--x, 0); top: var(--y, 0); width: var(--card-w, 72px); rotate: var(--rot, 0deg); }
@@ -578,11 +568,9 @@ button.seat-chip .seat-host { color: var(--t-accent); }
   border-radius: 999px; padding: 2px 10px; font-size: 0.95rem;
 }
 .card-back {
-  width: 72px; height: 100px; border-radius: 9px;
-  background:
-    var(--t-back-art),
-    var(--t-back);
-  border: 3px solid var(--t-back-edge);
+  width: 72px; height: 100px; border-radius: 6% / 4.3%;
+  background: var(--t-back-img) center / 100% 100% no-repeat, var(--t-back);
+  border: 0;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 .card-back.flying { position: fixed; width: 36px; height: 50px; border-width: 2px; z-index: 50; pointer-events: none; }
@@ -598,7 +586,7 @@ button.seat-chip .seat-host { color: var(--t-accent); }
 }
 .felt-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
 .waste { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
-.waste-pile { width: 16px; height: 22px; border-radius: 3px; background: var(--t-back-art), var(--t-back); border: 2px solid var(--t-back-edge); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3); }
+.waste-pile { width: 16px; height: 22px; border-radius: 6% / 4.3%; background: var(--t-back-img) center / 100% 100% no-repeat, var(--t-back); border: 0; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3); }
 .trick { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 92px; align-items: center; }
 .empty-trick { color: var(--t-muted); font-style: italic; }
 .trick-play { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -1248,8 +1236,8 @@ button.secondary.on { box-shadow: 0 0 0 3px var(--t-accent); }
 .edge-fan { position: absolute; width: 0; height: 0; z-index: 1; }
 .edge-back {
   position: absolute; left: 0; top: 0; width: var(--bw, 44px); height: var(--bh, 62px);
-  border-radius: 6px; border: 2px solid var(--t-back-edge);
-  background: var(--t-back-art), var(--t-back);
+  border-radius: 6% / 4.3%; border: 0;
+  background: var(--t-back-img) center / 100% 100% no-repeat, var(--t-back);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 .table-middle { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; }
@@ -1531,9 +1519,6 @@ html[data-rail="1"] .round-buttons > button { width: 100%; min-width: 0; }
 /* 2.31 (CODE.md 9aa Part D): each card sits --step further along (set by the table), so its corner shows. */
 .lt-corner .lt-card { position: absolute; top: calc(1.3 * var(--u, 11px)); left: calc(var(--i, 0) * var(--step, 17.6px)); width: calc(3.6 * var(--u, 11px)); }
 /* The corner number and suit are sized from the card, so they sit in the same corner of every card. */
-.lt-corner .lt-card.tiny-card .idx { width: auto; left: calc(0.25 * var(--u, 11px)); top: calc(0.2 * var(--u, 11px)); }
-.lt-corner .lt-card.tiny-card .idx .r { font-size: calc(1.15 * var(--u, 11px)); line-height: 1; }
-.lt-corner .lt-card.tiny-card .idx svg { width: calc(0.9 * var(--u, 11px)); height: calc(0.9 * var(--u, 11px)); margin-top: 0; }
 .lt-corner .lt-slap { position: absolute; top: calc(1.3 * var(--u, 11px)); color: var(--danger); }
 .card.tiny-card.lt-card.slapped { box-shadow: 0 0 0 2px var(--danger); }
 .last-sheet .last-big { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 8px 0 4px; }
@@ -1959,12 +1944,6 @@ html[data-theme="deco"] button.secondary { text-transform: none; letter-spacing:
 html[data-theme="deco"] .action-row > button, html[data-theme="deco"] .action-main > button { letter-spacing: 0.06em; }
 /* G.2.13: the Settings title row stays put while the rest of the sheet scrolls. */
 .sound-sheet .sheet-head { position: sticky; top: 0; z-index: 1; margin: -16px -18px 0; padding: 16px 18px 8px; background: var(--t-sheet); border-bottom: 1px solid var(--t-row-line); }
-/* G.8: Clean modern's court letters and suits use the readable red, as the index does. */
-html[data-theme="modern"] .card.red .court, html[data-theme="neon"] .card.red .court, html[data-theme="warehouse"] .card.red .court { color: var(--t-card-red-ink); }
-/* G.4: court cards in Modern pub and Clean modern: crown, letter and suit (option A). */
-html[data-theme="pub"] .card .court .crown, html[data-theme="modern"] .card .court .crown, html[data-theme="neon"] .card .court .crown, html[data-theme="warehouse"] .card .court .crown { display: block; width: 38cqw; height: 19cqw; fill: var(--t-accent); stroke: var(--t-card); stroke-width: 3; paint-order: stroke; }
-html[data-theme="pub"] .card .court .big-letter, html[data-theme="modern"] .card .court .big-letter, html[data-theme="neon"] .card .court .big-letter, html[data-theme="warehouse"] .card .court .big-letter { font-size: 40cqw; font-weight: 800; width: 44cqw; text-align: center; border-top: 1px solid var(--t-accent); padding-top: 1cqw; line-height: 0.95; }
-html[data-theme="pub"] .card .court .crest, html[data-theme="modern"] .card .court .crest, html[data-theme="neon"] .card .court .crest, html[data-theme="warehouse"] .card .court .crest { display: block; width: 18cqw; height: 18cqw; }
 
 /* ===== 9bl.H (4.0.0, CODE.md 9bl.H.1, H.2): Speakeasy fixes ===== */
 /* H.1: Speakeasy's SLAP!, PATHETIC!!!, HAHAHA! and Badboy words: gold letters on the black box, no dark stroke
@@ -1983,11 +1962,6 @@ html[data-theme="pub"] .popup.badboy .slap-word, html[data-theme="modern"] .popu
 html[data-theme="pub"] .popup.pathetic .pathetic-word, html[data-theme="modern"] .popup.pathetic .pathetic-word, html[data-theme="neon"] .popup.pathetic .pathetic-word, html[data-theme="warehouse"] .popup.pathetic .pathetic-word { -webkit-text-stroke: 0; text-shadow: 3px 3px 0 rgba(255, 248, 230, 0.75); }
 
 /* ===== 9bl.H.4.3 (4.0.0): Classic, the 3.12.0 look where 9bl changed a rule (not a colour) ===== */
-/* Court cards: the crown and the crest show, at main's sizes (Modern pub and Clean modern set their own). */
-html[data-theme="classic"] .card .court .crown { display: block; width: 46cqw; height: 26cqw; }
-html[data-theme="classic"] .card .court .crest { display: block; width: 20cqw; height: 20cqw; }
-/* The joker keeps its own cream-and-lilac face. */
-html[data-theme="classic"] .card.joker { background: linear-gradient(160deg, #fffaf0, #f6e3ad); color: #6a3fa0; }
 /* The three special pop-ups have their own bursts (main): HAHAHA! green, Badboy black and gold, PATHETIC grey. */
 html[data-theme="classic"] .popup.slap.badboy { background: radial-gradient(circle at 50% 40%, #fff3c4 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #f2c14e 0deg 10deg, #1d1d1b 10deg 20deg); }
 html[data-theme="classic"] .popup.badboy .slap-word { color: #f2c14e; }

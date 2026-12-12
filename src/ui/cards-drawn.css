@@ -1,0 +1,42 @@
+/*
+ * The drawn cards' CSS (SVG pips, crowns, the star joker, the court letters). The drawn cards were used up to 4.3 and
+ * are not used in the game since 4.4 (9bs); kept by the user's choice. Nothing imports this file, so the build does not
+ * include it. The rules were in src/ui/styles.css before 9bs.D.
+ */
+.card.red .idx { color: var(--t-card-red-ink); }
+.card .idx { position: absolute; left: 3%; top: 3%; width: 30%; display: flex; flex-direction: column; align-items: center; line-height: 1; z-index: 2; }
+.card .idx .r { font-size: 34cqw; font-weight: 700; letter-spacing: -0.04em; }
+.card .idx .r.ten { font-size: 29cqw; letter-spacing: -0.09em; }
+.card .idx svg { width: 22cqw; height: 22cqw; margin-top: 2cqw; }
+.card .pip-big { position: absolute; width: 74%; right: -14%; bottom: -10%; opacity: 1; }
+.card .court {
+  position: absolute; left: 34%; top: 6%; right: 6%; bottom: 6%;
+  border: var(--t-court-edge); border-radius: 4cqw;
+  background: var(--t-court-bg); color: var(--t-court-color);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw;
+}
+.card .court .crown { width: 46cqw; height: 26cqw; display: none; }
+.card .court .big-letter { font-size: 44cqw; font-weight: 700; line-height: 0.9; font-family: var(--t-font-card); font-style: var(--t-court-style); }
+.card .court .crest { width: 20cqw; height: 20cqw; display: none; }
+.card.joker { background: var(--t-card); color: var(--t-card-ink); }
+.card.joker .idx .r { font-size: 15cqw; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: -0.1em; }
+.card.joker .jstar { position: absolute; width: 62%; right: 6%; bottom: 8%; }
+/* A tiny card (seat badges, last trick row) keeps only its index. */
+.card.tiny-card .pip-big, .card.tiny-card .court, .card.tiny-card .jstar { display: none; }
+.card.tiny-card .idx { width: 40%; }
+.card.tiny-card .idx .r { font-size: 9px; }
+.card.tiny-card .idx svg { width: 7px; height: 7px; margin-top: 1px; }
+.lt-corner .lt-card.tiny-card .idx { width: auto; left: calc(0.25 * var(--u, 11px)); top: calc(0.2 * var(--u, 11px)); }
+.lt-corner .lt-card.tiny-card .idx .r { font-size: calc(1.15 * var(--u, 11px)); line-height: 1; }
+.lt-corner .lt-card.tiny-card .idx svg { width: calc(0.9 * var(--u, 11px)); height: calc(0.9 * var(--u, 11px)); margin-top: 0; }
+/* G.8: Clean modern's court letters and suits use the readable red, as the index does. */
+html[data-theme="modern"] .card.red .court, html[data-theme="neon"] .card.red .court, html[data-theme="warehouse"] .card.red .court { color: var(--t-card-red-ink); }
+/* G.4: court cards in Modern pub and Clean modern: crown, letter and suit (option A). */
+html[data-theme="pub"] .card .court .crown, html[data-theme="modern"] .card .court .crown, html[data-theme="neon"] .card .court .crown, html[data-theme="warehouse"] .card .court .crown { display: block; width: 38cqw; height: 19cqw; fill: var(--t-accent); stroke: var(--t-card); stroke-width: 3; paint-order: stroke; }
+html[data-theme="pub"] .card .court .big-letter, html[data-theme="modern"] .card .court .big-letter, html[data-theme="neon"] .card .court .big-letter, html[data-theme="warehouse"] .card .court .big-letter { font-size: 40cqw; font-weight: 800; width: 44cqw; text-align: center; border-top: 1px solid var(--t-accent); padding-top: 1cqw; line-height: 0.95; }
+html[data-theme="pub"] .card .court .crest, html[data-theme="modern"] .card .court .crest, html[data-theme="neon"] .card .court .crest, html[data-theme="warehouse"] .card .court .crest { display: block; width: 18cqw; height: 18cqw; }
+/* Court cards: the crown and the crest show, at main's sizes (Modern pub and Clean modern set their own). */
+html[data-theme="classic"] .card .court .crown { display: block; width: 46cqw; height: 26cqw; }
+html[data-theme="classic"] .card .court .crest { display: block; width: 20cqw; height: 20cqw; }
+/* The joker keeps its own cream-and-lilac face. */
+html[data-theme="classic"] .card.joker { background: linear-gradient(160deg, #fffaf0, #f6e3ad); color: #6a3fa0; }

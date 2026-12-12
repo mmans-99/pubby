@@ -12,10 +12,12 @@ import { aiStyle, setAiStyle } from '../ai/style.ts';
 import { setupVisibility, unlockAudio } from '../audio/engine.ts';
 import { currentMusicSet, currentTrack, setMusicSet, setTrack, type Track } from '../audio/music.ts';
 import { startMusicDownload } from '../audio/musicdownload.ts';
+import { startCardDownload } from './carddownload.ts';
 import { chosenSet, musicChoice, normalizeMusicChoice, setForTheme, setMusicChoice, type MusicChoice } from '../audio/musicset.ts';
 import { setSound, soundSettings } from '../audio/settings.ts';
 import { sfx, sfxLog, sfxSeen, tryAllSfx } from '../audio/sfx.ts';
 import { h } from './dom.ts';
+import { preloadDeck } from './cards.ts';
 import { startPreview } from './previewpops.ts';
 import { applyTheme, setTheme, theme, THEMES, type Theme } from './theme.ts';
 import { icon } from './icons.ts';
@@ -23,7 +25,9 @@ import { getState, update, type State } from './store.ts';
 
 export function setupSound(): void {
   setupVisibility();
-  // 9br.C.7: the theme music files download once, with the app (the set in use first).
+  // 9bs.B.3: the card pictures first (small, needed offline most), then the theme music (9br.C.7: once, with the app).
+  preloadDeck(theme());
+  startCardDownload(() => theme());
   startMusicDownload(() => chosenSet(theme(), musicChoice()));
   // Every button gives the soft tap sound (effects for what it does come from the game).
   document.addEventListener('click', (e) => {
@@ -109,7 +113,7 @@ function tableStyleRow(): HTMLElement {
     return h('button', {
       class: on ? 'style-choice on' : 'style-choice',
       'aria-pressed': on ? 'true' : 'false',
-      onclick: () => { setTheme(value); applyTheme(); update({}); },
+      onclick: () => { setTheme(value); applyTheme(); preloadDeck(value); update({}); },
     },
       h('span', { class: 'style-preview', 'data-theme-preview': value }, h('span', { class: 'card-back' })),
       h('span', { class: 'style-name' }, on ? icon('check') : null, THEME_NAMES[value]),

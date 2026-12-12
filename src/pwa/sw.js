@@ -14,6 +14,9 @@ const SHELL = __SHELL__;
 // downloads the files (src/audio/musicdownload.ts); nothing here fetches music on its own.
 // If a music file ever changes, rename this cache to pubby-music-v2 (the old one is then deleted, below).
 const MUSIC_CACHE = 'pubby-music-v1';
+// 9bs.B (4.4.0): the picture cards (dist/cards/<theme>/<name>.webp) have their own cache, filled the same way
+// (src/ui/carddownload.ts). If a card picture ever changes, rename this cache to pubby-cards-v2.
+const CARD_CACHE = 'pubby-cards-v1';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -27,7 +30,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((k) => k.startsWith('pubby-') && k !== CACHE && !k.startsWith('pubby-music-')).map((k) => caches.delete(k)),
+        keys.filter((k) => k.startsWith('pubby-') && k !== CACHE && !k.startsWith('pubby-music-') && !k.startsWith('pubby-cards-')).map((k) => caches.delete(k)),
       ))
       .then(() => self.clients.claim()),
   );
@@ -38,6 +41,20 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // 9bs.B: card pictures are cache first, like the music; a miss is fetched once, saved, and returned.
+  if (url.pathname.includes('/cards/')) {
+    event.respondWith(caches.open(CARD_CACHE).then(async (cache) => {
+      const hit = await cache.match(req);
+      if (hit) return hit;
+      const res = await fetch(req);
+      if (res.ok) {
+        try { await cache.put(req, res.clone()); } catch { /* storage full: still show the card */ }
+      }
+      return res;
+    }));
+    return;
+  }
 
   // 9br.B.2: music files are cache first; a miss is fetched once, saved, and returned.
   if (url.pathname.includes('/music/')) {

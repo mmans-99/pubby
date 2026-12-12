@@ -35,6 +35,10 @@ In Claude Code the user can stay on Opus. **No model switch is needed.** Once a 
 - **The helper is told to:** read `CLAUDE.md` and the plan section, build exactly what the plan says, run the checks from "Checks" below, update the MD files for its build (plan status lines, `TODO.md`, a `DEVLOG.md` entry marked "Haiku, build of plan …"), and report back. It must **not** commit, push or publish, and must stop and report rather than guess if the code doesn't match the plan or the plan leaves a real choice open.
 - **Opus then:** reviews the helper's changes against the plan, sends fixes back to the helper (or starts a new one) instead of coding them itself, publishes the test build and checklist (rule 5), and asks the user before committing and pushing (rules 3 and 4).
 - One helper per plan (or per slice for big plans). Never two helpers editing the same files at once.
+- **No wasted time (user 2026-12-12):**
+  - Helpers never run the full check set (`testbed/run_checks.py`). They run `npm run check`, `npm test` and only the checks for the files they changed, then report. Opus runs the full set once, after reviewing.
+  - A check that fails twice is reported, not retried: the helper stops and says what failed.
+  - Opus checks a running helper every 10 minutes (its files and logs). If nothing has moved in 10 minutes, Opus steps in at once instead of waiting for the report. When the user asks how long, answer from what has visibly finished, not a guess.
 - If a helper fails on the same problem twice, Opus works out the cause and writes the fix into `CODE.md` before starting another helper.
 - The "Switch to Opus" / "Switch back to Haiku" lines below are only for chats where the user is on Haiku as the main model (for example outside Claude Code).
 

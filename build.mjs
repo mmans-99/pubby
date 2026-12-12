@@ -76,6 +76,9 @@ copyFileSync(join(pwa, 'manifest.webmanifest'), join(dist, 'manifest.webmanifest
 // 9br.B.1 (4.3.0): the theme music files (src/pwa/music/<set>/<part>.mp3). They are not in the page or in the
 // service worker's SHELL list: sw.js saves them into its own music cache as the app downloads them.
 cpSync(join(pwa, 'music'), join(dist, 'music'), { recursive: true });
+// 9bs.B (4.4.0): the picture cards (src/pwa/cards/<theme>/<name>.webp). Same as the music: not in the SHELL list;
+// sw.js saves them into its own cards cache as the app downloads them (src/ui/carddownload.ts).
+cpSync(join(pwa, 'cards'), join(dist, 'cards'), { recursive: true });
 
 // Everything the service worker saves for offline play. './' is the app page.
 const shell = ['./', 'manifest.webmanifest', ...icons.map((f) => `icons/${f}`)];
