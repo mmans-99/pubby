@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-12 (Claude, asset upload, still 4.0.0)
+- User asked for the 16 uploaded music tracks (80s, Rock, Synth, Techno; menu, playing, results, ultimate) to be saved to GitHub for later editing. Copied to `src/audio/themes/<theme>/<state>.mp3` (about 40 MB, file names lose their random IDs). Assets only: no code, no playback change; `src/audio/music.ts` still plays the Fireside Piano tracks.
+- Committed on branch `theme-music-assets`, not merged into `main`. No version bump, no test build (asset-only change).
+- `CLAUDE.md`, `PROJECT.md`, `CODE.md` and `TODO.md` checked: no change needed.
+
 ## 2026-12-11 (Opus) — music mock-ups saved (docs and design files only, still 4.0.0)
 - User asked for synthwave and techno music in place of Fireside Piano, then four more sets (pop, rock, synth, techno), each with its own tune used in all four of its tracks, then recorded instruments instead of the browser-made ones. Sound board: https://claude.ai/artifact/9x3DMnDfxtLCVcszUwKRav, saved in `design/music-board/` (`index.html` plus 298 short MP3 samples, about 7 MB).
 - Samples: FluidR3 GM (CC BY 3.0) via midi-js-soundfonts; drums from TidalCycles Dirt-Samples and Chris Wilson's web-audio-samples (licences unclear, to check before any public release).
