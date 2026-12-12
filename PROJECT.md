@@ -1113,6 +1113,11 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Easy** stays a beginner (unchanged).
 - **Watching:** computers never ask to watch a hand. They still answer people's watch requests as before.
 
+### 12am. Reminder when recording is off (user 2026-12-12; build guide `CODE.md` 9bo.B; APPROVED, NOT BUILT; branch `play-styles`)
+- **Why:** the user forgot to switch recording on for the 11 Dec game; the recording only started in round 12.
+- **What:** in the host's lobby, with two or more people and recording off, a quiet line "Recording is off" with **Turn on**. No pop-up, nothing blocks Start, never shown on guests' phones or in single player.
+- **11 Dec recording** (`testbed/recordings/2026-12-11.json`): findings per style in `CODE.md` 9bo.A, for re-tuning the styles (12ak answer 5: a style changes only with the user's OK). The Tortoise didn't play.
+
 ## 13. Quick rules (in-game help)
 
 - **What it is:** A short, simplified rules guide inside the app.

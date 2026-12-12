@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-12 (Opus, 03:07 to 03:20) — 11 Dec recording analysed; findings for the styles and a recording reminder plan (docs and data only, still 4.1.0 unpushed)
+- User shared an 11 Dec Online game (4.0.0, 3 people and 2 Hard Like people computers, 62 rounds); the Tortoise didn't play. The user forgot to switch recording on, so it starts in round 12 (no times or hands before log 1985). Hands replayed from round 12: 51 checks, 0 mismatches.
+- Who's who: Schemer (Host) and Speedster (A) by tag; the Folder (B) by habits on a new tag. Findings per style and on the computers in `CODE.md` 9bo.A (one-off scratch scripts, not in the repo). The Folder forfeited much less than before; the Schemer and Folder played faster.
+- User said yes to a reminder when recording is off: plan `CODE.md` 9bo.B / `PROJECT.md` 12am written for a Haiku helper, not built. Recording added as `testbed/recordings/2026-12-11.json`. Pushed to branch `play-styles` on the user's instruction (not main).
+
 ## 2026-12-12 (Opus) — slap problem found and fixed (9bn), computers stop asking to watch; new test build (4.1.0, not committed, nothing to main)
 - User: computers keep leading the card that gets them slapped (seen in 4.0); stop computers asking to watch; nothing to main yet. Also asked which AI is best: 8-seat match (Classic Hard best) and a 5-player match over 100 games (Schemer 2.86, Like people Hard 2.90, Folder 2.91, Classic Hard 2.98, Speedster 3.01, Like people Normal 3.07, Tortoise 3.13, Classic Normal 3.14; gaps small).
 - Found with one-off scratch scripts (not in the repo): about 4% of leads went into a known missing suit while a safer suit was held, in every computer type: last two (73 of 3,198 leads), repeated attack leads (64), style mistakes. Plan 9bn / 12al written and approved; built by a Haiku helper (memory slappedLeads and lastSlapSuit, slapGuard after the style layer, decide no longer asks to watch, tests/ai/slapguard.test.ts).

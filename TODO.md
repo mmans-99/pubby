@@ -816,3 +816,8 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] Opus re-ran the slap check: 0 bad leads in 1,463 (2026-12-12). Arena 600 games x3: 0 refused, 0 crashed.
 - [x] Committed to branch `play-styles` on the user's word (2026-12-12), not pushed to main.
 - [ ] User phone test of 4.1.0 (play styles + 9bn). Nothing to main until the user says so.
+
+## 9bo (2026-12-12): 11 Dec recording findings and "Recording is off" reminder (`CODE.md` 9bo, `PROJECT.md` 12am; branch `play-styles`)
+- [x] 11 Dec recording added as `testbed/recordings/2026-12-11.json`; findings per style written up (9bo.A).
+- [ ] User decides which 9bo.A findings go into the styles (a style changes only with the user's OK); then re-tune `src/ai/playstyles.ts`.
+- [ ] Haiku builds 9bo.B (lobby line "Recording is off" with Turn on), next version after 4.1.0, on `play-styles`.
