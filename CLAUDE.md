@@ -75,7 +75,7 @@ Every new pop-up goes through `layer()` in `src/ui/layers.ts`, is drawn from `po
 
 - After each small step: only the test files for what changed (and `npm run check` if types changed).
 - Before the test build: `npm run check`, `npm test` (fast set), `testbed/run_checks.py --since origin/main`, and one 600-game arena run only if the way computers choose cards changed (a report, not a gate).
-- Before asking to push: `npm run test:all` once.
+- Before asking to push: `npm run test:all` once, only if the change touches the rules, the computer players or the online game (`src/rules/`, `src/session/`, `src/ai/`, `src/net/`). Otherwise the fast set from before the test build is enough (user 2026-12-12). On Windows run it as `PUBBY_SLOW=1 npx tsx --test "tests/**/*.test.ts"` (the npm script's env syntax fails in cmd).
 - Never 2000-game arena runs or `--bars` unless the user asks. Never two heavy jobs at once.
 
 ## Session checklist

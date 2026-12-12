@@ -2,6 +2,9 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-12 (Opus) — full test set rule narrowed (docs only)
+- User approved: `npm run test:all` before a push only when the change touches the rules, the computer players or the online game (`src/rules/`, `src/session/`, `src/ai/`, `src/net/`); otherwise the fast set from before the test build is enough. `CLAUDE.md` Checks updated, with the Windows command (the npm script's `PUBBY_SLOW=1` prefix fails in cmd). Not committed.
+
 ## 2026-12-12 (Opus) — 4.2.1 tested by the user, pushed to main
 - User tested the 4.2.1 test build ("Yep it works. Push it"). Full set before the push: 934 of 934 pass (`PUBBY_SLOW=1`). Committed on `play-styles`, fast-forwarded `main`, both pushed. Version 4.2.1. CLAUDE.md checked, no change needed.
 
