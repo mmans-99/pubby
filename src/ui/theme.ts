@@ -4,15 +4,15 @@
  * choice lasts for the visit only. Nothing here goes over the network or into saved games.
  */
 
-export type Theme = 'classic' | 'pub' | 'modern' | 'deco';
+export type Theme = 'classic' | 'pub' | 'modern' | 'deco' | 'neon' | 'warehouse';
 
-export const THEMES: readonly Theme[] = ['classic', 'pub', 'modern', 'deco'];
+export const THEMES: readonly Theme[] = ['classic', 'pub', 'modern', 'deco', 'neon', 'warehouse'];
 
 const KEY = 'pubby.theme.v1';
 
 /** Anything unknown or missing becomes Classic (9bl.H.4: the default). */
 export function normalizeTheme(x: unknown): Theme {
-  return x === 'pub' || x === 'modern' || x === 'deco' ? x : 'classic';
+  return x === 'pub' || x === 'modern' || x === 'deco' || x === 'neon' || x === 'warehouse' ? x : 'classic';
 }
 
 function load(): Theme {

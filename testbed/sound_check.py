@@ -5,6 +5,7 @@ after a reload, the right music for each screen, and effects from the game.
 
 Usage: npm run build && python3 testbed/sound_check.py
 """
+import mimetypes
 import pathlib
 import sys
 
@@ -12,7 +13,8 @@ from playwright.sync_api import sync_playwright
 from pwbrowser import SHOTS, launch
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-APP = (ROOT / 'dist' / 'index.html').as_uri() + '?onephone=1'  # one-phone button (hidden from the menu)
+ORIGIN = 'http://pubby.test'  # served over http like GitHub Pages, so the music files can be fetched (9br.I)
+APP = ORIGIN + '/index.html?onephone=1'  # one-phone button (hidden from the menu)
 BOT = (ROOT / 'testbed' / 'bot.js').read_text(encoding='utf-8')
 checks = []
 
@@ -20,6 +22,18 @@ checks = []
 def check(ok, what):
     checks.append((bool(ok), what))
     print(('PASS ' if ok else 'FAIL ') + what)
+
+
+def serve(route):
+    url = route.request.url
+    if not url.startswith(ORIGIN):
+        return route.abort()
+    rel = url[len(ORIGIN):].split('?')[0].lstrip('/') or 'index.html'
+    path = ROOT / 'dist' / rel
+    if not path.is_file():
+        return route.fulfill(status=404, body='not found')
+    ctype = mimetypes.guess_type(str(path))[0] or 'application/octet-stream'
+    return route.fulfill(path=str(path), content_type=ctype)
 
 
 def track(page):
@@ -49,7 +63,9 @@ def close_sheet(page):
 
 with sync_playwright() as p:
     browser = launch(p, args=['--autoplay-policy=user-gesture-required'])
-    page = browser.new_page(viewport={'width': 390, 'height': 800}, has_touch=True)
+    ctx = browser.new_context(viewport={'width': 390, 'height': 800}, has_touch=True)
+    ctx.route(f'{ORIGIN}/**', serve)
+    page = ctx.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(APP)
@@ -62,7 +78,11 @@ with sync_playwright() as p:
     check(track(page) is None, 'music stays off after the first tap (off by default)')
     check('tap' in log(page), 'tap sound on a button')
     page.get_by_role('dialog', name='Settings').locator('label.toggle').first.click()
-    page.wait_for_timeout(150)
+    # 9br.I: the file is fetched and decoded first (silence until then), so wait for it, up to 5 s.
+    try:
+        page.wait_for_function("window.pubbySound.track() === 'menu'", timeout=5000)
+    except Exception:
+        pass
     check(track(page) == 'menu', 'music switched on: menu music')
     close_sheet(page)
 

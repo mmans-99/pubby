@@ -796,6 +796,18 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] Instruments and drums are recorded samples (FluidR3 GM by Frank Wen, CC BY 3.0, via midi-js-soundfonts; drums from TidalCycles Dirt-Samples and Chris Wilson's web-audio-samples). User: still sounds less real than a Gemini (Lyria) track they made.
 - [ ] **Upgrade pass on one set (Pop or Rock first), to compare:** better free instruments (multi-layer recorded grand piano, real strings, stereo drum kit), human feel (small timing shifts, varied note strength), a proper mix (left/right placement, EQ per instrument, bus compression, better reverb). Expected: clearly better than now, still not as real as a produced track.
 - [ ] Alternative: user makes tracks in Gemini (no vocals; prompt template given 2026-12-11), Claude trims each into a clean loop and adds it to the sound board. About 1 MB per one-minute track.
+- [x] Gemini tracks uploaded to branch `theme-music-assets` (16 files); loops checked and chosen on the loop board (2026-12-12), times in `design/music-styles/loops.json`, Rock menu/results start later to skip voices.
+- [x] Mock-ups: music sets paired with table styles, two new styles (Neon 80s, Warehouse), colour check (2026-12-12, `design/music-styles/`).
+- [x] User answered `PROJECT.md` 12al-Q1 to Q5 (2026-12-12): music follows style, changeable in Settings; Classic/Speakeasy keep Fireside Piano; add Neon 80s and Warehouse; fix danger-red; Rock starts fine.
+- [x] User made Gemini Fireside Piano (2026-12-12); loops checked and picked (Fireside playing moved by the user); all 20 times in `design/music-styles/loops.json`.
+- [x] Opus plan for Haiku: `CODE.md` 9br (target 4.3.0).
+- [x] User approved 9br (2026-12-12, option 2, 80 kbps).
+- [x] Haiku helper builds 9br on branch `theme-music` (BUILT 2026-12-12, not committed; 4.3.0). Done: 9br.A (20 files, 15.4 MB, `testbed/tools/encode_music.mjs`, `musicfiles.ts`), B (build copies `dist/music`, `sw.js` music cache), C (`musicset.ts`, `music.ts`, `musicdownload.ts`), D (Settings › Music row), E (Neon 80s and Warehouse, fonts, six-style grid), F (`--t-danger-ink`), G.1 (`music_check.py`, `theme_check.py`), G.2 (`music_play_check.py`), H (version, MD files, test build).
+- [x] 9br.I built (Haiku, 2026-12-12, not committed): no old piano while a file loads; `music.ts` plays nothing until the file is ready, then a 1.5 s fade-in after silence; code-made songs removed; check added to `music_play_check.py`.
+- [ ] After the 4.3.0 push: open the live app once online, then flight mode, check every set plays (9br.H item 7).
+- [ ] Card decks from Gemini: all six styles checked and saved in `design/music-styles/decks/` (not in git, 86 MB). Next: an Opus plan to cut them to 400 x 560 and use them in the app.
+- [ ] 9br.G.3 offline check still to do: build, open once online, wait for `pubby-music-v1` to hold 20 files, block the network, check every set plays; a second build must not fetch music again. Needs a browser with a real service worker (not file://).
+- [x] 9br test build checklist: phone-tested by the user 2026-12-12 ("It's fine. Push it"). Item 7 (offline) can only be checked on the live app.
 - [ ] User picks sets/tracks; then an Opus plan for Haiku (swap the music, or a Settings › Music choice per phone, with Fireside Piano kept as an option).
 - [ ] Before any public release: credit FluidR3 (CC BY 3.0) in the app; check the drum sample licences (unclear) or replace them; check Google's terms for Gemini-made music if used.
 

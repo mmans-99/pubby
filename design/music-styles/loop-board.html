@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pubby theme music board</title>
+<meta name="claude:search" content="A sound board for twenty looping music tracks for the card game Pubby: five sets (Fireside Piano, 80s, Rock, Synth, Techno) for each part of the game (menu, playing, Ultimate Round, results). Each track plays its intro once (optionally skipping the first seconds) and then loops a chosen section, with buttons to hear the loop seam, compare the untrimmed file, and nudge the loop points by a beat. Dark card-table green with coral accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f3327;--felt:#14402f;--card:#185038;--ink:#f6f1e7;--dim:#b9cbbf;--acc:#ff5d4f;--ok:#9be38f;--warn:#ffcc5c;--line:#2a6149}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,6vw,52px)/1.05 Rubik,sans-serif;margin:0 0 10px}
+h2{font:700 26px/1.1 Rubik,sans-serif;margin:0 0 4px}
+p{margin:0 0 8px;max-width:70ch;color:var(--dim)}
+header{background:var(--felt);border-bottom:1px solid var(--line)}
+.find{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:18px}
+.find div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.find b{display:block;font:700 30px/1.1 Rubik,sans-serif;color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+input[type=range]{accent-color:var(--acc);width:160px}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--line);border:0;border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{filter:brightness(1.15)}button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.play{background:var(--acc);color:#1b0c0a;min-width:92px;font-weight:700}
+button.on{background:var(--ink);color:var(--bg)}
+section{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}
+.t{background:var(--card);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.t.live{box-shadow:0 0 0 3px var(--acc)}
+.th{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.th h3{font:700 22px Rubik,sans-serif;margin:0}
+.tag{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--bg);white-space:nowrap}
+.tag.g{color:var(--ok)}.tag.c{color:var(--warn)}
+.meta{font-size:14px;color:var(--dim);margin:0}
+.lane{position:relative;height:30px;background:var(--bg);border-radius:8px;overflow:hidden;cursor:pointer}
+.lane i{position:absolute;top:0;bottom:0;background:#ff5d4f40;border-inline:2px solid var(--acc)}
+.lane u{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(45deg,#0000 0 5px,#ffffff22 5px 9px)}
+.lane b.skip{position:absolute;top:0;bottom:0;left:0;background:repeating-linear-gradient(45deg,#0000 0 5px,#ffffff22 5px 9px)}
+.lane s{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pts{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 8px;align-items:center;font-size:14px}
+.pts input{font:16px Inter,sans-serif;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+.pts button{min-height:40px;padding:0 10px}
+.time{font:600 14px Inter;font-variant-numeric:tabular-nums;color:var(--dim)}
+textarea{width:100%;min-height:150px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.4 ui-monospace,monospace}
+.note{font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Pubby theme music</h1>
+<p>20 tracks: the new Gemini Fireside Piano set (for Classic and Speakeasy) plus the 16 from the <code>theme-music-assets</code> branch. Each track plays its intro once, then loops the marked section. The four sets you already picked keep your loop points; Fireside has the computer's suggestions, so check those by ear. Rock menu now skips its first 2 s and Rock results its first 4.75 s (striped at the start of the bar), to cut the voices: check by ear.</p>
+<div class="find">
+<div><b>0 of 16</b>loop cleanly as uploaded. Every track ends with about 2.5 s of fade-out and silence, so playing it on repeat leaves a gap.</div>
+<div><b>10 of 16</b>have a suggested loop (marked in coral) that matches cleanly. The other 6 are marked "Check by ear". 12 of the 16 loops are a whole number of bars.</div>
+<div><b>8 dB</b>loudness spread, from Techno menu (quietest) to 80s playing (loudest). "Level match" evens them out.</div>
+</div>
+<div class="bar">
+<label><input type="checkbox" id="lv" checked> Level match</label>
+<label>Volume <input type="range" id="vol" min="0" max="100" value="70"></label>
+<button id="stop">Stop all</button>
+</div>
+</div></header>
+<main id="parts"></main>
+<section class="band"><div class="wrap">
+<h2>Loop points for the game</h2>
+<p>Your nudges are saved in this browser. Copy these when you've picked your tracks; they're what the game needs to loop each one.</p>
+<div class="row" style="margin:12px 0"><button id="copy">Copy loop points</button><button id="reset">Reset all to saved picks</button><span id="cmsg" class="note"></span></div>
+<textarea id="out" readonly></textarea>
+</div></section>
+<script>
+{
+const D={"80s/menu":{"dur":180.898,"bpm":90,"rms":-17.59,"lead":0.16,"trail":2.6,"s":31.974,"e":95.961,"m":1.19,"a":0},"80s/playing":{"dur":180.088,"bpm":120.25,"rms":-16.97,"lead":0.05,"trail":2.46,"s":48.321,"e":120.33,"m":1.35,"a":0},"80s/results":{"dur":63.765,"bpm":127.75,"rms":-20.44,"lead":0.3,"trail":2.35,"s":16.138,"e":38.635,"m":2.19,"a":0},"80s/ultimate":{"dur":178.207,"bpm":136,"rms":-17.61,"lead":0.07,"trail":2.72,"s":25.704,"e":110.41,"m":0.99,"a":0},"Rock/menu":{"dur":66.56,"bpm":180,"rms":-21.17,"lead":0.07,"trail":2.67,"s":10.263,"e":52.583,"m":3.28,"a":2.0},"Rock/playing":{"dur":62.929,"bpm":127.75,"rms":-22.13,"lead":0.07,"trail":2.74,"s":8.429,"e":30.948,"m":2.09,"a":0},"Rock/results":{"dur":126.145,"bpm":127.75,"rms":-19.69,"lead":1.49,"trail":2.6,"s":31.718,"e":91.959,"m":1.94,"a":4.75},"Rock/ultimate":{"dur":61.231,"bpm":127.75,"rms":-19.64,"lead":0.07,"trail":2.67,"s":5.224,"e":52.571,"m":2.58,"a":0},"Synth/menu":{"dur":59.481,"bpm":90.75,"rms":-19.11,"lead":0.09,"trail":2.18,"s":10.704,"e":55.569,"m":2.43,"a":0},"Synth/playing":{"dur":124.761,"bpm":126,"rms":-19.81,"lead":0.05,"trail":2.39,"s":34.249,"e":95.188,"m":1.23,"a":0},"Synth/results":{"dur":179.252,"bpm":120.25,"rms":-18.4,"lead":0.02,"trail":2.74,"s":3.553,"e":131.593,"m":1.25,"a":0},"Synth/ultimate":{"dur":65.776,"bpm":129.25,"rms":-23.99,"lead":0.05,"trail":2.62,"s":18.526,"e":55.491,"m":5.02,"a":0},"Techno/menu":{"dur":63.295,"bpm":127.75,"rms":-24.89,"lead":0.07,"trail":2.48,"s":14.698,"e":37.198,"m":2.53,"a":0},"Techno/playing":{"dur":62.851,"bpm":127.75,"rms":-22.15,"lead":0.07,"trail":2.72,"s":17.903,"e":40.403,"m":4.14,"a":0},"Techno/results":{"dur":124.212,"bpm":129,"rms":-21.55,"lead":1.04,"trail":2.69,"s":31.533,"e":106.532,"m":2.18,"a":0},"Techno/ultimate":{"dur":130.429,"bpm":127.75,"rms":-21.92,"lead":0.07,"trail":2.74,"s":38.615,"e":68.615,"m":2.18,"a":0},"Fireside/menu":{"dur":177.737,"bpm":134.25,"rms":-17.93,"lead":0.05,"trail":1.14,"s":37.0126,"e":151.696,"m":1.97,"a":0},"Fireside/playing":{"dur":125.362,"bpm":110,"rms":-18.37,"lead":0.23,"trail":2.53,"s":28.3051,"e":97.9875,"m":2.43,"a":0},"Fireside/results":{"dur":127.896,"bpm":105.5,"rms":-17.83,"lead":0.33,"trail":2.6,"s":36.3857,"e":72.6116,"m":1.45,"a":0},"Fireside/ultimate":{"dur":173.845,"bpm":105.5,"rms":-19.11,"lead":0.09,"trail":2.6,"s":45.8362,"e":109.2296,"m":0.97,"a":0}};
+const THEMES=['Fireside','80s','Rock','Synth','Techno'];
+const PARTS=[['menu','Menu and lobby','Home screen, lobby and waiting for players.'],['playing','Playing','Under every normal round.'],['ultimate','Ultimate Round','The final showdown round.'],['results','Results','Scores and the winner screen.']];
+const KEY='pubby.musicboard.v2';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const pt=id=>({a:D[id].a,s:D[id].s,e:D[id].e,...(saved[id]||{})});
+const fmt=x=>{x=Math.max(0,x);return Math.floor(x/60)+':'+(x%60).toFixed(1).padStart(4,'0')};
+const ok=id=>D[id].m<=2.2;
+document.getElementById('parts').innerHTML=PARTS.map(([p,name,txt])=>`<section class="band" id="${p}"><div class="wrap"><h2>${name}</h2><p>${txt}</p><div class="grid">${THEMES.map(t=>{const id=t+'/'+p,d=D[id];return `<div class="t" data-id="${id}">
+<div class="th"><h3>${t}</h3><span class="tag ${ok(id)?'g':'c'}">${ok(id)?'Clean match':'Check by ear'}</span></div>
+<p class="meta">${fmt(d.dur)} long · about ${Math.round(d.bpm)} BPM · ${d.trail.toFixed(1)} s fade at the end</p>
+<div class="lane" title="Tap to jump here"><b class="skip"></b><i></i><u style="width:${d.trail/d.dur*100}%"></u><s></s></div>
+<div class="row"><button class="play">Play</button><button class="seam">Hear the seam</button><button class="raw">As uploaded</button><span class="time"></span></div>
+<div class="pts"><span>Start at</span><input type="number" step="0.05" min="0" class="pa"><button data-n="a,-0.25">−0.25 s</button><button data-n="a,0.25">+0.25 s</button>
+<span>Loop from</span><input type="number" step="0.01" class="ps"><button data-n="s,-1">−1 beat</button><button data-n="s,1">+1 beat</button>
+<span>Loop to</span><input type="number" step="0.01" class="pe"><button data-n="e,-1">−1 beat</button><button data-n="e,1">+1 beat</button></div>
+<p class="meta lenl"></p></div>`}).join('')}</div></div></section>`).join('');
+
+let ctx,master,cur=null;const bufs={},raws={};
+const ensure=()=>{if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.connect(ctx.destination);setVol()}return ctx.resume()};
+const setVol=()=>{if(master)master.gain.value=(document.getElementById('vol').value/100)**2};
+const gainFor=id=>document.getElementById('lv').checked?Math.min(3,10**((-20-D[id].rms)/20)):1;
+async function load(id,el){if(raws[id])return raws[id];const tm=el.querySelector('.time');
+ const r=await fetch('themes/'+id+'.mp3');const len=+r.headers.get('Content-Length')||0;const rd=r.body.getReader();let got=0,parts=[];
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;tm.textContent='Loading '+(len?Math.round(got/len*100)+'%':(got/1e6).toFixed(1)+' MB')}
+ const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+ tm.textContent='Decoding…';raws[id]=await ctx.decodeAudioData(all.buffer);return raws[id]}
+function looped(id){const raw=raws[id],{s,e}=pt(id),sr=raw.sampleRate,X=Math.round(.03*sr),S=Math.round(s*sr),E=Math.round(e*sr);
+ const b=ctx.createBuffer(raw.numberOfChannels,raw.length,sr);
+ for(let c=0;c<raw.numberOfChannels;c++){const a=raw.getChannelData(c),o=b.getChannelData(c);o.set(a);
+  if(S>=X)for(let i=0;i<X;i++){const t=i/X;o[E-X+i]=a[E-X+i]*Math.cos(t*Math.PI/2)+a[S-X+i]*Math.sin(t*Math.PI/2)}}
+ return b}
+function stop(){if(!cur)return;try{cur.src.stop()}catch(e){}cur.el.classList.remove('live');cur.el.querySelectorAll('button').forEach(b=>b.classList.remove('on'));cur.el.querySelector('.play').textContent='Play';cur.el.querySelector('.lane s').style.display='none';cur=null}
+async function play(el,mode,at){const id=el.dataset.id;await ensure();stop();
+ const btn=el.querySelector(mode==='raw'?'.raw':mode==='seam'?'.seam':'.play');const raw=await load(id,el);
+ const {s,e}=pt(id),src=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=gainFor(id);
+ src.buffer=mode==='raw'?raw:looped(id);src.loop=true;
+ if(mode==='raw'){src.loopStart=0;src.loopEnd=raw.duration}else{src.loopStart=s;src.loopEnd=e}
+ const {a}=pt(id),off=at!=null?at:mode==='seam'?Math.max(s,e-5):mode==='raw'?0:a;g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(gainFor(id),ctx.currentTime+.05);src.connect(g).connect(master);src.start(0,off);
+ cur={el,id,src,g,mode,t0:ctx.currentTime,off,s:src.loopStart,e:src.loopEnd};el.classList.add('live');btn.classList.add('on');el.querySelector('.play').textContent='Stop';el.querySelector('.lane s').style.display='block'}
+function pos(){let x=cur.off+ctx.currentTime-cur.t0;if(x>=cur.e)x=cur.s+(x-cur.s)%(cur.e-cur.s);return x}
+(function tick(){if(cur){const x=pos(),d=D[cur.id].dur;cur.el.querySelector('.lane s').style.left=(x/d*100)+'%';
+ cur.el.querySelector('.time').textContent=fmt(x)+(cur.mode==='raw'?' · whole file on repeat':x>=cur.s?' · in the loop':' · intro')}requestAnimationFrame(tick)})();
+function draw(el){const id=el.dataset.id,d=D[id],{a,s,e}=pt(id),i=el.querySelector('.lane i');el.querySelector('.lane .skip').style.width=(a/d.dur*100)+'%';el.querySelector('.pa').value=a.toFixed(2);
+ i.style.left=(s/d.dur*100)+'%';i.style.width=((e-s)/d.dur*100)+'%';el.querySelector('.ps').value=s.toFixed(2);el.querySelector('.pe').value=e.toFixed(2);
+ const bars=(e-s)/(240/d.bpm);el.querySelector('.lenl').textContent=`${a>0?`Skips the first ${a.toFixed(2)} s. `:''}Loop is ${(e-s).toFixed(2)} s, about ${bars.toFixed(1)} bars${saved[id]?' (changed here)':''}`;out()}
+function setPt(el,a,s,e){const id=el.dataset.id,d=D[id];s=Math.max(.05,Math.min(s,d.dur-1));e=Math.max(s+1,Math.min(e,d.dur));a=Math.max(0,Math.min(a,s));saved[id]={a:+a.toFixed(3),s:+s.toFixed(4),e:+e.toFixed(4)};
+ try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(x){}draw(el);if(cur&&cur.el===el&&cur.mode!=='raw')play(el,cur.mode==='seam'?'seam':'loop',cur.mode==='seam'?null:a)}
+function out(){const o={};for(const t of THEMES){o[t]={};for(const [p] of PARTS){const id=t+'/'+p,{a,s,e}=pt(id);o[t][p]={startAt:+a.toFixed(2),loopStart:+s.toFixed(3),loopEnd:+e.toFixed(3),gainDb:+(-20-D[id].rms).toFixed(1)}}}
+ document.getElementById('out').value=JSON.stringify(o,null,1)}
+const els=[...document.querySelectorAll('.t')];els.forEach(draw);
+document.getElementById('parts').addEventListener('click',ev=>{const el=ev.target.closest('.t');if(!el)return;const b=ev.target.closest('button');
+ if(ev.target.closest('.lane')){const r=ev.currentTarget&&ev.target.closest('.lane').getBoundingClientRect();const x=(ev.clientX-r.left)/r.width*D[el.dataset.id].dur;
+  play(el,cur&&cur.el===el&&cur.mode==='raw'?'raw':'loop',x);return}
+ if(!b)return;
+ if(b.classList.contains('play')){if(cur&&cur.el===el)stop();else play(el,'loop')}
+ else if(b.classList.contains('seam'))play(el,'seam');
+ else if(b.classList.contains('raw'))play(el,'raw',Math.max(0,D[el.dataset.id].dur-6));
+ else if(b.dataset.n){const [k,dir]=b.dataset.n.split(','),{a,s,e}=pt(el.dataset.id),beat=60/D[el.dataset.id].bpm*+dir;k==='a'?setPt(el,a+ +dir,s,e):k==='s'?setPt(el,a,s+beat,e):setPt(el,a,s,e+beat)}});
+document.getElementById('parts').addEventListener('change',ev=>{const el=ev.target.closest('.t');if(!el||!ev.target.matches('input'))return;setPt(el,+el.querySelector('.pa').value,+el.querySelector('.ps').value,+el.querySelector('.pe').value)});
+document.getElementById('vol').addEventListener('input',setVol);
+document.getElementById('lv').addEventListener('change',()=>{if(cur)cur.g.gain.value=gainFor(cur.id)});
+document.getElementById('stop').addEventListener('click',stop);
+document.getElementById('reset').addEventListener('click',()=>{saved={};try{localStorage.removeItem(KEY)}catch(e){}els.forEach(draw)});
+document.getElementById('copy').addEventListener('click',async()=>{const m=document.getElementById('cmsg');try{await navigator.clipboard.writeText(document.getElementById('out').value);m.textContent='Copied.'}catch(e){document.getElementById('out').select();m.textContent='Select and copy the text below.'}});
+}
+</script></body></html>

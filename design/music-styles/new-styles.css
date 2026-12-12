@@ -1,0 +1,61 @@
+.look[data-s="neon"] {
+  --t-bg: #160b2e; --t-bg-art: linear-gradient(180deg, #160b2e 55%, #2a0f45); --t-text: #f7ecff; --t-accent: #ff4fa8; --t-on-accent: #1a0614;
+  --t-btn-radius: 12px; --t-btn-font: 'Righteous', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0.02em; --t-btn-shadow: 0 0 18px rgba(255, 79, 168, 0.45);
+  --t-font-body: 'Outfit', system-ui, sans-serif; --t-font-head: 'Righteous', system-ui, sans-serif; --t-head-weight: 400;
+  --t-logo-ink: #ff4fa8; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 0 12px rgba(255, 79, 168, 0.8), 3px 3px 0 #3ee6ff; --t-logo-weight: 400;
+  --t-sheet: #221142; --t-sheet-ink: #f7ecff; --t-sheet-muted: #c3b2e0; --t-sheet-radius: 16px; --t-sheet-frame: 0 0 0 1px #ff4fa8;
+  --t-rail: #0d0620; --t-rail-edge: 0 0 0 1px #3ee6ff, 0 0 14px rgba(62, 230, 255, 0.45); --t-rail-inner: inset 0 0 0 1px rgba(62, 230, 255, 0.25);
+  --t-stitch: rgba(62, 230, 255, 0.4); --t-felt: #2b1458; --t-felt-art: repeating-linear-gradient(0deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px); --t-felt-shade: inset 0 0 30px rgba(0, 0, 0, 0.45);
+  --t-plate-bg: #0d0620; --t-plate-text: #f7ecff; --t-plate-line: transparent; --t-plate-radius: 999px;
+  --t-card: #fdf8ff; --t-card-ink: #1a1033; --t-card-red: #e0245e; --t-card-edge: transparent; --t-card-radius: 10%; --t-font-card: 'Righteous', system-ui, sans-serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: #1a0d38; --t-back-art: radial-gradient(circle at 50% 62%, #ff4fa8 0 20%, transparent 21%), repeating-linear-gradient(0deg, rgba(62, 230, 255, 0.45) 0 1px, transparent 1px 7px); --t-back-edge: #3ee6ff;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #e0479a 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #c2187a 0deg 10deg, #a8136a 10deg 20deg);
+  --t-slap-ink: #ffffff; --t-slap-ls: 0.02em; --t-slap-weight: 400; --t-font-slap: 'Righteous', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #9df3ff 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #3ee6ff 0deg 10deg, #22cce6 10deg 20deg); --t-haha-ink: #0d0620;
+  --t-yes: #2ee6a6; --t-yes-ink: #06231a; --t-no: #3d2470; --t-no-ink: #f7ecff;
+  --t-place-2: #cfc8e6; --t-place-3: #e09a62; --t-place-4: #c41a4f; --t-place-ink: #1a0614;
+  --t-turn-glow: rgba(255, 79, 168, 0.7);
+  --t-muted: #c3b2e0;
+  --t-row: #2b1752; --t-row-ink: #f7ecff; --t-row-line: #3d2470;
+  --t-tile: #221142; --t-tile-ink: #f7ecff; --t-tile-line: #3d2470;
+  --t-chip: #3d2470; --t-chip-ink: #f7ecff; --t-chip-line: transparent;
+  --t-pill: #0d0620; --t-pill-ink: #f7ecff; --t-pill-line: transparent;
+  --t-tab-on: #ff4fa8; --t-tab-on-ink: #1a0614; --t-tab-off-ink: #c3b2e0; --t-tab-line: transparent;
+  --t-note: #1d0f3a; --t-note-ink: #f7ecff; --t-note-line: #3d2470;
+  --t-no-line: transparent; --t-card-red-ink: #c81d52; --t-place-last-ink: #ffffff; --t-red-on-accent: #5c0a2e;
+}
+.look[data-s="warehouse"] {
+  --t-bg: #111213; --t-bg-art: none; --t-text: #ececec; --t-accent: #19d3ff; --t-on-accent: #04161c;
+  --t-btn-radius: 4px; --t-btn-font: 'Archivo Black', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.04em; --t-btn-shadow: none;
+  --t-font-body: 'Space Grotesk', system-ui, sans-serif; --t-font-head: 'Archivo Black', system-ui, sans-serif; --t-head-weight: 400;
+  --t-logo-ink: #ececec; --t-logo-dot: '_'; --t-logo-ls: -0.02em; --t-logo-case: uppercase; --t-logo-shadow: none; --t-logo-weight: 400;
+  --t-sheet: #1b1c1e; --t-sheet-ink: #ececec; --t-sheet-muted: #a2a6ab; --t-sheet-radius: 6px; --t-sheet-frame: 0 0 0 1px #2c2e31;
+  --t-rail: #0a0a0a; --t-rail-edge: 0 0 0 1px #2c2e31; --t-rail-inner: inset 0 0 0 1px rgba(25, 211, 255, 0.18);
+  --t-stitch: rgba(25, 211, 255, 0.3); --t-felt: #262a2e; --t-felt-art: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px); --t-felt-shade: inset 0 0 40px rgba(0, 0, 0, 0.5);
+  --t-plate-bg: #0a0a0a; --t-plate-text: #ececec; --t-plate-line: transparent; --t-plate-radius: 4px;
+  --t-card: #f4f4f2; --t-card-ink: #0f1012; --t-card-red: #e3262f; --t-card-edge: transparent; --t-card-radius: 6%; --t-font-card: 'Archivo Black', system-ui, sans-serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: #0f1012; --t-back-art: repeating-linear-gradient(90deg, rgba(25, 211, 255, 0.6) 0 1px, transparent 1px 6px); --t-back-edge: #19d3ff;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #ff5a61 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #d81f28 0deg 10deg, #b8161e 10deg 20deg);
+  --t-slap-ink: #ffffff; --t-slap-ls: 0; --t-slap-weight: 400; --t-font-slap: 'Archivo Black', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #8be9ff 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #19d3ff 0deg 10deg, #0fb8e0 10deg 20deg); --t-haha-ink: #04161c;
+  --t-yes: #19d3ff; --t-yes-ink: #04161c; --t-no: #2c2e31; --t-no-ink: #ececec;
+  --t-place-2: #c9ccd1; --t-place-3: #c98a55; --t-place-4: #c81e27; --t-place-ink: #0f1012;
+  --t-turn-glow: rgba(25, 211, 255, 0.7);
+  --t-muted: #a2a6ab;
+  --t-row: #222427; --t-row-ink: #ececec; --t-row-line: #2c2e31;
+  --t-tile: #1a1b1d; --t-tile-ink: #ececec; --t-tile-line: #2c2e31;
+  --t-chip: #2c2e31; --t-chip-ink: #ececec; --t-chip-line: transparent;
+  --t-pill: #0a0a0a; --t-pill-ink: #ececec; --t-pill-line: transparent;
+  --t-tab-on: #19d3ff; --t-tab-on-ink: #04161c; --t-tab-off-ink: #a2a6ab; --t-tab-line: transparent;
+  --t-note: #17181a; --t-note-ink: #ececec; --t-note-line: #2c2e31;
+  --t-no-line: transparent; --t-card-red-ink: #c81e27; --t-place-last-ink: #ffffff; --t-red-on-accent: #7a0c12;
+}
+/* proposed fix: red text on sheets per style (was the fixed --danger #e0533d everywhere) */
+.look[data-s="classic"]{--t-danger-ink:#e0533d}
+.look[data-s="pub"]{--t-danger-ink:#b8322c}
+.look[data-s="modern"]{--t-danger-ink:#ff6b6b}
+.look[data-s="deco"]{--t-danger-ink:#e0533d}
+.look[data-s="neon"]{--t-danger-ink:#ff6f61}
+.look[data-s="warehouse"]{--t-danger-ink:#ff6b5e}

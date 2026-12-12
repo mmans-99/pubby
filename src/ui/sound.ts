@@ -10,7 +10,9 @@ import type { AiStyle } from '../ai/people.ts';
 import { PLAY_STYLE_IDS } from '../ai/playstyles.ts';
 import { aiStyle, setAiStyle } from '../ai/style.ts';
 import { setupVisibility, unlockAudio } from '../audio/engine.ts';
-import { currentTrack, setTrack, type Track } from '../audio/music.ts';
+import { currentMusicSet, currentTrack, setMusicSet, setTrack, type Track } from '../audio/music.ts';
+import { startMusicDownload } from '../audio/musicdownload.ts';
+import { chosenSet, musicChoice, normalizeMusicChoice, setForTheme, setMusicChoice, type MusicChoice } from '../audio/musicset.ts';
 import { setSound, soundSettings } from '../audio/settings.ts';
 import { sfx, sfxLog, sfxSeen, tryAllSfx } from '../audio/sfx.ts';
 import { h } from './dom.ts';
@@ -21,6 +23,8 @@ import { getState, update, type State } from './store.ts';
 
 export function setupSound(): void {
   setupVisibility();
+  // 9br.C.7: the theme music files download once, with the app (the set in use first).
+  startMusicDownload(() => chosenSet(theme(), musicChoice()));
   // Every button gives the soft tap sound (effects for what it does come from the game).
   document.addEventListener('click', (e) => {
     const t = e.target as Element | null;
@@ -31,7 +35,7 @@ export function setupSound(): void {
     sfx('tap');
   }, true);
   // For the automated checks.
-  (window as unknown as { pubbySound: unknown }).pubbySound = { track: currentTrack, log: sfxLog, seen: () => [...sfxSeen], clear: () => sfxSeen.clear(), settings: soundSettings, tryAll: tryAllSfx };
+  (window as unknown as { pubbySound: unknown }).pubbySound = { track: currentTrack, set: currentMusicSet, log: sfxLog, seen: () => [...sfxSeen], clear: () => sfxSeen.clear(), settings: soundSettings, tryAll: tryAllSfx };
 }
 
 /** The music for what is on screen (null = none). */
@@ -45,8 +49,9 @@ export function trackFor(st: State): Track | null {
   return 'play';
 }
 
-/** After every draw. */
+/** After every draw. 9br.C.2: the music set first (a change of set counts as a track change), then the track. */
 export function syncSound(): void {
+  setMusicSet(chosenSet(theme(), musicChoice()));
   setTrack(trackFor(getState()));
 }
 
@@ -89,7 +94,7 @@ function styleRow(): HTMLElement {
 }
 
 /** 9bl.D (4.0.0): the names of the three table styles, as the player sees them. */
-export const THEME_NAMES: Record<Theme, string> = { classic: 'Classic', pub: 'Modern pub', modern: 'Clean modern', deco: 'Speakeasy' };
+export const THEME_NAMES: Record<Theme, string> = { classic: 'Classic', pub: 'Modern pub', modern: 'Clean modern', deco: 'Speakeasy', neon: 'Neon 80s', warehouse: 'Warehouse' };
 
 /** 9bl.D: the line under "Table style" names the chosen style. */
 export function themeLine(t: Theme): string {
@@ -116,6 +121,36 @@ function tableStyleRow(): HTMLElement {
       h('span', { class: 'muted small block', 'data-theme-line': current }, themeLine(current)),
     ),
     h('div', { class: 'style-choices', role: 'group', 'aria-label': 'Table style' }, ...THEMES.map(choice)),
+  );
+}
+
+/** 9br.D: the names of the music choices, as the player sees them. */
+export const MUSIC_NAMES: Record<MusicChoice, string> = { match: 'Match table style', fireside: 'Fireside Piano', '80s': '80s', rock: 'Rock', synth: 'Synth', techno: 'Techno' };
+
+/** 9br.D: the line under "Music" names the chosen set (the table style's set in brackets for Match). */
+export function musicLine(choice: MusicChoice, t: Theme): string {
+  if (choice === 'match') return `Chosen: Match table style (${MUSIC_NAMES[setForTheme(t)]}).`;
+  return `Chosen: ${MUSIC_NAMES[choice]}.`;
+}
+
+/** 9br.D: Settings › Music, straight under Table style. Same look as the other seg choices. */
+function musicRow(): HTMLElement {
+  const current = normalizeMusicChoice(musicChoice());
+  const choice = (value: MusicChoice): HTMLElement => {
+    const on = current === value;
+    return h('button', {
+      class: on ? 'seg-btn on' : 'seg-btn',
+      'aria-pressed': on ? 'true' : 'false',
+      onclick: () => { setMusicChoice(value); update({}); },
+    }, on ? icon('check') : null, MUSIC_NAMES[value]);
+  };
+  const order: MusicChoice[] = ['match', 'fireside', '80s', 'rock', 'synth', 'techno'];
+  return h('div', { class: 'sound-row style-row music-row' },
+    h('div', { class: 'grow' },
+      'Music',
+      h('span', { class: 'muted small block', 'data-music-line': current }, musicLine(current, theme())),
+    ),
+    h('div', { class: 'seg music-seg', role: 'group', 'aria-label': 'Music' }, ...order.map(choice)),
   );
 }
 
@@ -172,6 +207,7 @@ export function soundOverlay(): HTMLElement {
       row('Sound effects', s.sfxOn, s.sfxVol, 'sfxOn', 'sfxVol'),
       recordingSwitch(),
       tableStyleRow(),
+      musicRow(),
       previewRow(),
       h('p', { class: 'small sound-note' }, 'Only this phone changes. The game carries on while this is open.'),
       h('p', { class: 'small sound-note' }, 'iPhone: turn the silent switch off to hear Pubby.'),

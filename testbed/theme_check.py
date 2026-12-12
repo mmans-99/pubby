@@ -40,6 +40,8 @@ THEMES = {
     'pub': ('Modern pub', 'Fraunces', 'Figtree'),
     'modern': ('Clean modern', 'Bricolage Grotesque', 'Figtree'),
     'deco': ('Speakeasy', 'Limelight', 'Josefin Sans'),
+    'neon': ('Neon 80s', 'Righteous', 'Outfit'),  # 9br.E.4 (4.3.0)
+    'warehouse': ('Warehouse', 'Archivo Black', 'Space Grotesk'),  # 9br.E.4
 }
 
 # In-page contrast scan: returns the failing text pieces and how many were measured.
@@ -455,7 +457,7 @@ STATIC_PAIRS = [
     ('yes-ink', 'yes', 4.5),
     ('no-ink', 'no', 4.5),
 ]
-STATIC_BLOCKS = {'classic': 'Classic', 'pub': 'Modern pub', 'modern': 'Clean modern', 'deco': 'Speakeasy'}
+STATIC_BLOCKS = {'classic': 'Classic', 'pub': 'Modern pub', 'modern': 'Clean modern', 'deco': 'Speakeasy', 'neon': 'Neon 80s', 'warehouse': 'Warehouse'}
 
 
 def _lum_hex(h):
@@ -538,8 +540,8 @@ def main():
 
         open_sheet(page)
         choices = page.locator('.theme-row .style-choice')
-        check('Settings shows four table styles', choices.count() == 4, str(choices.count()))
-        check('each style has a card-back preview', page.locator('.theme-row [data-theme-preview] .card-back').count() == 4)
+        check('Settings shows six table styles', choices.count() == 6, str(choices.count()))
+        check('each style has a card-back preview', page.locator('.theme-row [data-theme-preview] .card-back').count() == 6)
 
         for key, (label, head, body) in THEMES.items():
             page.locator(f'.theme-row .style-choice:has-text("{label}")').click()
@@ -561,6 +563,14 @@ def main():
         page.reload()
         page.wait_for_selector('h1:has-text("Pubby")')
         check('the logo uses the Clean modern headline font', 'Bricolage Grotesque' in logo_family(page), logo_family(page))
+
+        # 9br.E.4 (4.3.0): the two new styles also keep their choice and their logo font.
+        for key, font in (('neon', 'Righteous'), ('warehouse', 'Archivo Black')):
+            page.evaluate(f"localStorage.setItem('pubby.theme.v1', '{key}')")
+            page.reload()
+            page.wait_for_selector('h1:has-text("Pubby")')
+            check(f'{key} is kept after a reload', theme_attr(page) == key, theme_attr(page))
+            check(f'the logo uses the {font} headline font', font in logo_family(page), logo_family(page))
 
         page.evaluate("localStorage.setItem('pubby.theme.v1', 'classic')")
         page.reload()

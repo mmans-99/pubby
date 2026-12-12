@@ -9,7 +9,7 @@
 // Usage: npm run build   (needs esbuild)
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,6 +50,11 @@ const FONTS = [
   ['Josefin Sans', 'josefin-sans-latin-wght-normal.woff2', '100 700', 'normal'],
   ['Alfa Slab One', 'alfa-slab-one-latin-400-normal.woff2', '400', 'normal'],
   ['Limelight', 'limelight-latin-400-normal.woff2', '400', 'normal'],
+  // 9br.E.4 (4.3.0): Neon 80s and Warehouse.
+  ['Righteous', 'righteous-latin-400-normal.woff2', '400', 'normal'],
+  ['Outfit', 'outfit-latin-wght-normal.woff2', '100 900', 'normal'],
+  ['Archivo Black', 'archivo-black-latin-400-normal.woff2', '400', 'normal'],
+  ['Space Grotesk', 'space-grotesk-latin-wght-normal.woff2', '300 700', 'normal'],
 ];
 const fontRules = FONTS.map(([family, file, weight, style]) => {
   const b64 = readFileSync(join(root, 'src/ui/fonts', file)).toString('base64');
@@ -68,6 +73,9 @@ writeFileSync(join(dist, 'index.html'), html);
 const icons = ['icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 for (const f of icons) copyFileSync(join(pwa, f), join(dist, 'icons', f));
 copyFileSync(join(pwa, 'manifest.webmanifest'), join(dist, 'manifest.webmanifest'));
+// 9br.B.1 (4.3.0): the theme music files (src/pwa/music/<set>/<part>.mp3). They are not in the page or in the
+// service worker's SHELL list: sw.js saves them into its own music cache as the app downloads them.
+cpSync(join(pwa, 'music'), join(dist, 'music'), { recursive: true });
 
 // Everything the service worker saves for offline play. './' is the app page.
 const shell = ['./', 'manifest.webmanifest', ...icons.map((f) => `icons/${f}`)];

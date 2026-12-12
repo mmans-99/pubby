@@ -68,6 +68,8 @@ ALL_ORDER = [
     'flash_check.py',
     # 9bl.E.2 (4.0.0): table styles (Modern pub, Clean modern, Speakeasy): fonts offline, the Settings switch, reload
     'theme_check.py',
+    # 9br.A.4 (4.3.0): the theme music files line up with their originals at the loop points
+    'music_check.py',
 ]
 ALL = set(ALL_ORDER)
 PASS_LINE = re.compile(r'checks? (passed|pass)\b')
@@ -89,6 +91,8 @@ def scripts_for(path):
         return {'lobby_check.py', 'netgame_check.py', 'netvotes_check.py', 'online_check.py'}, 'network'
     if path == 'src/ui/online.ts':
         return {'online_check.py', 'lobby_check.py'}, 'online room screens'
+    if path.startswith('src/pwa/music/') or path == 'src/audio/musicfiles.ts' or path.startswith('testbed/tools/'):
+        return {'music_check.py'}, 'theme music files and their loop table'
     if path.startswith('src/audio/'):
         return {'sound_check.py'}, 'sound'
     if path == 'src/ui/back.ts':

@@ -50,6 +50,7 @@
   --t-tab-on: #fbf6e9; --t-tab-on-ink: #1d1d1b; --t-tab-off-ink: #5d5646; --t-tab-line: transparent;
   --t-note: #fff3cf; --t-note-ink: #1d1d1b; --t-note-line: #f2c14e;
   --t-no-line: #e0533d; --t-card-red-ink: #d0312d; --t-place-last-ink: #ffffff; --t-red-on-accent: #c62828;
+  --t-danger-ink: #e0533d;
 }
 html[data-theme="pub"], [data-theme-preview="pub"] {
   --t-bg: #14110e; --t-bg-art: none; --t-text: #f3ead8; --t-accent: #d4a85a; --t-on-accent: #1b140c;
@@ -77,6 +78,7 @@ html[data-theme="pub"], [data-theme-preview="pub"] {
   --t-tab-on: #1d4a36; --t-tab-on-ink: #fbf6ea; --t-tab-off-ink: #6e6352; --t-tab-line: transparent;
   --t-note: #1b1611; --t-note-ink: #f3ead8; --t-note-line: #3a3026;
   --t-no-line: transparent; --t-card-red-ink: #b8322c; --t-place-last-ink: #fbf6ea; --t-red-on-accent: #6e1c1c;
+  --t-danger-ink: #b8322c;
 }
 html[data-theme="modern"], [data-theme-preview="modern"] {
   --t-bg: #0c1214; --t-bg-art: none; --t-text: #e9efee; --t-accent: #ffb547; --t-on-accent: #1a1204;
@@ -104,6 +106,7 @@ html[data-theme="modern"], [data-theme-preview="modern"] {
   --t-tab-on: #24363a; --t-tab-on-ink: #e9efee; --t-tab-off-ink: #93a3a2; --t-tab-line: transparent;
   --t-note: #121b1e; --t-note-ink: #e9efee; --t-note-line: #24363a;
   --t-no-line: transparent; --t-card-red-ink: #cf3a40; --t-place-last-ink: #1a1204; --t-red-on-accent: #8e1f24;
+  --t-danger-ink: #ff6b6b;
 }
 html[data-theme="deco"], [data-theme-preview="deco"] {
   --t-bg: #0b0b0c; --t-bg-art: repeating-linear-gradient(90deg, rgba(216, 182, 92, 0.06) 0 1px, transparent 1px 40px); --t-text: #f1e7cf; --t-accent: #d8b65c; --t-on-accent: #0b0b0c;
@@ -131,6 +134,65 @@ html[data-theme="deco"], [data-theme-preview="deco"] {
   --t-tab-on: transparent; --t-tab-on-ink: #d8b65c; --t-tab-off-ink: #b7a985; --t-tab-line: #d8b65c;
   --t-note: #121212; --t-note-ink: #f1e7cf; --t-note-line: rgba(216, 182, 92, 0.45);
   --t-no-line: #d8b65c; --t-card-red-ink: #9e2a2b; --t-place-last-ink: #f6efdc; --t-red-on-accent: #6b1a1b;
+  --t-danger-ink: #e0533d;
+}
+
+/* 9br.E (4.3.0): Neon 80s and Warehouse (values from design/music-styles/new-styles.css). */
+html[data-theme="neon"], [data-theme-preview="neon"] {
+  --t-bg: #160b2e; --t-bg-art: linear-gradient(180deg, #160b2e 55%, #2a0f45); --t-text: #f7ecff; --t-accent: #ff4fa8; --t-on-accent: #1a0614;
+  --t-btn-radius: 12px; --t-btn-font: 'Righteous', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0.02em; --t-btn-shadow: 0 0 18px rgba(255, 79, 168, 0.45);
+  --t-font-body: 'Outfit', system-ui, sans-serif; --t-font-head: 'Righteous', system-ui, sans-serif; --t-head-weight: 400;
+  --t-logo-ink: #ff4fa8; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 0 12px rgba(255, 79, 168, 0.8), 3px 3px 0 #3ee6ff; --t-logo-weight: 400;
+  --t-sheet: #221142; --t-sheet-ink: #f7ecff; --t-sheet-muted: #c3b2e0; --t-sheet-radius: 16px; --t-sheet-frame: 0 0 0 1px #ff4fa8;
+  --t-rail: #0d0620; --t-rail-edge: 0 0 0 1px #3ee6ff, 0 0 14px rgba(62, 230, 255, 0.45); --t-rail-inner: inset 0 0 0 1px rgba(62, 230, 255, 0.25);
+  --t-stitch: rgba(62, 230, 255, 0.4); --t-felt: #2b1458; --t-felt-art: repeating-linear-gradient(0deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px); --t-felt-shade: inset 0 0 30px rgba(0, 0, 0, 0.45);
+  --t-plate-bg: #0d0620; --t-plate-text: #f7ecff; --t-plate-line: transparent; --t-plate-radius: 999px;
+  --t-card: #fdf8ff; --t-card-ink: #1a1033; --t-card-red: #e0245e; --t-card-edge: transparent; --t-card-radius: 10%; --t-font-card: 'Righteous', system-ui, sans-serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: #1a0d38; --t-back-art: radial-gradient(circle at 50% 62%, #ff4fa8 0 20%, transparent 21%), repeating-linear-gradient(0deg, rgba(62, 230, 255, 0.45) 0 1px, transparent 1px 7px); --t-back-edge: #3ee6ff;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #e0479a 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #c2187a 0deg 10deg, #a8136a 10deg 20deg);
+  --t-slap-ink: #ffffff; --t-slap-ls: 0.02em; --t-slap-weight: 400; --t-font-slap: 'Righteous', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #9df3ff 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #3ee6ff 0deg 10deg, #22cce6 10deg 20deg); --t-haha-ink: #0d0620;
+  --t-yes: #2ee6a6; --t-yes-ink: #06231a; --t-no: #3d2470; --t-no-ink: #f7ecff;
+  --t-place-2: #cfc8e6; --t-place-3: #e09a62; --t-place-4: #c41a4f; --t-place-ink: #1a0614;
+  --t-turn-glow: rgba(255, 79, 168, 0.7);
+  --t-muted: #c3b2e0;
+  --t-row: #2b1752; --t-row-ink: #f7ecff; --t-row-line: #3d2470;
+  --t-tile: #221142; --t-tile-ink: #f7ecff; --t-tile-line: #3d2470;
+  --t-chip: #3d2470; --t-chip-ink: #f7ecff; --t-chip-line: transparent;
+  --t-pill: #0d0620; --t-pill-ink: #f7ecff; --t-pill-line: transparent;
+  --t-tab-on: #ff4fa8; --t-tab-on-ink: #1a0614; --t-tab-off-ink: #c3b2e0; --t-tab-line: transparent;
+  --t-note: #1d0f3a; --t-note-ink: #f7ecff; --t-note-line: #3d2470;
+  --t-no-line: transparent; --t-card-red-ink: #c81d52; --t-place-last-ink: #ffffff; --t-red-on-accent: #5c0a2e;
+  --t-danger-ink: #ff6f61;
+}
+html[data-theme="warehouse"], [data-theme-preview="warehouse"] {
+  --t-bg: #111213; --t-bg-art: none; --t-text: #ececec; --t-accent: #19d3ff; --t-on-accent: #04161c;
+  --t-btn-radius: 4px; --t-btn-font: 'Archivo Black', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.04em; --t-btn-shadow: none;
+  --t-font-body: 'Space Grotesk', system-ui, sans-serif; --t-font-head: 'Archivo Black', system-ui, sans-serif; --t-head-weight: 400;
+  --t-logo-ink: #ececec; --t-logo-dot: '_'; --t-logo-ls: -0.02em; --t-logo-case: uppercase; --t-logo-shadow: none; --t-logo-weight: 400;
+  --t-sheet: #1b1c1e; --t-sheet-ink: #ececec; --t-sheet-muted: #a2a6ab; --t-sheet-radius: 6px; --t-sheet-frame: 0 0 0 1px #2c2e31;
+  --t-rail: #0a0a0a; --t-rail-edge: 0 0 0 1px #2c2e31; --t-rail-inner: inset 0 0 0 1px rgba(25, 211, 255, 0.18);
+  --t-stitch: rgba(25, 211, 255, 0.3); --t-felt: #262a2e; --t-felt-art: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px); --t-felt-shade: inset 0 0 40px rgba(0, 0, 0, 0.5);
+  --t-plate-bg: #0a0a0a; --t-plate-text: #ececec; --t-plate-line: transparent; --t-plate-radius: 4px;
+  --t-card: #f4f4f2; --t-card-ink: #0f1012; --t-card-red: #e3262f; --t-card-edge: transparent; --t-card-radius: 6%; --t-font-card: 'Archivo Black', system-ui, sans-serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: #0f1012; --t-back-art: repeating-linear-gradient(90deg, rgba(25, 211, 255, 0.6) 0 1px, transparent 1px 6px); --t-back-edge: #19d3ff;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #ff5a61 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #d81f28 0deg 10deg, #b8161e 10deg 20deg);
+  --t-slap-ink: #ffffff; --t-slap-ls: 0; --t-slap-weight: 400; --t-font-slap: 'Archivo Black', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #8be9ff 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #19d3ff 0deg 10deg, #0fb8e0 10deg 20deg); --t-haha-ink: #04161c;
+  --t-yes: #19d3ff; --t-yes-ink: #04161c; --t-no: #2c2e31; --t-no-ink: #ececec;
+  --t-place-2: #c9ccd1; --t-place-3: #c98a55; --t-place-4: #c81e27; --t-place-ink: #0f1012;
+  --t-turn-glow: rgba(25, 211, 255, 0.7);
+  --t-muted: #a2a6ab;
+  --t-row: #222427; --t-row-ink: #ececec; --t-row-line: #2c2e31;
+  --t-tile: #1a1b1d; --t-tile-ink: #ececec; --t-tile-line: #2c2e31;
+  --t-chip: #2c2e31; --t-chip-ink: #ececec; --t-chip-line: transparent;
+  --t-pill: #0a0a0a; --t-pill-ink: #ececec; --t-pill-line: transparent;
+  --t-tab-on: #19d3ff; --t-tab-on-ink: #04161c; --t-tab-off-ink: #a2a6ab; --t-tab-line: transparent;
+  --t-note: #17181a; --t-note-ink: #ececec; --t-note-line: #2c2e31;
+  --t-no-line: transparent; --t-card-red-ink: #c81e27; --t-place-last-ink: #ffffff; --t-red-on-accent: #7a0c12;
+  --t-danger-ink: #ff6b5e;
 }
 
 * { box-sizing: border-box; }
@@ -477,7 +539,7 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
 /* ===== Slice 2: table, dealing, play, pop-ups ===== */
 
 .red-text { color: #ff8a80; }
-.sheet .red-text { color: var(--danger); }
+.sheet .red-text { color: var(--t-danger-ink); }
 .card .red-text { color: var(--t-card-red-ink); }
 
 /* Seats along the top */
@@ -606,7 +668,7 @@ table.results { width: 100%; border-collapse: collapse; }
 }
 .popup-icon { font-size: 2.6rem; line-height: 1; }
 .popup-title { font-size: 1.5rem; font-weight: 900; }
-.loser-line { font-size: 1.2rem; font-weight: 800; color: var(--danger); }
+.loser-line { font-size: 1.2rem; font-weight: 800; color: var(--t-danger-ink); }
 .popup-ok { margin-top: 6px; min-width: 120px; }
 @keyframes pop { from { transform: scale(0.6); opacity: 0; } }
 
@@ -725,7 +787,7 @@ html:has(.results-footer .react-inline) .phrase-chip { background: rgba(0, 0, 0,
 .vote-says { font-size: 1.2rem; font-weight: 800; color: var(--t-sheet-muted); }
 .vote-word { font-size: 4rem; font-weight: 900; line-height: 1; letter-spacing: 0.02em; animation: stamp 0.4s cubic-bezier(.2, 1.8, .4, 1) 0.25s both; }
 .vote-word.yes { color: var(--t-yes); }
-.vote-word.no { color: var(--danger); }
+.vote-word.no { color: var(--t-danger-ink); }
 .popup.seen .vote-word { animation: none; }
 
 /* 9ai.4 (2.36): the vote card: solid, one row per player, YES and NO underneath. */
@@ -908,7 +970,7 @@ table.trivia-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; 
 
 .net-big { font-size: 1.25rem; font-weight: 700; }
 .net-big.ok { color: #9be39b; }
-.net-big.bad { color: var(--danger); }
+.net-big.bad { color: var(--t-danger-ink); }
 .net-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .qr { width: min(86vw, 380px); align-self: center; background: #fff; border-radius: 12px; padding: 4px; }
 .qr svg { display: block; width: 100%; height: auto; }
@@ -1102,7 +1164,7 @@ button.chip-info { min-height: 34px; }
 .lt-label { color: var(--t-muted); font-size: 0.8rem; margin-right: 2px; }
 .card.tiny-card { width: 26px; aspect-ratio: 5 / 7; border-radius: 4px; padding: 0; gap: 0; animation: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); }
 .card.tiny-card.slapped { box-shadow: 0 0 0 2px var(--danger); }
-.lt-slap { color: var(--danger); margin-left: 2px; }
+.lt-slap { color: var(--t-danger-ink); margin-left: 2px; }
 .play-red { color: #ff8a80; }
 button .play-red, .me-pill.turn-label .play-red, .turn-name .play-red, .pill.mine .play-red { color: var(--t-red-on-accent); }
 
@@ -1663,7 +1725,7 @@ html[data-theme] .sheet .score-sheet table.results td, html[data-theme] .sheet .
 html[data-theme] .sheet .score-sheet table.results th { color: var(--t-sheet-muted); }
 html[data-theme] .sheet .score-sheet table.results th:nth-child(2), html[data-theme] .sheet .score-sheet table.results td:nth-child(2), html[data-theme] .sheet .score-sheet table.results th:last-child, html[data-theme] .sheet .score-sheet table.results td:last-child { background: var(--t-sheet); }
 html[data-theme] .sheet .score-sheet table.results tr.me-row td { background: color-mix(in srgb, var(--t-accent) 22%, var(--t-sheet)); font-weight: 800; }
-html[data-theme] .sheet .score-sheet table.results td.lost { color: var(--danger); }
+html[data-theme] .sheet .score-sheet table.results td.lost { color: var(--t-danger-ink); }
 /* 9bp.J (4.2.0): Places rows inside the Stats sheet use the sheet's cream and ink (the page colours clashed with it). */
 html[data-theme] .sheet .place-row { background: color-mix(in srgb, var(--t-sheet-ink) 6%, var(--t-sheet)); color: var(--t-sheet-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-sheet-ink) 12%, transparent); }
 html[data-theme] .sheet .place-row.mine { background: color-mix(in srgb, var(--t-accent) 22%, var(--t-sheet)); border: 1.5px solid var(--t-accent); }
@@ -1873,7 +1935,8 @@ button.voice-mute.gold { border: 2px solid var(--t-accent); }
 
 /* 9bl.D (4.0.0): Settings › Table style. Three choices side by side; each shows a card back in its own style
    (the [data-theme-preview] wrapper sets that style's variables). Chosen = filled accent with a check. */
-.style-choices { display: flex; gap: 8px; width: 100%; }
+/* 9br.E.5 (4.3.0): six styles: two rows of three (on a phone too). */
+.style-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .style-choice {
   flex: 1 1 0; min-width: 0; min-height: 0; padding: 8px 4px;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -1897,11 +1960,11 @@ html[data-theme="deco"] .action-row > button, html[data-theme="deco"] .action-ma
 /* G.2.13: the Settings title row stays put while the rest of the sheet scrolls. */
 .sound-sheet .sheet-head { position: sticky; top: 0; z-index: 1; margin: -16px -18px 0; padding: 16px 18px 8px; background: var(--t-sheet); border-bottom: 1px solid var(--t-row-line); }
 /* G.8: Clean modern's court letters and suits use the readable red, as the index does. */
-html[data-theme="modern"] .card.red .court { color: var(--t-card-red-ink); }
+html[data-theme="modern"] .card.red .court, html[data-theme="neon"] .card.red .court, html[data-theme="warehouse"] .card.red .court { color: var(--t-card-red-ink); }
 /* G.4: court cards in Modern pub and Clean modern: crown, letter and suit (option A). */
-html[data-theme="pub"] .card .court .crown, html[data-theme="modern"] .card .court .crown { display: block; width: 38cqw; height: 19cqw; fill: var(--t-accent); stroke: var(--t-card); stroke-width: 3; paint-order: stroke; }
-html[data-theme="pub"] .card .court .big-letter, html[data-theme="modern"] .card .court .big-letter { font-size: 40cqw; font-weight: 800; width: 44cqw; text-align: center; border-top: 1px solid var(--t-accent); padding-top: 1cqw; line-height: 0.95; }
-html[data-theme="pub"] .card .court .crest, html[data-theme="modern"] .card .court .crest { display: block; width: 18cqw; height: 18cqw; }
+html[data-theme="pub"] .card .court .crown, html[data-theme="modern"] .card .court .crown, html[data-theme="neon"] .card .court .crown, html[data-theme="warehouse"] .card .court .crown { display: block; width: 38cqw; height: 19cqw; fill: var(--t-accent); stroke: var(--t-card); stroke-width: 3; paint-order: stroke; }
+html[data-theme="pub"] .card .court .big-letter, html[data-theme="modern"] .card .court .big-letter, html[data-theme="neon"] .card .court .big-letter, html[data-theme="warehouse"] .card .court .big-letter { font-size: 40cqw; font-weight: 800; width: 44cqw; text-align: center; border-top: 1px solid var(--t-accent); padding-top: 1cqw; line-height: 0.95; }
+html[data-theme="pub"] .card .court .crest, html[data-theme="modern"] .card .court .crest, html[data-theme="neon"] .card .court .crest, html[data-theme="warehouse"] .card .court .crest { display: block; width: 18cqw; height: 18cqw; }
 
 /* ===== 9bl.H (4.0.0, CODE.md 9bl.H.1, H.2): Speakeasy fixes ===== */
 /* H.1: Speakeasy's SLAP!, PATHETIC!!!, HAHAHA! and Badboy words: gold letters on the black box, no dark stroke
@@ -1917,7 +1980,7 @@ html[data-theme="deco"] .note-layer > .round-note { box-shadow: inset 0 0 0 1px 
    stroke or dark offset shadow, so the dark letters stay clear on the green, gold and grey bursts. SLAP! is unchanged. */
 html[data-theme="pub"] .popup.haha .slap-word, html[data-theme="modern"] .popup.haha .slap-word,
 html[data-theme="pub"] .popup.badboy .slap-word, html[data-theme="modern"] .popup.badboy .slap-word,
-html[data-theme="pub"] .popup.pathetic .pathetic-word, html[data-theme="modern"] .popup.pathetic .pathetic-word { -webkit-text-stroke: 0; text-shadow: 3px 3px 0 rgba(255, 248, 230, 0.75); }
+html[data-theme="pub"] .popup.pathetic .pathetic-word, html[data-theme="modern"] .popup.pathetic .pathetic-word, html[data-theme="neon"] .popup.pathetic .pathetic-word, html[data-theme="warehouse"] .popup.pathetic .pathetic-word { -webkit-text-stroke: 0; text-shadow: 3px 3px 0 rgba(255, 248, 230, 0.75); }
 
 /* ===== 9bl.H.4.3 (4.0.0): Classic, the 3.12.0 look where 9bl changed a rule (not a colour) ===== */
 /* Court cards: the crown and the crest show, at main's sizes (Modern pub and Clean modern set their own). */

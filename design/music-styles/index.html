@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pubby music and table styles</title>
+<meta name="claude:search" content="Mock-ups pairing Pubby's four new music sets with its table styles: Modern pub with Rock, Clean modern with Synth, and two new styles, Neon 80s and Warehouse (techno). Each style shows the home screen, the table, the Ultimate Round, results, pop-ups and settings as phone screens, with the matching music loop on a play button, and a colour contrast check for every text and background pair.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..900&family=Figtree:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Josefin+Sans:wght@400;600;700&family=Alfa+Slab+One&family=Limelight&family=Righteous&family=Outfit:wght@400;600;700&family=Archivo+Black&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--pg:#0e0f10;--ink:#f2efe8;--dim:#b4b0a6;--acc:#ff6b4a;--line:#2a2b2d;--danger:#e0533d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--pg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,44px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,5.5vw,50px)/1.05 'Bricolage Grotesque',sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+h2{font:800 28px/1.1 'Bricolage Grotesque',sans-serif;margin:0 0 6px}
+h3{font:700 18px/1.2 Figtree,sans-serif;margin:0 0 4px}
+p{margin:0 0 8px;max-width:72ch;color:var(--dim)}
+button{font:600 15px Figtree,sans-serif;color:inherit;cursor:pointer;min-height:44px}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:18px}
+.pair{border:0;border-radius:14px;padding:12px 14px;text-align:left;background:#1a1b1d;display:flex;flex-direction:column;gap:2px}
+.pair b{font:700 17px Figtree}.pair span{font-size:14px;color:var(--dim)}
+.pair.on{box-shadow:0 0 0 3px var(--acc);background:#232426}
+.pair i{font-style:normal;font-size:13px;color:var(--acc);font-weight:700}
+.stage{border-top:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.cap{font-size:14px;font-weight:700;color:var(--dim);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mbtn{min-height:36px;border:0;border-radius:99px;padding:0 12px;background:#2a2b2d;color:var(--ink);font-size:13px}
+.mbtn.on{background:var(--acc);color:#1b0c08}
+.note{font-size:14px;color:var(--dim)}
+/* ---------- the mock app, all from --t-* ---------- */
+.look{font-family:var(--t-font-body);color:var(--t-text)}
+.phone{width:272px;height:560px;border-radius:34px;padding:8px;background:#050505;box-shadow:0 18px 40px #0009;flex:none}
+.scr{width:100%;height:100%;border-radius:27px;overflow:hidden;position:relative;background:var(--t-bg-art),var(--t-bg);background-color:var(--t-bg);display:flex;flex-direction:column}
+.top{display:flex;gap:6px;align-items:center;padding:12px 12px 0;font-size:12px}
+.chip{background:var(--t-chip);color:var(--t-chip-ink);box-shadow:inset 0 0 0 1px var(--t-chip-line);border-radius:8px;padding:3px 8px;font-weight:700}
+.ib{margin-left:auto;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.25);display:grid;place-items:center}
+.ib+.ib{margin-left:0}
+.ib svg{width:16px;height:16px;stroke:var(--t-text);fill:none;stroke-width:1.8}
+.logo{font-family:var(--t-font-head);font-weight:var(--t-logo-weight);color:var(--t-logo-ink);letter-spacing:var(--t-logo-ls);text-transform:var(--t-logo-case);text-shadow:var(--t-logo-shadow);font-size:52px;line-height:1;text-align:center}
+.logo::after{content:var(--t-logo-dot);color:var(--t-accent)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;border-radius:var(--t-btn-radius);font-family:var(--t-btn-font);text-transform:var(--t-btn-case);letter-spacing:var(--t-btn-ls);font-weight:700;font-size:15px;border:0}
+.btn.p{background:var(--t-accent);color:var(--t-on-accent);box-shadow:var(--t-btn-shadow)}
+.btn.s{background:var(--t-tile);color:var(--t-tile-ink);box-shadow:inset 0 0 0 1px var(--t-tile-line);text-transform:none;letter-spacing:0;font-family:var(--t-font-body)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tiles div{background:var(--t-tile);color:var(--t-tile-ink);box-shadow:inset 0 0 0 1px var(--t-tile-line);border-radius:var(--t-btn-radius);font-size:12px;text-align:center;padding:10px 2px}
+.muted{color:var(--t-muted)}
+/* cards */
+.card{position:absolute;width:var(--w);aspect-ratio:5/7;container-type:inline-size;background:var(--t-card);color:var(--t-card-ink);border-radius:var(--t-card-radius);box-shadow:0 0 0 1px var(--t-card-edge),0 3px 8px #0006;font-family:var(--t-font-card);font-weight:800}
+.card.red{color:var(--t-card-red-ink)}
+.card .ix{position:absolute;left:7cqw;top:5cqw;font-size:26cqw;line-height:.95;text-align:center}
+.card .pip{position:absolute;inset:0;display:grid;place-items:center;font-size:48cqw}
+.card.red .pip{color:var(--t-card-red)}
+.card .crt{position:absolute;inset:0;display:grid;place-items:center}
+.card .crt b{font-size:44cqw;font-style:var(--t-court-style);background:var(--t-court-bg);color:var(--t-court-color);border:var(--t-court-edge);padding:2cqw 8cqw}
+.back{position:absolute;width:var(--w);aspect-ratio:5/7;border-radius:var(--t-card-radius);background:var(--t-back-art),var(--t-back);border:2px solid var(--t-back-edge);box-shadow:0 2px 5px #0006}
+/* table */
+.tbl{position:relative;flex:1}
+.rail{position:absolute;left:10px;right:10px;top:34px;bottom:150px;border-radius:999px;background:var(--t-rail);box-shadow:var(--t-rail-edge),var(--t-rail-inner);padding:9px}
+.felt{position:relative;width:100%;height:100%;border-radius:999px;background:var(--t-felt-art),var(--t-felt);box-shadow:var(--t-felt-shade)}
+.felt::after{content:'';position:absolute;inset:6px;border-radius:999px;border:1px solid var(--t-stitch)}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;transform:translateX(-50%);z-index:2}
+.plate{background:var(--t-plate-bg);color:var(--t-plate-text);box-shadow:inset 0 0 0 1px var(--t-plate-line);border-radius:var(--t-plate-radius);font-size:11px;font-weight:700;padding:2px 8px;white-space:nowrap}
+.seat.turn .plate{box-shadow:0 0 0 2px var(--t-accent),0 0 12px var(--t-turn-glow)}
+.fan{position:relative;width:46px;height:26px}
+.tag{position:absolute;left:50%;transform:translateX(-50%);top:44%;background:var(--t-accent);color:var(--t-on-accent);border-radius:999px;font-size:11px;font-weight:700;padding:2px 9px;white-space:nowrap;z-index:2}
+.hand{position:absolute;left:0;right:0;bottom:56px;height:84px}
+.playbar{position:absolute;left:12px;right:12px;bottom:12px}
+.banner{margin:8px 12px 0;padding:6px 10px;border-radius:12px;border:1.5px solid rgba(224,83,61,.7);background:linear-gradient(180deg,rgba(198,40,40,.35),rgba(198,40,40,.15));font-size:12px;font-weight:700;text-align:center;color:var(--t-text)}
+.talk{box-shadow:0 0 0 3px #6fd08c,0 0 0 7px rgba(111,208,140,.35)!important}
+/* sheets and pop-ups */
+.sheet{background:var(--t-sheet);color:var(--t-sheet-ink);border-radius:var(--t-sheet-radius);box-shadow:var(--t-sheet-frame),0 18px 40px #0008;padding:14px}
+.sheet .h{font-family:var(--t-font-head);font-weight:var(--t-head-weight);font-size:22px;line-height:1.1}
+.sheet .m{color:var(--t-sheet-muted);font-size:13px}
+.prow{display:flex;align-items:center;gap:8px;background:var(--t-row);color:var(--t-row-ink);border-bottom:1px solid var(--t-row-line);padding:6px 8px;font-size:13px}
+.badge{width:38px;text-align:center;border-radius:99px;font-size:11px;font-weight:800;padding:2px 0;color:var(--t-place-ink)}
+.tabs{display:flex;gap:4px;font-size:12px;margin:8px 0}
+.tabs span{padding:3px 10px;border-radius:99px;color:var(--t-tab-off-ink)}
+.tabs .on{background:var(--t-tab-on);color:var(--t-tab-on-ink);box-shadow:inset 0 -1px 0 var(--t-tab-line)}
+.yn{display:flex;gap:8px;margin-top:10px}
+.yn div{flex:1;text-align:center;border-radius:12px;padding:10px;font-weight:800}
+.pop{width:240px;border-radius:22px;padding:18px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;border:3px solid #0004}
+.pop .w{font-family:var(--t-font-slap);font-weight:var(--t-slap-weight);letter-spacing:var(--t-slap-ls);font-size:52px;line-height:1}
+.pop.slap{background:var(--t-slap-burst)}
+.pop.slap .w{color:var(--t-slap-ink);-webkit-text-stroke:2px #0008;text-shadow:4px 4px 0 #0008}
+.pop.haha{background:var(--t-haha-burst)}
+.pop.haha .w{color:var(--t-haha-ink);font-size:42px;text-shadow:3px 3px 0 rgba(255,248,230,.6)}
+.pill{background:var(--t-pill);color:var(--t-pill-ink);box-shadow:inset 0 0 0 1px var(--t-pill-line);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.stylebtn{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;padding:6px 2px;border-radius:10px;background:var(--t-row);color:var(--t-row-ink)}
+.stylebtn.on{box-shadow:0 0 0 2px var(--t-accent)}
+.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+.mini{position:relative;width:20px;height:28px;border-radius:3px;border:1.5px solid var(--t-back-edge);background:var(--t-back-art),var(--t-back)}
+.seg{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.seg span{font-size:12px;padding:5px 9px;border-radius:99px;background:var(--t-row);color:var(--t-row-ink);box-shadow:inset 0 0 0 1px var(--t-row-line)}
+.seg .on{background:var(--t-accent);color:var(--t-on-accent)}
+/* check table */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--dim);font-weight:600}
+.scroll{overflow-x:auto}
+.sw{display:inline-block;width:42px;height:22px;border-radius:5px;font:700 12px/22px Figtree;text-align:center;vertical-align:middle;box-shadow:0 0 0 1px #fff2}
+.ok{color:#8fe08f;font-weight:700}.bad{color:#ff7a6b;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin:14px 0}
+.sum div{background:#1a1b1d;border-radius:12px;padding:10px 12px;font-size:14px;color:var(--dim)}
+.sum b{display:block;font:800 26px/1.1 'Bricolage Grotesque';color:var(--ink)}
+.q{background:#1a1b1d;border-radius:14px;padding:14px 16px;margin-top:12px}
+.q b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.look[data-s="classic"] {
+  --t-bg: #133d18; --t-bg-art: radial-gradient(120% 80% at 50% 0%, #1a4f20, #133d18 45%, #0c2b10); --t-text: #fbf6e9; --t-accent: #f2c14e; --t-on-accent: #1d1d1b;
+  --t-btn-radius: 14px; --t-btn-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  --t-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-head-weight: 800;
+  --t-logo-ink: #f2c14e; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 900;
+  --t-sheet: #fbf6e9; --t-sheet-ink: #1d1d1b; --t-sheet-muted: #5d5646; --t-sheet-radius: 18px; --t-sheet-frame: 0 0 #0000;
+  --t-rail: #5d3a1a; --t-rail-edge: 0 0 #0000; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
+  --t-stitch: rgba(251, 246, 233, 0.28); --t-felt: radial-gradient(100% 120% at 50% 0%, #2e7d32, #1b5e20); --t-felt-art: none; --t-felt-shade: inset 0 0 26px rgba(0, 0, 0, 0.55);
+  --t-plate-bg: rgba(0, 0, 0, 0.32); --t-plate-text: #fbf6e9; --t-plate-line: transparent; --t-plate-radius: 999px;
+  --t-card: #fbf8f1; --t-card-ink: #1d1d1b; --t-card-red: #d0312d; --t-card-edge: rgba(0, 0, 0, 0.18); --t-card-radius: 7%/5%; --t-font-card: Georgia, 'Times New Roman', serif;
+  --t-court-bg: linear-gradient(170deg, #fff5d8, #f4dfa6); --t-court-edge: 2px solid currentColor; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: linear-gradient(160deg, #b71c1c, #7f0000); --t-back-art: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 6px, transparent 6px 12px); --t-back-edge: #fbf6e9;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #fff59d 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #ffeb3b 0deg 10deg, #ffc107 10deg 20deg);
+  --t-slap-ink: #e53935; --t-slap-ls: 0.02em; --t-slap-weight: 900; --t-font-slap: Impact, 'Arial Black', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #e1f5c4 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #aed581 0deg 10deg, #7cb342 10deg 20deg); --t-haha-ink: #8e24aa;
+  --t-yes: #43a047; --t-yes-ink: #ffffff; --t-no: #e0533d; --t-no-ink: #ffffff;
+  --t-place-2: #c9ced6; --t-place-3: #cd8b4e; --t-place-4: #e0533d; --t-place-ink: #1d1d1b;
+  --t-turn-glow: rgba(242, 193, 78, 0.6);
+  --t-muted: rgba(251, 246, 233, 0.72);
+  --t-row: #ffffff; --t-row-ink: #1d1d1b; --t-row-line: #e8e1cf;
+  --t-tile: #fbf6e9; --t-tile-ink: #1d1d1b; --t-tile-line: transparent;
+  --t-chip: #fbf6e9; --t-chip-ink: #1d1d1b; --t-chip-line: transparent;
+  --t-pill: #fbf6e9; --t-pill-ink: #1d1d1b; --t-pill-line: transparent;
+  --t-tab-on: #fbf6e9; --t-tab-on-ink: #1d1d1b; --t-tab-off-ink: #5d5646; --t-tab-line: transparent;
+  --t-note: #fff3cf; --t-note-ink: #1d1d1b; --t-note-line: #f2c14e;
+  --t-no-line: #e0533d; --t-card-red-ink: #d0312d; --t-place-last-ink: #ffffff; --t-red-on-accent: #c62828;
+}
+.look[data-s="pub"] {
+  --t-bg: #14110e; --t-bg-art: none; --t-text: #f3ead8; --t-accent: #d4a85a; --t-on-accent: #1b140c;
+  --t-btn-radius: 14px; --t-btn-font: 'Figtree', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  --t-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: 'Fraunces', Georgia, serif; --t-head-weight: 800;
+  --t-logo-ink: #d4a85a; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 800;
+  --t-sheet: #fbf6ea; --t-sheet-ink: #1b1916; --t-sheet-muted: #6e6352; --t-sheet-radius: 18px; --t-sheet-frame: 0 0 #0000;
+  --t-rail: #4a2a18; --t-rail-edge: 0 0 0 1px #d4a85a; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
+  --t-stitch: rgba(212, 168, 90, 0.35); --t-felt: #1d4a36; --t-felt-art: none; --t-felt-shade: inset 0 0 40px rgba(0, 0, 0, 0.35);
+  --t-plate-bg: #14110e; --t-plate-text: #f3ead8; --t-plate-line: transparent; --t-plate-radius: 999px;
+  --t-card: #fbf6ea; --t-card-ink: #1b1916; --t-card-red: #b8322c; --t-card-edge: transparent; --t-card-radius: 10%; --t-font-card: 'Fraunces', Georgia, serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: italic;
+  --t-back: #1d4a36; --t-back-art: repeating-linear-gradient(45deg, rgba(212, 168, 90, 0.22) 0 1px, transparent 1px 9px), repeating-linear-gradient(-45deg, rgba(212, 168, 90, 0.22) 0 1px, transparent 1px 9px); --t-back-edge: #fbf6ea;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #d9574f 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #b8322c 0deg 10deg, #a32a25 10deg 20deg);
+  --t-slap-ink: #fbf6ea; --t-slap-ls: 0.02em; --t-slap-weight: 400; --t-font-slap: 'Alfa Slab One', Georgia, serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #e6c58a 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #d4a85a 0deg 10deg, #b98c45 10deg 20deg); --t-haha-ink: #1b140c;
+  --t-yes: #1d4a36; --t-yes-ink: #fbf6ea; --t-no: #b8322c; --t-no-ink: #fbf6ea;
+  --t-place-2: #c4c1b8; --t-place-3: #b9794a; --t-place-4: #b8322c; --t-place-ink: #1b1916;
+  --t-turn-glow: rgba(212, 168, 90, 0.6);
+  --t-muted: #b5a68c;
+  --t-row: #f3ecdc; --t-row-ink: #1b1916; --t-row-line: #e2d6bd;
+  --t-tile: #221c16; --t-tile-ink: #f3ead8; --t-tile-line: #3a3026;
+  --t-chip: #221c16; --t-chip-ink: #f3ead8; --t-chip-line: transparent;
+  --t-pill: #14110e; --t-pill-ink: #f3ead8; --t-pill-line: transparent;
+  --t-tab-on: #1d4a36; --t-tab-on-ink: #fbf6ea; --t-tab-off-ink: #6e6352; --t-tab-line: transparent;
+  --t-note: #1b1611; --t-note-ink: #f3ead8; --t-note-line: #3a3026;
+  --t-no-line: transparent; --t-card-red-ink: #b8322c; --t-place-last-ink: #fbf6ea; --t-red-on-accent: #6e1c1c;
+}
+.look[data-s="modern"] {
+  --t-bg: #0c1214; --t-bg-art: none; --t-text: #e9efee; --t-accent: #ffb547; --t-on-accent: #1a1204;
+  --t-btn-radius: 16px; --t-btn-font: 'Bricolage Grotesque', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  --t-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: 'Bricolage Grotesque', system-ui, sans-serif; --t-head-weight: 800;
+  --t-logo-ink: #ffffff; --t-logo-dot: '.'; --t-logo-ls: -0.04em; --t-logo-case: none; --t-logo-shadow: none; --t-logo-weight: 800;
+  --t-sheet: #162124; --t-sheet-ink: #e9efee; --t-sheet-muted: #93a3a2; --t-sheet-radius: 20px; --t-sheet-frame: 0 0 0 1px #24363a;
+  --t-rail: #0a2624; --t-rail-edge: 0 0 0 1px #1d3d3a; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
+  --t-stitch: rgba(255, 255, 255, 0.08); --t-felt: #14514d; --t-felt-art: none; --t-felt-shade: inset 0 0 #0000;
+  --t-plate-bg: #0c1214; --t-plate-text: #e9efee; --t-plate-line: transparent; --t-plate-radius: 999px;
+  --t-card: #ffffff; --t-card-ink: #111619; --t-card-red: #e5484d; --t-card-edge: transparent; --t-card-radius: 10%; --t-font-card: 'Bricolage Grotesque', system-ui, sans-serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: #ffb547; --t-back-art: repeating-linear-gradient(45deg, rgba(17, 22, 25, 0.28) 0 1px, transparent 1px 7px); --t-back-edge: #ffb547;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #ff7a7d 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #e5484d 0deg 10deg, #c93a3e 10deg 20deg);
+  --t-slap-ink: #ffffff; --t-slap-ls: -0.03em; --t-slap-weight: 800; --t-font-slap: 'Bricolage Grotesque', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #ffd27a 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #ffb547 0deg 10deg, #e89a2c 10deg 20deg); --t-haha-ink: #1a1204;
+  --t-yes: #3ecf8e; --t-yes-ink: #06231a; --t-no: #2a3a3e; --t-no-ink: #e9efee;
+  --t-place-2: #c3ccd0; --t-place-3: #d08a5a; --t-place-4: #e5484d; --t-place-ink: #1a1204;
+  --t-turn-glow: rgba(255, 181, 71, 0.6);
+  --t-muted: #93a3a2;
+  --t-row: #1c2a2e; --t-row-ink: #e9efee; --t-row-line: #24363a;
+  --t-tile: #172326; --t-tile-ink: #e9efee; --t-tile-line: #24363a;
+  --t-chip: #24363a; --t-chip-ink: #e9efee; --t-chip-line: transparent;
+  --t-pill: #0c1214; --t-pill-ink: #e9efee; --t-pill-line: transparent;
+  --t-tab-on: #24363a; --t-tab-on-ink: #e9efee; --t-tab-off-ink: #93a3a2; --t-tab-line: transparent;
+  --t-note: #121b1e; --t-note-ink: #e9efee; --t-note-line: #24363a;
+  --t-no-line: transparent; --t-card-red-ink: #cf3a40; --t-place-last-ink: #1a1204; --t-red-on-accent: #8e1f24;
+}
+.look[data-s="deco"] {
+  --t-bg: #0b0b0c; --t-bg-art: repeating-linear-gradient(90deg, rgba(216, 182, 92, 0.06) 0 1px, transparent 1px 40px); --t-text: #f1e7cf; --t-accent: #d8b65c; --t-on-accent: #0b0b0c;
+  --t-btn-radius: 0; --t-btn-font: 'Josefin Sans', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.1em; --t-btn-shadow: none;
+  --t-font-body: 'Josefin Sans', system-ui, sans-serif; --t-font-head: 'Limelight', Georgia, serif; --t-head-weight: 400;
+  --t-logo-ink: #d8b65c; --t-logo-dot: none; --t-logo-ls: 0.08em; --t-logo-case: uppercase; --t-logo-shadow: none; --t-logo-weight: 400;
+  --t-sheet: #121212; --t-sheet-ink: #f1e7cf; --t-sheet-muted: #b7a985; --t-sheet-radius: 0; --t-sheet-frame: 0 0 0 1px #d8b65c, 0 0 0 5px #121212, 0 0 0 6px #d8b65c;
+  --t-rail: #141414; --t-rail-edge: 0 0 0 1px #d8b65c; --t-rail-inner: inset 0 0 0 4px #141414, inset 0 0 0 5px #d8b65c;
+  --t-stitch: rgba(216, 182, 92, 0.45); --t-felt: #0f3d33; --t-felt-art: repeating-conic-gradient(from 270deg at 50% 100%, rgba(216, 182, 92, 0.07) 0 6deg, transparent 6deg 18deg); --t-felt-shade: inset 0 0 #0000;
+  --t-plate-bg: #000000; --t-plate-text: #d8b65c; --t-plate-line: #d8b65c; --t-plate-radius: 0;
+  --t-card: #f6efdc; --t-card-ink: #121212; --t-card-red: #9e2a2b; --t-card-edge: #b8923c; --t-card-radius: 7%/5%; --t-font-card: 'Limelight', Georgia, serif;
+  --t-court-bg: #121212; --t-court-edge: 1px solid #b8923c; --t-court-color: #d8b65c; --t-court-style: normal;
+  --t-back: #121212; --t-back-art: repeating-conic-gradient(from 0deg at 50% 50%, rgba(216, 182, 92, 0.18) 0 6deg, transparent 6deg 12deg); --t-back-edge: #b8923c;
+  --t-slap-burst: #121212;
+  --t-slap-ink: #d8b65c; --t-slap-ls: 0.06em; --t-slap-weight: 400; --t-font-slap: 'Limelight', Georgia, serif;
+  --t-haha-burst: #d8b65c; --t-haha-ink: #0b0b0c;
+  --t-yes: #d8b65c; --t-yes-ink: #0b0b0c; --t-no: #121212; --t-no-ink: #d8b65c;
+  --t-place-2: #c9c6bd; --t-place-3: #b7814e; --t-place-4: #9e2a2b; --t-place-ink: #0b0b0c;
+  --t-turn-glow: rgba(216, 182, 92, 0.7);
+  --t-muted: #b7a985;
+  --t-row: #0b0b0c; --t-row-ink: #f1e7cf; --t-row-line: rgba(216, 182, 92, 0.35);
+  --t-tile: transparent; --t-tile-ink: #f1e7cf; --t-tile-line: rgba(216, 182, 92, 0.5);
+  --t-chip: #0b0b0c; --t-chip-ink: #d8b65c; --t-chip-line: #d8b65c;
+  --t-pill: #0b0b0c; --t-pill-ink: #d8b65c; --t-pill-line: #d8b65c;
+  --t-tab-on: transparent; --t-tab-on-ink: #d8b65c; --t-tab-off-ink: #b7a985; --t-tab-line: #d8b65c;
+  --t-note: #121212; --t-note-ink: #f1e7cf; --t-note-line: rgba(216, 182, 92, 0.45);
+  --t-no-line: #d8b65c; --t-card-red-ink: #9e2a2b; --t-place-last-ink: #f6efdc; --t-red-on-accent: #6b1a1b;
+}
+
+.look[data-s="neon"] {
+  --t-bg: #160b2e; --t-bg-art: linear-gradient(180deg, #160b2e 55%, #2a0f45); --t-text: #f7ecff; --t-accent: #ff4fa8; --t-on-accent: #1a0614;
+  --t-btn-radius: 12px; --t-btn-font: 'Righteous', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0.02em; --t-btn-shadow: 0 0 18px rgba(255, 79, 168, 0.45);
+  --t-font-body: 'Outfit', system-ui, sans-serif; --t-font-head: 'Righteous', system-ui, sans-serif; --t-head-weight: 400;
+  --t-logo-ink: #ff4fa8; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 0 12px rgba(255, 79, 168, 0.8), 3px 3px 0 #3ee6ff; --t-logo-weight: 400;
+  --t-sheet: #221142; --t-sheet-ink: #f7ecff; --t-sheet-muted: #c3b2e0; --t-sheet-radius: 16px; --t-sheet-frame: 0 0 0 1px #ff4fa8;
+  --t-rail: #0d0620; --t-rail-edge: 0 0 0 1px #3ee6ff, 0 0 14px rgba(62, 230, 255, 0.45); --t-rail-inner: inset 0 0 0 1px rgba(62, 230, 255, 0.25);
+  --t-stitch: rgba(62, 230, 255, 0.4); --t-felt: #2b1458; --t-felt-art: repeating-linear-gradient(0deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px); --t-felt-shade: inset 0 0 30px rgba(0, 0, 0, 0.45);
+  --t-plate-bg: #0d0620; --t-plate-text: #f7ecff; --t-plate-line: transparent; --t-plate-radius: 999px;
+  --t-card: #fdf8ff; --t-card-ink: #1a1033; --t-card-red: #e0245e; --t-card-edge: transparent; --t-card-radius: 10%; --t-font-card: 'Righteous', system-ui, sans-serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: #1a0d38; --t-back-art: radial-gradient(circle at 50% 62%, #ff4fa8 0 20%, transparent 21%), repeating-linear-gradient(0deg, rgba(62, 230, 255, 0.45) 0 1px, transparent 1px 7px); --t-back-edge: #3ee6ff;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #e0479a 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #c2187a 0deg 10deg, #a8136a 10deg 20deg);
+  --t-slap-ink: #ffffff; --t-slap-ls: 0.02em; --t-slap-weight: 400; --t-font-slap: 'Righteous', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #9df3ff 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #3ee6ff 0deg 10deg, #22cce6 10deg 20deg); --t-haha-ink: #0d0620;
+  --t-yes: #2ee6a6; --t-yes-ink: #06231a; --t-no: #3d2470; --t-no-ink: #f7ecff;
+  --t-place-2: #cfc8e6; --t-place-3: #e09a62; --t-place-4: #c41a4f; --t-place-ink: #1a0614;
+  --t-turn-glow: rgba(255, 79, 168, 0.7);
+  --t-muted: #c3b2e0;
+  --t-row: #2b1752; --t-row-ink: #f7ecff; --t-row-line: #3d2470;
+  --t-tile: #221142; --t-tile-ink: #f7ecff; --t-tile-line: #3d2470;
+  --t-chip: #3d2470; --t-chip-ink: #f7ecff; --t-chip-line: transparent;
+  --t-pill: #0d0620; --t-pill-ink: #f7ecff; --t-pill-line: transparent;
+  --t-tab-on: #ff4fa8; --t-tab-on-ink: #1a0614; --t-tab-off-ink: #c3b2e0; --t-tab-line: transparent;
+  --t-note: #1d0f3a; --t-note-ink: #f7ecff; --t-note-line: #3d2470;
+  --t-no-line: transparent; --t-card-red-ink: #c81d52; --t-place-last-ink: #ffffff; --t-red-on-accent: #5c0a2e;
+}
+.look[data-s="warehouse"] {
+  --t-bg: #111213; --t-bg-art: none; --t-text: #ececec; --t-accent: #19d3ff; --t-on-accent: #04161c;
+  --t-btn-radius: 4px; --t-btn-font: 'Archivo Black', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.04em; --t-btn-shadow: none;
+  --t-font-body: 'Space Grotesk', system-ui, sans-serif; --t-font-head: 'Archivo Black', system-ui, sans-serif; --t-head-weight: 400;
+  --t-logo-ink: #ececec; --t-logo-dot: '_'; --t-logo-ls: -0.02em; --t-logo-case: uppercase; --t-logo-shadow: none; --t-logo-weight: 400;
+  --t-sheet: #1b1c1e; --t-sheet-ink: #ececec; --t-sheet-muted: #a2a6ab; --t-sheet-radius: 6px; --t-sheet-frame: 0 0 0 1px #2c2e31;
+  --t-rail: #0a0a0a; --t-rail-edge: 0 0 0 1px #2c2e31; --t-rail-inner: inset 0 0 0 1px rgba(25, 211, 255, 0.18);
+  --t-stitch: rgba(25, 211, 255, 0.3); --t-felt: #262a2e; --t-felt-art: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px); --t-felt-shade: inset 0 0 40px rgba(0, 0, 0, 0.5);
+  --t-plate-bg: #0a0a0a; --t-plate-text: #ececec; --t-plate-line: transparent; --t-plate-radius: 4px;
+  --t-card: #f4f4f2; --t-card-ink: #0f1012; --t-card-red: #e3262f; --t-card-edge: transparent; --t-card-radius: 6%; --t-font-card: 'Archivo Black', system-ui, sans-serif;
+  --t-court-bg: transparent; --t-court-edge: none; --t-court-color: inherit; --t-court-style: normal;
+  --t-back: #0f1012; --t-back-art: repeating-linear-gradient(90deg, rgba(25, 211, 255, 0.6) 0 1px, transparent 1px 6px); --t-back-edge: #19d3ff;
+  --t-slap-burst: radial-gradient(circle at 50% 35%, #ff5a61 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #d81f28 0deg 10deg, #b8161e 10deg 20deg);
+  --t-slap-ink: #ffffff; --t-slap-ls: 0; --t-slap-weight: 400; --t-font-slap: 'Archivo Black', system-ui, sans-serif;
+  --t-haha-burst: radial-gradient(circle at 50% 35%, #8be9ff 0 30%, transparent 31%), repeating-conic-gradient(from 0deg, #19d3ff 0deg 10deg, #0fb8e0 10deg 20deg); --t-haha-ink: #04161c;
+  --t-yes: #19d3ff; --t-yes-ink: #04161c; --t-no: #2c2e31; --t-no-ink: #ececec;
+  --t-place-2: #c9ccd1; --t-place-3: #c98a55; --t-place-4: #c81e27; --t-place-ink: #0f1012;
+  --t-turn-glow: rgba(25, 211, 255, 0.7);
+  --t-muted: #a2a6ab;
+  --t-row: #222427; --t-row-ink: #ececec; --t-row-line: #2c2e31;
+  --t-tile: #1a1b1d; --t-tile-ink: #ececec; --t-tile-line: #2c2e31;
+  --t-chip: #2c2e31; --t-chip-ink: #ececec; --t-chip-line: transparent;
+  --t-pill: #0a0a0a; --t-pill-ink: #ececec; --t-pill-line: transparent;
+  --t-tab-on: #19d3ff; --t-tab-on-ink: #04161c; --t-tab-off-ink: #a2a6ab; --t-tab-line: transparent;
+  --t-note: #17181a; --t-note-ink: #ececec; --t-note-line: #2c2e31;
+  --t-no-line: transparent; --t-card-red-ink: #c81e27; --t-place-last-ink: #ffffff; --t-red-on-accent: #7a0c12;
+}
+/* proposed fix: red text on sheets per style (was the fixed --danger #e0533d everywhere) */
+.look[data-s="classic"]{--t-danger-ink:#e0533d}
+.look[data-s="pub"]{--t-danger-ink:#b8322c}
+.look[data-s="modern"]{--t-danger-ink:#ff6b6b}
+.look[data-s="deco"]{--t-danger-ink:#e0533d}
+.look[data-s="neon"]{--t-danger-ink:#ff6f61}
+.look[data-s="warehouse"]{--t-danger-ink:#ff6b5e}
+
+</style></head><body>
+<header class="band"><div class="wrap">
+<h1>Pubby music and table styles</h1>
+<p>Four music sets paired with table styles. Rock and Synth fit two existing styles; 80s and Techno get two new styles, Neon 80s and Warehouse. Classic and Speakeasy keep Fireside Piano. Pick a pair to see every screen in that style; the play button on each screen plays that part's music with your loop times.</p>
+<div class="pairs" id="pairs"></div>
+</div></header>
+<section class="band stage"><div class="wrap">
+<h2 id="sname"></h2><p id="sline"></p>
+<div class="row" id="screens" style="margin-top:14px"></div>
+<h3 style="margin-top:28px">Pop-ups and settings</h3>
+<div class="row" id="pops" style="margin-top:10px"></div>
+</div></section>
+<section class="band stage"><div class="wrap">
+<h2>Colour check: every style</h2>
+<p>The 9bl rule: text at least 4.5:1 against what's behind it, 3:1 for big words (24 px and up) and for shapes like cards on the felt. Each pair below is one of the pieces that clashed last time (rows, chips, pills, tabs, notes, YES/NO, the burst words, red card text, place badges), plus checks that the new colours don't look like the fixed meaning colours (green talk ring, red Remove and danger text).</p>
+<div class="sum" id="sum"></div>
+<div class="scroll"><table id="chk"></table></div>
+</div></section>
+<section class="band stage"><div class="wrap">
+<h2>Questions for you</h2>
+<div class="q"><b>1. Does the music follow the table style, or is it its own setting?</b><p>Shown here: a Music row in Settings with "Match table style" first (the pairings above), and each set can also be picked by hand. "Match table style" is the default.</p></div>
+<div class="q"><b>2. Classic and Speakeasy: keep Fireside Piano?</b><p>None of the four new sets fits a 1920s look, so Speakeasy keeps Fireside Piano, and so does Classic (the default look).</p></div>
+<div class="q"><b>3. Are the two new styles worth adding, or should 80s and Techno go under existing styles?</b><p>The other way: 80s with Clean modern and Synth with Warehouse, or no new styles and the music picked by hand only.</p></div>
+</div></section>
+<div class="look" id="probe" style="display:none"></div>
+<script>
+{
+const STY=[
+ {id:'pub',name:'Modern pub',music:'Rock',set:'Rock',isNew:false,line:'Existing style. Bottle-green felt, leather rail and brass; a band in the corner of the pub. No colour changes needed.'},
+ {id:'modern',name:'Clean modern',music:'Synth',set:'Synth',isNew:false,line:'Existing style. Dark teal and amber, big clean card faces; the cool electronic sound fits the clean look. No colour changes needed.'},
+ {id:'neon',name:'Neon 80s',music:'80s',set:'80s',isNew:true,line:'New style. Deep indigo, a hot-pink neon glow and a cyan rail, a sunset grid on the felt. Righteous for big words, Outfit for text.'},
+ {id:'warehouse',name:'Warehouse',music:'Techno',set:'Techno',isNew:true,line:'New style. Charcoal concrete, a laser-cyan accent and hard edges, strobe-line card backs. Archivo Black for big words, Space Grotesk for text.'},
+ {id:'classic',name:'Classic',music:'Fireside Piano',set:null,isNew:false,line:'Existing default style. Keeps Fireside Piano (made by the app, so it is not on this page).'},
+ {id:'deco',name:'Speakeasy',music:'Fireside Piano',set:null,isNew:false,line:'Existing style. Keeps Fireside Piano; none of the new sets fits the 1920s look.'}];
+const LOOPS={"80s":{"menu":{"startAt":0,"loopStart":31.974,"loopEnd":95.961,"gainDb":-2.4},"playing":{"startAt":0,"loopStart":48.321,"loopEnd":120.33,"gainDb":-3},"ultimate":{"startAt":0,"loopStart":25.704,"loopEnd":110.41,"gainDb":-2.4},"results":{"startAt":0,"loopStart":16.138,"loopEnd":38.635,"gainDb":0.4}},"Rock":{"menu":{"startAt":2,"loopStart":10.263,"loopEnd":52.583,"gainDb":1.2},"playing":{"startAt":0,"loopStart":8.429,"loopEnd":30.948,"gainDb":2.1},"ultimate":{"startAt":0,"loopStart":5.224,"loopEnd":52.571,"gainDb":-0.4},"results":{"startAt":4.75,"loopStart":31.718,"loopEnd":91.959,"gainDb":-0.3}},"Synth":{"menu":{"startAt":0,"loopStart":10.704,"loopEnd":55.569,"gainDb":-0.9},"playing":{"startAt":0,"loopStart":34.249,"loopEnd":95.188,"gainDb":-0.2},"ultimate":{"startAt":0,"loopStart":18.526,"loopEnd":55.491,"gainDb":4},"results":{"startAt":0,"loopStart":3.553,"loopEnd":131.593,"gainDb":-1.6}},"Techno":{"menu":{"startAt":0,"loopStart":14.698,"loopEnd":37.198,"gainDb":4.9},"playing":{"startAt":0,"loopStart":17.903,"loopEnd":40.403,"gainDb":2.1},"ultimate":{"startAt":0,"loopStart":38.615,"loopEnd":68.615,"gainDb":1.9},"results":{"startAt":0,"loopStart":31.533,"loopEnd":106.532,"gainDb":1.6}}};
+const PARTS={menu:'Menu and lobby',playing:'Playing',ultimate:'Ultimate Round',results:'Results'};
+let cur=STY[0];
+const card=(r,s,w,x,y,rot)=>{const red=s==='♥'||s==='♦',court='JQK'.includes(r);return `<div class="card${red?' red':''}" style="--w:${w}px;left:${x}px;top:${y}px;transform:rotate(${rot||0}deg)"><div class="ix">${r}<br>${s}</div>${court?`<div class="crt"><b>${r}</b></div>`:`<div class="pip">${s}</div>`}</div>`};
+const back=(w,x,y,rot)=>`<div class="back" style="--w:${w}px;left:${x}px;top:${y}px;transform:rotate(${rot||0}deg)"></div>`;
+const fan=n=>`<div class="fan">${Array.from({length:n},(_,i)=>back(18,14+(i-(n-1)/2)*6,2+Math.abs(i-(n-1)/2),(i-(n-1)/2)*10)).join('')}</div>`;
+const gear='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>';
+const menuI='<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+const mb=p=>cur.set?`<button class="mbtn" data-p="${p}">▶ ${PARTS[p]} music</button>`:'';
+const cap=(t,p)=>`<p class="cap"><span>${t}</span>${mb(p)}</p>`;
+function home(){return `<div>${cap('Menu','menu')}<div class="phone"><div class="scr" style="padding:34px 18px 18px;align-items:center">
+<div style="position:relative;width:130px;height:88px">${back(52,10,10,-16)}${card('A','♠',52,40,2,0)}${card('K','♥',52,70,10,16)}</div>
+<div class="logo" style="margin-top:12px">Pubby</div><p class="muted" style="font-size:12px;margin:6px 0 0">The house-rules card game</p>
+<div style="flex:1"></div><div style="width:100%;display:grid;gap:8px"><div class="btn p">Carry on · round 3</div><div class="btn s">New game · one phone</div><div class="btn s">Multiplayer</div>
+<div class="tiles"><div>Profiles</div><div>Stats</div><div>Past games</div></div></div></div></div></div>`}
+function table(ult){const seats=[['Ann · 5',22,5],['Ben · 6',50,6,1],['Cat · 4',78,4]];
+return `<div>${cap(ult?'Ultimate Round':'Table · Ben\'s turn',ult?'ultimate':'playing')}<div class="phone"><div class="scr">
+<div class="top"><span class="ib" style="margin-left:0">${menuI}</span><span class="chip">${ult?'Ultimate':'R3'}</span><span class="chip">First to 10</span><span class="ib">${gear}</span></div>
+${ult?'<div class="banner">Ultimate Round · winner takes the game</div>':''}
+<div class="tbl"><div class="rail" style="${ult?'top:22px':''}"><div class="felt">
+${seats.map(([n,x,c,t])=>`<div class="seat${t?' turn':''}" style="left:${x}%;top:-8px">${fan(c)}<span class="plate${x===78&&ult?' talk':''}">${n}</span></div>`).join('')}
+<div class="seat" style="left:12%;top:46%">${fan(7)}<span class="plate">Dan · 7</span></div>
+<div class="seat" style="left:88%;top:46%">${fan(3)}<span class="plate">Eve · 3</span></div>
+<div class="tag">Ben's turn</div>
+<div style="position:absolute;left:50%;top:58%">${card('9','♥',38,-40,0,-12)}${card('J','♥',38,-20,-4,6)}${card('6','♥',38,2,2,-2)}</div>
+<div style="position:absolute;right:20%;bottom:16%">${back(24,0,0,-8)}${back(24,3,-2,6)}</div>
+</div></div>
+<div class="hand">${[['3','♣'],['8','♣'],['5','♦'],['Q','♦'],['10','♥'],['7','♥'],['K','♠']].map(([r,s],i)=>card(r,s,50,14+i*30,i===5?-14:0,(i-3)*4)).join('')}</div>
+<div class="playbar"><div class="btn p">Play 7♥</div></div></div></div></div></div>`}
+function results(){const pl=[['1st','Cat','12','var(--t-accent)','var(--t-place-ink)'],['2nd','Ben','9','var(--t-place-2)','var(--t-place-ink)'],['3rd','You','7','var(--t-place-3)','var(--t-place-ink)'],['4th','Dan','4','transparent','var(--t-row-ink)'],['Last','Eve','2','var(--t-place-4)','var(--t-place-last-ink)']];
+return `<div>${cap('Results','results')}<div class="phone"><div class="scr" style="padding:14px">
+<div class="sheet"><div class="m">Round 3</div><div class="h">Cat came 1st</div>
+<div class="tabs"><span class="on">Places</span><span>Points</span><span>Awards</span></div>
+${pl.map(([p,n,s,bg,ink])=>`<div class="prow"><span class="badge" style="background:${bg};color:${ink}">${p}</span><span style="flex:1">${n}</span><span>${s} pts</span></div>`).join('')}
+<p class="m" style="margin:8px 0 0">Eve shuffles next.</p></div>
+<div style="flex:1"></div><div style="display:grid;gap:8px"><div class="btn p">Ready · next round</div><div class="btn s">Ultimate Round vote</div><p class="muted" style="font-size:12px;text-align:center;margin:0">Waiting for 3 players</p></div>
+</div></div></div>`}
+function pops(){const ms=['Match table style','Fireside Piano','80s','Rock','Synth','Techno'];
+return `<div class="pop slap"><div class="w">SLAP!</div><span class="pill">Ben slapped Cat · picks up 4</span></div>
+<div class="pop haha"><div class="w">HAHAHA!</div><span class="pill">Dan played lower than Eve</span></div>
+<div class="sheet" style="width:250px"><div class="h">Deal again?</div><div class="m">Ben asked · secret vote</div>
+<div style="margin-top:8px">${['Ann','Ben','You'].map(n=>`<div class="prow"><span style="flex:1">${n}</span><span class="chip">${n==='You'?'Your vote':'Waiting'}</span></div>`).join('')}</div>
+<div class="yn"><div style="background:var(--t-yes);color:var(--t-yes-ink)">YES</div><div style="background:var(--t-no);color:var(--t-no-ink);box-shadow:inset 0 0 0 1px var(--t-no-line)">NO</div></div>
+<div style="margin-top:8px;padding:6px 8px;border-radius:10px;background:var(--t-note);color:var(--t-note-ink);box-shadow:inset 0 0 0 1px var(--t-note-line);font-size:12px">You asked for this vote</div></div>
+<div class="sheet" style="width:270px"><div class="h">Settings</div><div class="m" style="margin-top:6px">Table style · ${cur.name}</div>
+<div class="sg">${STY.map(s=>`<div class="stylebtn${s===cur?' on':''}"><span class="look mini" data-s="${s.id}"></span>${s.name}</div>`).join('')}</div>
+<div class="m">Music · Match table style (${cur.music})</div><div class="seg">${ms.map((m,i)=>`<span class="${i?'':'on'}">${m}</span>`).join('')}</div>
+<p class="m" style="margin:10px 0 0">Remove player: <span style="color:var(--t-danger-ink);font-weight:700">Remove</span></p></div>`}
+function render(){document.getElementById('pairs').innerHTML=STY.map(s=>`<button class="pair${s===cur?' on':''}" data-id="${s.id}"><i>${s.isNew?'New style':'Existing style'}</i><b>${s.name}</b><span>${s.music}</span></button>`).join('');
+ document.getElementById('sname').textContent=`${cur.name} · ${cur.music}`;document.getElementById('sline').textContent=cur.line;
+ const sc=document.getElementById('screens');sc.className='row look';sc.dataset.s=cur.id;sc.innerHTML=home()+table(false)+table(true)+results();
+ const pp=document.getElementById('pops');pp.className='row look';pp.dataset.s=cur.id;pp.innerHTML=pops();markPlaying()}
+// ---------- music ----------
+let ctx,curA=null;const raws={};
+async function playPart(p,btn){if(curA&&curA.btn===btn){stopA();return}stopA();ctx=ctx||new AudioContext();await ctx.resume();
+ const id=cur.set+'/'+p,L=LOOPS[cur.set][p];btn.textContent='Loading…';
+ if(!raws[id]){const r=await fetch('themes/'+id+'.mp3');raws[id]=await ctx.decodeAudioData(await r.arrayBuffer())}
+ const raw=raws[id],sr=raw.sampleRate,X=Math.round(.03*sr),S=Math.round(L.loopStart*sr),E=Math.round(L.loopEnd*sr),b=ctx.createBuffer(raw.numberOfChannels,raw.length,sr);
+ for(let c=0;c<raw.numberOfChannels;c++){const a=raw.getChannelData(c),o=b.getChannelData(c);o.set(a);for(let i=0;i<X;i++){const t=i/X;o[E-X+i]=a[E-X+i]*Math.cos(t*Math.PI/2)+a[S-X+i]*Math.sin(t*Math.PI/2)}}
+ const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;src.loop=true;src.loopStart=L.loopStart;src.loopEnd=L.loopEnd;
+ g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(.5*10**(L.gainDb/20),ctx.currentTime+.05);src.connect(g).connect(ctx.destination);src.start(0,L.startAt||0);
+ curA={src,btn,key:cur.set+'/'+p};markPlaying()}
+function stopA(){if(curA){try{curA.src.stop()}catch(e){}curA=null}markPlaying()}
+function markPlaying(){document.querySelectorAll('.mbtn').forEach(b=>{const on=curA&&curA.key===cur.set+'/'+b.dataset.p;b.classList.toggle('on',!!on);b.textContent=(on?'■ Stop ':'▶ ')+PARTS[b.dataset.p]+' music';if(on)curA.btn=b})}
+document.addEventListener('click',e=>{const pr=e.target.closest('.pair');if(pr){cur=STY.find(s=>s.id===pr.dataset.id);stopA();render();return}
+ const m=e.target.closest('.mbtn');if(m)playPart(m.dataset.p,m).catch(()=>{m.textContent='Could not play'})});
+render();
+// ---------- colour check ----------
+const probe=document.getElementById('probe');
+const parse=s=>{const m=s.match(/rgba?\(([^)]+)\)/);if(!m)return null;const v=m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);return {r:v[0],g:v[1],b:v[2],a:v[3]==null?1:v[3]}};
+const hexOrRgb=s=>{const out=[];s.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b|rgba?\([^)]+\)/gi,m=>{out.push(m);return m});return out};
+function col(v){const d=document.createElement('i');d.style.color=v;probe.appendChild(d);const c=parse(getComputedStyle(d).color);d.remove();return c}
+function rv(name){return getComputedStyle(probe).getPropertyValue(name).trim()}
+function solid(name,base){let v=rv(name);if(v==='transparent'||v==='none')return base;const cs=hexOrRgb(v);if(!cs.length)return base;
+ // for bursts use the rays (after conic), else first colour
+ let pick=cs[0];const ci=v.indexOf('conic');if(ci>0){const after=hexOrRgb(v.slice(ci));if(after.length)pick=after[0]}
+ const c=col(pick);return over(c,base)}
+const over=(c,b)=>!b||c.a>=1?c:{r:c.r*c.a+b.r*(1-c.a),g:c.g*c.a+b.g*(1-c.a),b:c.b*c.a+b.b*(1-c.a),a:1};
+const lum=c=>{const f=x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4};return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b)};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const hue=c=>{const r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(!d)return {h:0,s:0};let h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return {h:(h*60+360)%360,s:d/mx}};
+const hx=c=>'#'+[c.r,c.g,c.b].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
+const C=[ // label, fg, bg, min
+ ['Page text','--t-text','--t-bg',4.5],['Muted text on page','--t-muted','--t-bg',4.5],['Main button','--t-on-accent','--t-accent',4.5],
+ ['Logo on page (big)','--t-logo-ink','--t-bg',3],['Sheet text','--t-sheet-ink','--t-sheet',4.5],['Sheet muted text','--t-sheet-muted','--t-sheet',4.5],
+ ['Red danger text on a sheet (Remove, lost points)','--t-danger-ink','--t-sheet',4.5],['Rows in a sheet','--t-row-ink','--t-row',4.5],['Tiles and secondary buttons','--t-tile-ink','--t-tile',4.5],
+ ['Top-bar chips','--t-chip-ink','--t-chip',4.5],['Pills (SLAP! lines, plates)','--t-pill-ink','--t-pill',4.5],['Name plates on the felt','--t-plate-text','--t-plate-bg',4.5],
+ ['Tab, chosen','--t-tab-on-ink','--t-tab-on',4.5],['Tab, not chosen','--t-tab-off-ink','--t-sheet',4.5],['Notes (You asked, round note)','--t-note-ink','--t-note',4.5],
+ ['YES button','--t-yes-ink','--t-yes',4.5],['NO button','--t-no-ink','--t-no',4.5],['Black card numbers','--t-card-ink','--t-card',4.5],['Red card numbers','--t-card-red-ink','--t-card',4.5],
+ ['SLAP! word (big)','--t-slap-ink','--t-slap-burst',3],['HAHAHA! / PATHETIC!!! word (big)','--t-haha-ink','--t-haha-burst',3],
+ ['1st badge','--t-place-ink','--t-accent',4.5],['2nd badge','--t-place-ink','--t-place-2',4.5],['3rd badge','--t-place-ink','--t-place-3',4.5],['Last badge','--t-place-last-ink','--t-place-4',4.5],
+ ['Your-turn tag','--t-on-accent','--t-accent',4.5],['Cards stand out from the felt (shape)','--t-card','--t-felt',3],['Turn ring on the felt (shape)','--t-accent','--t-felt',3],['Card-back edge on the felt (shape)','--t-back-edge','--t-felt',3]];
+const ids=['classic','pub','modern','deco','neon','warehouse'],names={classic:'Classic',pub:'Modern pub',modern:'Clean modern',deco:'Speakeasy',neon:'Neon 80s',warehouse:'Warehouse'};
+const res={};
+for(const id of ids){probe.dataset.s=id;probe.style.display='block';const bg=solid('--t-bg',{r:0,g:0,b:0,a:1});res[id]=[];
+ for(const [l,f,b,min] of C){const B=b==='--t-felt'?solid(b,bg):solid(b,b==='--t-tile'||b==='--t-no'||b==='--t-tab-on'||b==='--t-row'?solid('--t-sheet',bg):bg),F=solid(f,B);
+  const r=ratio(F,B);res[id].push({l,F,B,r,min,ok:r>=min-0.005})}
+ // meaning-colour clashes
+ const acc=solid('--t-accent',bg),ah=hue(acc),dist=(a,b)=>Math.min(Math.abs(a-b),360-Math.abs(a-b));
+ const g=hue({r:111,g:208,b:140}),d=hue({r:224,g:83,b:61});
+ res[id].push({l:'Accent is not mistaken for the green talk ring',F:acc,B:{r:111,g:208,b:140},r:dist(ah.h,g.h),min:40,deg:1,ok:dist(ah.h,g.h)>=40||ah.s<.25});
+ const isRedAcc=dist(ah.h,d.h)<20&&ah.s>.5;res[id].push({l:'Accent is not mistaken for red danger / Remove',F:acc,B:{r:224,g:83,b:61},r:dist(ah.h,d.h),min:20,deg:1,ok:!isRedAcc});
+ const ci=solid('--t-card-ink',bg),cr=solid('--t-card-red-ink',bg);res[id].push({l:'Red and black suits tell apart',F:cr,B:ci,r:ratio(cr,ci),min:2,ok:ratio(cr,ci)>=2});
+ probe.style.display='none'}
+const cnt=id=>res[id].filter(x=>!x.ok).length;
+document.getElementById('sum').innerHTML=ids.map(id=>`<div><b class="${cnt(id)?'bad':'ok'}">${cnt(id)?cnt(id)+' to fix':'All pass'}</b>${names[id]} · ${res[id].length} checks</div>`).join('');
+document.getElementById('chk').innerHTML=`<thead><tr><th>Check</th><th>Need</th>${ids.map(id=>`<th>${names[id]}</th>`).join('')}</tr></thead><tbody>`+
+ res.classic.map((_,i)=>`<tr><td>${res.classic[i].l}</td><td>${res.classic[i].deg?(res.classic[i].min+'°'):res.classic[i].min+':1'}</td>${ids.map(id=>{const x=res[id][i];
+  return `<td><span class="sw" style="background:${hx(x.B)};color:${hx(x.F)}">${x.deg?'●':'Aa'}</span> <span class="${x.ok?'ok':'bad'}">${x.deg?Math.round(x.r)+'°':x.r.toFixed(1)}</span></td>`}).join('')}</tr>`).join('')+'</tbody>';
+window.__res=res;
+}
+</script></body></html>

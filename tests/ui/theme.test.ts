@@ -23,7 +23,7 @@ test('the default is Classic', () => {
   assert.equal(normalizeTheme(''), 'classic');
 });
 
-test('unknown or missing values become Classic; the four known ones are kept', () => {
+test('unknown or missing values become Classic; the six known ones are kept (9br.E)', () => {
   assert.equal(normalizeTheme('green'), 'classic');
   assert.equal(normalizeTheme('PUB'), 'classic');
   assert.equal(normalizeTheme(42), 'classic');
@@ -31,6 +31,9 @@ test('unknown or missing values become Classic; the four known ones are kept', (
   assert.equal(normalizeTheme('deco'), 'deco');
   assert.equal(normalizeTheme('pub'), 'pub');
   assert.equal(normalizeTheme('classic'), 'classic');
+  assert.equal(normalizeTheme('neon'), 'neon');
+  assert.equal(normalizeTheme('warehouse'), 'warehouse');
+  assert.equal(normalizeTheme('WAREHOUSE'), 'classic');
 });
 
 test('a chosen style is saved under pubby.theme.v1 and read back by a fresh load', async () => {
