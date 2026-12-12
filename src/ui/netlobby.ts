@@ -13,7 +13,7 @@
  * on the host's phone (src/net/lobby.ts); joining phones show what it sends.
  */
 
-import { recordingSwitchOn } from './recordstore.ts';
+import { recordingSwitchOn, setRecordingSwitch, showRecordingOffLine } from './recordstore.ts';
 import { setRecordMode } from './recorder.ts';
 import { h } from './dom.ts';
 import { icon } from './icons.ts';
@@ -34,8 +34,7 @@ import { setAwayPlayers } from '../net/away.ts';
 import { onMyBusyChange, setBusyPlayers } from '../net/busy.ts';
 import { BOT_NAME_MAX, botNamesProblem, pickNames } from '../ai/names.ts';
 import { randomPersona, type Level, type Personality, type Speed } from '../ai/persona.ts';
-import { aiStyle } from '../ai/style.ts';
-import { nextPlayChoice, playChoiceLabel, playStyle, resolvePlayStyle, type PlayStyleChoice, type PlayStyleId } from '../ai/playstyles.ts';
+import { chipOf, nextSeatChip, playStyle, resolvePlayStyle, seatChipLabel, type PlayStyleId } from '../ai/playstyles.ts';
 import type { BotsInfo } from './storage.ts';
 import { roomFormView, roomListView, roomPassView } from './online.ts';
 import { lobbyLink } from '../net/signal.ts';
@@ -43,7 +42,7 @@ import { canScan, startScanner, type Scanner } from '../net/scan.ts';
 import {
   addSeat, cleanName, joinProblem, jokerLine, LOBBY_PROTOCOL, lobbyProblems, moveSeat, NAME_MAX, newLobby,
   readToHost, readToJoiner, removeSeat, renameSeat, seatName, sessionPlayers, setConnected, setReady, waitingText, markRemoved,
-  setAway, setBack, setBusy, setMic, isAway, addBot, setBotLevel, setBotPlay, nextBotId,
+  setAway, setBack, setBusy, setMic, isAway, addBot, setBotChip, nextBotId,
   type Lobby, type LobbySeat, type ToHost, type ToJoiner, type VoiceData,
 } from '../net/lobby.ts';
 import { MAX_PLAYERS } from '../rules/cards.ts';
@@ -598,7 +597,7 @@ function renameMe(value: string): void {
   }
 }
 
-function seatTags(seat: LobbySeat, mine: boolean, styled = false): (HTMLElement | null)[] {
+function seatTags(seat: LobbySeat, mine: boolean): (HTMLElement | null)[] {
   return [
     seat.isHost ? h('span', { class: 'chip-info gold' }, icon('crown'), ' Host') : null,
     mine ? h('span', { class: 'chip-info' }, 'You') : null,
@@ -606,8 +605,8 @@ function seatTags(seat: LobbySeat, mine: boolean, styled = false): (HTMLElement 
     seat.awaySince !== undefined ? h('span', { class: 'chip-info' }, `Away ${awayLeft(seat.awaySince)}`)
       : seat.connected ? null : h('span', { class: 'chip-info lost' }, 'Lost link'),
     // CODE.md 9u C2: a computer player shows its level (no controls on other phones).
-    // 9bm.D.2 (4.1.0): in Styles mode the chip shows the style (Random style before the start), not the level.
-    seat.bot ? h('span', { class: 'chip-info' }, icon('bot'), ` ${styled ? playChoiceLabel(seat.bot.play ?? 'random') : BOT_LEVEL_LABEL[seat.bot.level]}`) : null,
+    // 9bp.B (4.2.0): the chip shows the seat's style (Random style before the start) or Hard.
+    seat.bot ? h('span', { class: 'chip-info' }, icon('bot'), ` ${seatChipLabel(chipOf(seat.bot.play))}`) : null,
     ...voiceTags(seat, mine),
   ];
 }
@@ -633,16 +632,12 @@ function seatSub(seat: LobbySeat): HTMLElement | null {
 }
 
 /** 9bm.D.2 (4.1.0): the name of the computer style on the summary line. */
-function computersName(style: string): string {
-  return style === 'styles' ? 'Styles' : style === 'people' ? 'Like people' : 'Classic';
-}
-
 function settingsSummary(l: Lobby): HTMLElement {
   const pause = PAUSE_LIMITS.find((p) => p.sec === l.pauseLimit)?.label ?? `${l.pauseLimit} s`;
   // 9bd.A.5 (3.8.0): shown on every phone while seats are drawn (read-only on joining phones).
   const seating = effectiveSeating(l.seating, l.seats.length) !== 'host' ? ` · ${seatingSummaryLine(l)}` : '';
   const bots = l.seats.some((s) => s.bot)
-    ? ` · Computer speed: ${BOT_SPEEDS.find((o) => o.value === (l.botSpeed ?? 'normal'))?.label ?? 'Normal'} · Computer reactions ${l.botReactions === false ? 'off' : 'on'} · Computers: ${computersName(l === lobby ? aiStyle() : (l.aiStyle ?? 'classic'))}`
+    ? ` · Computer speed: ${BOT_SPEEDS.find((o) => o.value === (l.botSpeed ?? 'normal'))?.label ?? 'Normal'} · Computer reactions ${l.botReactions === false ? 'off' : 'on'}`
     : '';
   const rec = l.recording ? h('span', { class: 'record-chip' }, 'Recorded (anonymous)') : null;
   return h('p', { class: 'muted small' }, `${jokerLine(l)} · Pause limit: ${pause}${seating}${bots}`, rec ? ' · ' : null, rec);
@@ -670,6 +665,9 @@ function hostLobbyView(): View {
       missing ? h('p', { class: 'warn' }, missing) : null,
       // 3.2.4 (9av.C.3): the host sees the recording chip too (the joining phones already did).
       l.recording ? h('p', { class: 'muted small' }, h('span', { class: 'record-chip' }, 'Recorded (anonymous)')) : null,
+      // 9bo.B (4.2.0): "Recording is off" for the host only, with two or more people (computers don't count).
+      showRecordingOffLine(l.seats.filter((x) => !x.bot).length, true, !!l.recording) ? h('p', { class: 'muted small' }, 'Recording is off ',
+        h('button', { class: 'link-btn', onclick: () => { setRecordingSwitch(true); draw(); } }, 'Turn on')) : null,
       online && !full ? h('p', { class: 'muted small' }, `Waiting for players… ${l.seats.length} of ${MAX_PLAYERS}`) : null,
       l.seats.length > 1 && effectiveSeating(l.seating, l.seats.length) === 'host' ? h('p', { class: 'muted small' }, 'Seats go clockwise. Use the arrows to match where people sit.') : null,
       seatingNoteLine(l.seating ?? 'host', l.seats.length),
@@ -732,7 +730,7 @@ function hostSeatRow(seat: LobbySeat, i: number, n: number): HTMLElement {
       h('span', { class: 'grow name' }, seatName(seat), seatSub(seat)),
     ),
     h('div', { class: 'seat-bottom' },
-      ...seatTags(seat, seat.isHost, aiStyle() === 'styles'),
+      ...seatTags(seat, seat.isHost),
       h('span', { class: 'grow' }),
       // 9bd.A.3 (3.8.0): no arrows while random seats are on.
       effectiveSeating(lobby?.seating, n) !== 'host' ? null : h('button', { class: 'icon', 'aria-label': `Move ${seatName(seat)} up`, disabled: i === 0, onclick: () => { lobby = moveSeat(lobby!, seat.id, -1); broadcast(); draw(); } }, '▲'),
@@ -755,7 +753,7 @@ function addComputer(): void {
   const l = lobby;
   if (!l || l.started || l.seats.length >= MAX_PLAYERS) return;
   const [name] = pickNames(1, l.seats.map(seatName), defaultRng());
-  lobby = addBot(l, nextBotId(l), name ?? 'Computer', 'normal');
+  lobby = addBot(l, nextBotId(l), name ?? 'Computer', 'hard');
   broadcast();
   draw();
 }
@@ -781,9 +779,7 @@ function renameComputer(id: string, value: string): void {
 /** A computer player's row: its name, the three levels, move and remove. */
 function botSeatRow(seat: LobbySeat, i: number, n: number): HTMLElement {
   const name = seatName(seat);
-  const level = seat.bot?.level ?? 'normal';
-  const play: PlayStyleChoice = seat.bot?.play ?? 'random';
-  const styled = aiStyle() === 'styles';
+  const chip = chipOf(seat.bot?.play);
   return h('li', { class: 'seat bot-seat' },
     h('div', { class: 'seat-top' },
       h('span', { class: 'seat-no' }, String(i + 1)),
@@ -797,20 +793,13 @@ function botSeatRow(seat: LobbySeat, i: number, n: number): HTMLElement {
       effectiveSeating(lobby?.seating, n) !== 'host' ? null : h('button', { class: 'icon', 'aria-label': `Move ${name} down`, disabled: i === n - 1, onclick: () => { lobby = moveSeat(lobby!, seat.id, 1); broadcast(); draw(); } }, '▼'),
       h('button', { class: 'icon', 'aria-label': `Remove ${name}`, onclick: () => removeComputer(seat.id) }, '✕'),
     ),
-    // 9bm.D.2 (4.1.0): Styles mode shows one style chip (tap to cycle) in place of the three levels.
-    styled
-      ? h('div', { class: 'seg', role: 'group', 'aria-label': `Style of ${name}` },
-        h('button', {
-          class: 'seg-btn on',
-          'aria-label': `${name} plays ${playChoiceLabel(play)}; tap to change`,
-          onclick: () => { lobby = setBotPlay(lobby!, seat.id, nextPlayChoice(play)); broadcast(); draw(); },
-        }, playChoiceLabel(play)))
-      : h('div', { class: 'seg', role: 'group', 'aria-label': `Level of ${name}` }, BOT_LEVELS.map((o) =>
-        h('button', {
-          class: level === o.value ? 'seg-btn on' : 'seg-btn',
-          'aria-pressed': level === o.value ? 'true' : 'false',
-          onclick: () => { lobby = setBotLevel(lobby!, seat.id, o.value); broadcast(); draw(); },
-        }, o.label))),
+    // 9bp.B (4.2.0): one chip per computer (Random style, the shown styles, Hard), tap to move on.
+    h('div', { class: 'seg', role: 'group', 'aria-label': `Plays of ${name}` },
+      h('button', {
+        class: 'seg-btn on',
+        'aria-label': `${name} plays ${seatChipLabel(chip)}; tap to change`,
+        onclick: () => { lobby = setBotChip(lobby!, seat.id, nextSeatChip(chip)); broadcast(); draw(); },
+      }, seatChipLabel(chip))),
   );
 }
 
@@ -839,23 +828,23 @@ function setBotOption(change: Partial<Pick<Lobby, 'botSpeed' | 'botReactions'>>)
   draw();
 }
 
-/** CODE.md 9u C3: the computer players of a game, with a personality each. They live on this phone only. */
+/** CODE.md 9u C3, 9bp.B (4.2.0): the computer players of a game, one seat each. They live on this phone only. */
 function botsForGame(l: Lobby): BotsInfo | undefined {
-  // 9az.1: the host's phone runs the computer players, so the host's setting is the one used.
-  const style = aiStyle();
-  const seats: Record<string, { level: Level; personality: Personality; play?: PlayStyleId }> = {};
+  const seats: Record<string, { level: Level; personality: Personality; play?: PlayStyleId; style?: 'classic' | 'people' }> = {};
   l.seats.forEach((s, i) => {
     if (!s.bot) return;
-    if (style === 'styles') {
-      // 9bm.D.2 (4.1.0): Random resolves to a style at the start; the style's base sets the level.
-      const play = resolvePlayStyle(s.bot.play ?? 'random', defaultRng());
-      seats[`p${i + 1}`] = { level: playStyle(play).base, personality: 'counter', play };
+    if (s.bot.play === undefined) {
+      // Hard: Classic Hard, the personality drawn as 4.1.0 draws a classic seat (randomPersona, classic).
+      const p = randomPersona('hard', defaultRng(), 'classic');
+      seats[`p${i + 1}`] = { level: 'hard', personality: p.personality, style: 'classic' };
       return;
     }
-    seats[`p${i + 1}`] = { level: s.bot.level, personality: randomPersona(s.bot.level, defaultRng(), style).personality };
+    // A style: the style's base sets the level; the seat plays as Like people.
+    const play = resolvePlayStyle(s.bot.play, defaultRng());
+    seats[`p${i + 1}`] = { level: playStyle(play).base, personality: 'counter', play, style: 'people' };
   });
   if (Object.keys(seats).length === 0) return undefined;
-  return { seats, speed: l.botSpeed ?? 'normal', reactions: l.botReactions !== false, style };
+  return { seats, speed: l.botSpeed ?? 'normal', reactions: l.botReactions !== false, style: 'styles' };
 }
 
 function setOption(change: Partial<Pick<Lobby, 'jokers' | 'pauseLimit' | 'seating'>>): void {
@@ -1019,7 +1008,7 @@ export function micState(): { on: boolean; blocked: boolean; running: boolean } 
 function broadcast(): void {
   if (!lobby) return;
   // 2.4: the other phones see when the host is adding a player.
-  const out: Lobby = { ...lobby, adding: adding !== null, recording: recordingSwitchOn(), aiStyle: aiStyle() };
+  const out: Lobby = { ...lobby, adding: adding !== null, recording: recordingSwitchOn() };
   for (const [id, l] of links) {
     if (l.seated) l.peer.send({ t: 'lobby', you: id, lobby: out } satisfies ToJoiner);
   }
@@ -1606,7 +1595,7 @@ function joinLobbyView(): View {
             h('span', { class: voiceTalking(seat.id) ? 'seat-no talking' : 'seat-no', 'data-voice': seat.id }, String(i + 1)),
             h('span', { class: 'grow name' }, seatName(seat), seatSub(seat)),
           ),
-          h('div', { class: 'seat-bottom' }, ...seatTags(seat, seat.id === you, l.aiStyle === 'styles')),
+          h('div', { class: 'seat-bottom' }, ...seatTags(seat, seat.id === you)),
         ))),
       waitingText(l) ? h('p', { class: 'warn' }, waitingText(l)) : null,
       settingsSummary(l),
@@ -1638,7 +1627,7 @@ function startedView(l: Lobby, as: Role): View {
             h('span', { class: 'seat-no' }, String(i + 1)),
             h('span', { class: 'grow name' }, seatName(seat)),
           ),
-          h('div', { class: 'seat-bottom' }, ...seatTags(seat, seat.id === meId, l.aiStyle === 'styles')),
+          h('div', { class: 'seat-bottom' }, ...seatTags(seat, seat.id === meId)),
         ))),
       settingsSummary(l),
     ),

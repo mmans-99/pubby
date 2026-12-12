@@ -2,12 +2,20 @@
 // prints how well each level plays. Run with:
 //   npx tsx testbed/ai_arena.ts [--games N] [--players 2..8] [--levels normal,easy,random] [--style classic|people]
 //                               [--rounds R] [--seed S]
+//   --plays schemer,speedster,folder   a play style for each of the first seats (9bm.E.4); the other seats use
+//                              --levels (9bp.I) and --style (default people when --plays is given, else classic)
 //   npx tsx testbed/ai_arena.ts --bars     (the pass bars in CODE.md 9m.4, 2000 games each)
 //   add --workers N (default: the number of CPU cores). Games are split into N chunks, each run
 //   in its own process; each game keeps its seed, so the results do not depend on N (CODE.md 9o.5).
 //   --people N                 the first N seats are people (bot code, no computer tag)
 //   --people-style bot|careful|reckless|mixed|bluffer   their personality (default bot = a normal bot's random one;
 //                              bluffer = the bot code, but leads a high card low 40% of the time)
+//   --tweak id.field=value     (9bp.K.3, 4.2.0) testbed only: change one play style's number for this run, e.g.
+//                              --tweak speedster.askMaxCards=12 (repeat it, or comma-separate); echoed in the output
+//   --slap-mode search|topTwo|rule  (9bp.M, 4.2.0) testbed only: how a styled Hard seat (--plays) picks a slap.
+//                              topTwo = drop candidates with two higher cards of their suit (9bp.N: the game's default
+//                              for every Hard seat, Classic Hard included); search = the old code; rule = the rule card.
+//                              The mode applies to the --plays seats only; other Hard seats stay topTwo. Echoed in the output
 //   --rotate                   game g uses the (g mod n!)-th seat order (every seat and every neighbour equally; 9ay.I)
 //   --levels normal,old-normal   old-normal / old-hard seats play the frozen AI in testbed/ai_old (before/after bars, 9as)
 //   e.g. --games 2000 --people 4   the people seats play the bot code; the computer seats' places are reported
@@ -25,10 +33,10 @@ import { playBotGame, type BotGameResult, type PeopleSetup, type SeatLevel } fro
 import type { Decision } from '../src/ai/decide.ts';
 import type { AiSeen } from '../src/ai/seen.ts';
 import type { Memory } from '../src/ai/memory.ts';
-import { takeLeadTag } from '../src/ai/moves.ts';
+import { setSlapModeForTest, takeLeadTag, type SlapMode } from '../src/ai/moves.ts';
 import type { PlayerId } from '../src/session/types.ts';
 import { isJoker, isStandard, SUITS, type Suit } from '../src/rules/cards.ts';
-import { playStyle, PLAY_STYLE_IDS, type PlayStyleId } from '../src/ai/playstyles.ts';
+import { playStyle, PLAY_STYLE_IDS, tweakPlayStyle, type PlayStyleId } from '../src/ai/playstyles.ts';
 import { yetToPlay } from '../src/ai/eval.ts';
 import { decide as oldDecide } from './ai_old/decide.ts';
 import { decide as prevDecide } from './ai_prev/decide.ts';
@@ -53,6 +61,10 @@ export interface ArenaSetup {
   readonly style?: 'classic' | 'people';
   /** 9bm.E.4 (4.1.0): `--plays`: a play style for each of the first seats (the others are Like people Normal). */
   readonly plays?: readonly PlayStyleId[];
+  /** 9bp.K.3 (4.2.0): `--tweak id.field=value` (testbed only), applied to the play styles before any game. */
+  readonly tweaks?: readonly string[];
+  /** 9bp.M (4.2.0): `--slap-mode` (testbed only), applied to the `plays` seats (all styled seats if no plays). */
+  readonly slapMode?: SlapMode;
 }
 
 /** One chunk of games: game numbers from `from` (inclusive) to `to` (exclusive). */
@@ -70,6 +82,39 @@ interface Job {
 
 const STYLES: readonly PeopleSetup['style'][] = ['bot', 'careful', 'reckless', 'mixed', 'bluffer'];
 
+/** 9bp.K.3 (4.2.0): the `--tweak` values, each `id.field=value` (repeat the flag or comma-separate). */
+function parseTweaks(argv: string[]): string[] {
+  const out: string[] = [];
+  argv.forEach((a, i) => {
+    if (a !== '--tweak') return;
+    for (const part of (argv[i + 1] ?? '').split(',')) {
+      const t = part.trim();
+      if (t === '') continue;
+      const m = /^([a-z]+)\.([A-Za-z.]+)=(.+)$/.exec(t);  // 9bp.L.1: the value is a number, or a string (base=hard)
+      if (!m || !(PLAY_STYLE_IDS as readonly string[]).includes(m[1] ?? '')) throw new Error(`--tweak: use id.field=value, e.g. speedster.askMaxCards=12 or speedster.base=hard (got ${t})`);
+      out.push(t);
+    }
+  });
+  return out;
+}
+
+/** 9bp.M (4.2.0): apply `--slap-mode` to the `--plays` seats (testbed only; the game never sets it). */
+function applySlapMode(setup: ArenaSetup | undefined): void {
+  setSlapModeForTest(setup?.slapMode ?? 'topTwo', setup?.plays ? new Set<PlayStyleId>(setup.plays) : undefined);
+}
+
+/** 9bp.K.3 (4.2.0): apply `id.field=value` tweaks to the play styles (throws on an unknown field). */
+function applyTweaks(list: readonly string[]): void {
+  for (const t of list) {
+    const m = /^([a-z]+)\.([A-Za-z.]+)=(.+)$/.exec(t);
+    if (!m) throw new Error(`--tweak: bad value ${t}`);
+    const raw = m[3] as string;
+    // 9bp.L.1: a number stays a number; anything else (normal, hard) stays a string.
+    const value: number | string = /^-?\d+(\.\d+)?$/.test(raw) ? Number(raw) : raw;
+    tweakPlayStyle(m[1] as PlayStyleId, m[2] as string, value);
+  }
+}
+
 function parseArgs(argv: string[]): Args {
   const get = (name: string): string | undefined => {
     const i = argv.indexOf(`--${name}`);
@@ -79,17 +124,24 @@ function parseArgs(argv: string[]): Args {
   const style = (get('people-style') ?? 'bot') as PeopleSetup['style'];
   if (!STYLES.includes(style)) throw new Error(`--people-style must be one of ${STYLES.join(', ')}`);
   const count = Number(get('people') ?? 0);
-  const aiStyleArg = get('style') ?? 'classic';
-  if (aiStyleArg !== 'classic' && aiStyleArg !== 'people') throw new Error('--style must be classic or people');
   const playsArg = get('plays');
   const plays = playsArg ? playsArg.split(',').map((x) => x.trim()) : undefined;
   for (const p of plays ?? []) {
     if (!(PLAY_STYLE_IDS as readonly string[]).includes(p)) throw new Error(`--plays: unknown style ${p} (use ${PLAY_STYLE_IDS.join(', ')})`);
   }
+  // 9bp.I (4.2.0): --style sets the seats with no --plays style (default classic; with --plays and no --style, people as before).
+  const styleArg = get('style');
+  if (styleArg !== undefined && styleArg !== 'classic' && styleArg !== 'people') throw new Error('--style must be classic or people');
+  const aiStyleArg: 'classic' | 'people' = styleArg ?? (plays ? 'people' : 'classic');
+  const tweaks = parseTweaks(argv);
+  const slapArg = get('slap-mode');
+  if (slapArg !== undefined && !['search', 'topTwo', 'rule'].includes(slapArg)) throw new Error('--slap-mode must be search, topTwo or rule');
   const setup: ArenaSetup = {
+    ...(slapArg !== undefined ? { slapMode: slapArg as SlapMode } : {}),
     ...(count > 0 ? { people: { count, style } } : {}),
-    ...(aiStyleArg === 'people' || plays ? { style: 'people' as const } : {}),
+    style: aiStyleArg,
     ...(plays ? { plays: plays as PlayStyleId[] } : {}),
+    ...(tweaks.length > 0 ? { tweaks } : {}),
   };
   return {
     games: Number(get('games') ?? 200),
@@ -514,6 +566,8 @@ function tallyStyled(tally: Tally, id: PlayStyleId, seen: AiSeen, decision: Deci
 
 /** Plays the games of one chunk, in order. Returns the results and the endgame tally. */
 function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
+  applyTweaks(job.setup?.tweaks ?? []);  // 9bp.K.3: child processes get the tweaks here
+  applySlapMode(job.setup);  // 9bp.M: and the slap mode
   const out: BotGameResult[] = [];
   const tally = emptyTally();
   for (let g = job.from; g < job.to; g++) {
@@ -524,7 +578,8 @@ function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
       const fixed = job.setup.plays;
       const order = job.rotate ? seatOrder(job.players, g) : Array.from({ length: job.players }, (_, i) => i);
       plays = order.map((i) => fixed[i]);
-      levels = plays.map((p) => (p ? playStyle(p).base : 'normal') as SeatLevel);
+      // 9bp.I (4.2.0): a seat with no style keeps the --levels level (it was fixed to Normal before).
+      levels = plays.map((p, k) => (p ? playStyle(p).base : (levels[k] ?? 'normal')) as SeatLevel);
     }
     const watch: GameWatch = { attacker: null, level: '', scanned: 0 };
     out.push(
@@ -641,6 +696,8 @@ async function main(): Promise<void> {
     return;
   }
   const args = parseArgs(argv);
+  applyTweaks(args.setup.tweaks ?? []);
+  applySlapMode(args.setup);
   if (argv.includes('--no-grudges')) process.env['PUBBY_NO_GRUDGES'] = '1';
   if (!args.bars) {
     const t = await runMany(args.games, args.players, args.levels, args.rounds, args.seed, args.workers, args.setup, args.rotate);
@@ -655,6 +712,8 @@ async function main(): Promise<void> {
           rounds: args.rounds,
           ...(people ? { people } : {}),
           ...(args.setup.plays ? { styles: styleReport(t) } : {}),
+          ...(args.setup.tweaks ? { tweaks: args.setup.tweaks } : {}),
+          ...(args.setup.slapMode ? { slapMode: args.setup.slapMode } : {}),
         }),
         null,
         2,

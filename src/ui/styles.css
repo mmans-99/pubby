@@ -964,10 +964,10 @@ table.trivia-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; 
 @keyframes final-hint-pulse { 50% { opacity: 0.65; } }
 @media (prefers-reduced-motion: reduce) { .final-trick .final-hint { animation: none; } }
 
-/* Shuffle before the deal: the deck splits in two and riffles back together, twice */
+/* Shuffle before the deal: the deck splits in two and riffles back together, once (9bp.E, 4.2.0) */
 .deck.shuffling .card-back { transform: none; }
-.deck.shuffling .card-back.l { animation: riffle-l 0.85s ease-in-out 2 both; animation-delay: calc(var(--k) * 35ms); }
-.deck.shuffling .card-back.r { animation: riffle-r 0.85s ease-in-out 2 both; animation-delay: calc(var(--k) * 35ms + 18ms); }
+.deck.shuffling .card-back.l { animation: riffle-l 0.85s ease-in-out 1 both; animation-delay: calc(var(--k) * 35ms); }
+.deck.shuffling .card-back.r { animation: riffle-r 0.85s ease-in-out 1 both; animation-delay: calc(var(--k) * 35ms + 18ms); }
 @keyframes riffle-l {
   0% { transform: translate(0, 0) rotate(0); }
   30%, 50% { transform: translate(-46px, 6px) rotate(-12deg); }
@@ -1653,6 +1653,22 @@ html[data-rail="1"] .menu-layer > .menu { left: 64px; top: 8px; }
   font-weight: 700; font-size: 0.95rem;
 }
 .results-tab.on { background: var(--t-tab-on); color: var(--t-tab-on-ink); box-shadow: inset 0 -1px 0 var(--t-tab-line); }
+/* 9bp.C (4.2.0): the Stats sheet is cream, so its tab bar uses the sheet's ink (not the dark results tile). */
+html[data-theme] .sheet .results-tabs { background: color-mix(in srgb, var(--t-sheet-ink) 8%, transparent); box-shadow: none; }
+html[data-theme] .sheet .results-tab { color: var(--t-sheet-muted); }
+html[data-theme] .sheet .results-tab.on { background: var(--t-accent); color: var(--t-on-accent); box-shadow: none; }
+/* 9bp.H (4.2.0): the score table inside the Stats sheet uses the sheet's cream and ink, not the dark page colours. */
+html[data-theme] .sheet .score-sheet { background: transparent; border-color: color-mix(in srgb, var(--t-sheet-ink) 15%, transparent); }
+html[data-theme] .sheet .score-sheet table.results td, html[data-theme] .sheet .score-sheet table.results th { color: var(--t-sheet-ink); }
+html[data-theme] .sheet .score-sheet table.results th { color: var(--t-sheet-muted); }
+html[data-theme] .sheet .score-sheet table.results th:nth-child(2), html[data-theme] .sheet .score-sheet table.results td:nth-child(2), html[data-theme] .sheet .score-sheet table.results th:last-child, html[data-theme] .sheet .score-sheet table.results td:last-child { background: var(--t-sheet); }
+html[data-theme] .sheet .score-sheet table.results tr.me-row td { background: color-mix(in srgb, var(--t-accent) 22%, var(--t-sheet)); font-weight: 800; }
+html[data-theme] .sheet .score-sheet table.results td.lost { color: var(--danger); }
+/* 9bp.J (4.2.0): Places rows inside the Stats sheet use the sheet's cream and ink (the page colours clashed with it). */
+html[data-theme] .sheet .place-row { background: color-mix(in srgb, var(--t-sheet-ink) 6%, var(--t-sheet)); color: var(--t-sheet-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-sheet-ink) 12%, transparent); }
+html[data-theme] .sheet .place-row.mine { background: color-mix(in srgb, var(--t-accent) 22%, var(--t-sheet)); border: 1.5px solid var(--t-accent); }
+html[data-theme] .sheet .place-word, html[data-theme] .sheet .place-pts small { color: var(--t-sheet-muted); }
+html[data-theme] .sheet .place-word.gold { color: var(--t-sheet-ink); }
 /* Places: one row per player, in finishing order; your own row is gold-ringed. */
 .place-list { display: flex; flex-direction: column; gap: 8px; }
 .place-row {

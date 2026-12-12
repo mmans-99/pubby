@@ -809,15 +809,34 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] User approves the style names (2026-12-11).
 - [x] Build 9bm (4.1.0) by a Haiku helper, 2026-12-12 (not pushed): 9bm.A playstyles.ts; 9bm.B stylelayer.ts and hooks in moves, decide, persona, memory, bots; 9bm.C Settings Styles button, storage, recording; 9bm.D single-player chips and lobby chips; 9bm.E tests, style_check.py, arena --plays; 9bm.F version 4.1.0. See DEVLOG 2026-12-12 (Haiku, build of plan 9bm).
 - [x] 9bm watch roll fixed (9bm.G item 1, murmur3 finaliser after FNV-1a, 2026-12-12): playstyles.test.ts passes; npm test 891 pass, 0 fail.
-- [ ] Opus review of the build, the test build (`dist/index.html`, PUBBY_TEST=1), phone test, then ask to commit and push.
+- [x] Opus review of the build, the test build (`dist/index.html`, PUBBY_TEST=1), phone test, then ask to commit and push (done with 4.2.0, 2026-12-12).
 
 ## Plan 9bn (into unpushed 4.1.0): known-slap guard, no computer watch requests (`CODE.md` 9bn, `PROJECT.md` 12al; approved 2026-12-12)
 - [x] Haiku builds 9bn (memory fields, slapGuard, no chooseWatch in decide, tests, arena report, test build), 2026-12-12, not committed. See DEVLOG 2026-12-12 (Haiku, build of plan 9bn).
 - [x] Opus re-ran the slap check: 0 bad leads in 1,463 (2026-12-12). Arena 600 games x3: 0 refused, 0 crashed.
 - [x] Committed to branch `play-styles` on the user's word (2026-12-12), not pushed to main.
-- [ ] User phone test of 4.1.0 (play styles + 9bn). Nothing to main until the user says so.
+- [x] User phone test of 4.1.0 (play styles + 9bn): tested together with 4.2.0, merged to main 2026-12-12.
 
 ## 9bo (2026-12-12): 11 Dec recording findings and "Recording is off" reminder (`CODE.md` 9bo, `PROJECT.md` 12am; branch `play-styles`)
 - [x] 11 Dec recording added as `testbed/recordings/2026-12-11.json`; findings per style written up (9bo.A).
-- [ ] User decides which 9bo.A findings go into the styles (a style changes only with the user's OK); then re-tune `src/ai/playstyles.ts`.
-- [ ] Haiku builds 9bo.B (lobby line "Recording is off" with Turn on), next version after 4.1.0, on `play-styles`.
+- [x] User decides which 9bo.A findings go into the styles: tested in 9bp.K, none helped; only the Deal again line and the Hard brain went in (2026-12-12).
+- [x] Haiku builds 9bo.B (lobby line "Recording is off" with Turn on), as 4.2.0 on `play-styles` (built, not pushed).
+- [x] Haiku builds 9bo.C (rename "The Folder" to "The Wildcard", shown name only), as 4.2.0 (built, not pushed).
+
+## 9bp (2026-12-12): 4.2.0 computers, recording, colours, sounds (`CODE.md` 9bp, `PROJECT.md` 12an; branch `play-styles`)
+- [x] User approves the 9bp plan (2026-12-12).
+- [x] Haiku builds 9bp.A to E with 9bo.B and 9bo.C as 4.2.0 (built, not pushed; 9bp.B item 8 not needed, setup is not saved).
+- [x] User tests 4.2.0 on a phone (test build), then Opus reviews the Stats tab contrast and the card sound re-measure before the test build.
+- [x] 9bp.F item 1 (Deal again vote line, worst 25% of hands) built by Haiku as 4.2.0.
+- [x] 9bp.F item 2 (blended style numbers): dropped after the 9bp.K tests (no gain).
+- [x] 9bp.H score table colours inside the Stats sheet built as 4.2.0 (places and awards clash noted in DEVLOG).
+- [x] 9bp.J Places rows inside the Stats sheet: CSS built as 4.2.0, 12 screenshots re-taken (Opus to check the contrast).
+- [x] 9bp.K items 1 to 4 built as 4.2.0: `forfeitExtra` (Wildcard 0.15, play unchanged), `tweakPlayStyle` testbed hook, arena `--tweak`, tests.
+- [x] 9bp.K item 5: the 600-game style test runs (Opus, 2026-12-12; results in `CODE.md`).
+- [x] 9bp.M items 1 to 3 (slap mode test switch: `setSlapModeForTest`, arena `--slap-mode`, tests) built by Haiku as 4.2.0; item 4 (the 300-round slap runs) is WAITING for Opus.
+- [x] 9bp.N top-two slap rule for every Hard computer (Classic Hard included; `search` and `rule` test-only) built by Haiku as 4.2.0; tests updated and a Classic Hard test added; checks pass (see DEVLOG 2026-12-12 Haiku, build of 9bp.N).
+- [x] 9bp.I test tools built: solo_check chip checks, arena `--plays` with `--levels` and `--style`, Stats sheet screenshots in four themes.
+- [x] Opus reviews the tab screenshots and re-measures the cleaned card sounds; test build published 2026-12-12.
+- [x] 9bp.L item 1 (testbed support: `habit` per style, `tweakPlayStyle` takes `base` and `habit`, arena `--tweak` string values) built by Haiku as 4.2.0; tests and smoke run pass. Item 2 (the Opus runs) is WAITING.
+- [x] 9bp.L item 5 (Hard brain for Speedster and Wildcard; `base: 'hard'` in `src/ai/playstyles.ts`, habit stays 0.35, Tortoise stays Normal) built by Haiku as 4.2.0; checks pass (see DEVLOG).
+- [x] User tested 4.2.0 on the phone ("It's fine now"); committed and merged to main as 4.2.0 (2026-12-12). This also brings 4.1.0 (play styles, 9bm/9bn) to main.

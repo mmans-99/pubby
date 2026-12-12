@@ -11,7 +11,7 @@ import { jokerCount, MAX_PLAYERS, MIN_PLAYERS } from '../rules/cards.ts';
 import { readGameUpdate, type GameRefused, type GameUpdate } from './netgame.ts';
 import { joinNames } from '../session/names.ts';
 import type { Level, Speed } from '../ai/persona.ts';
-import { isPlayStyleChoice, type PlayStyleChoice } from '../ai/playstyles.ts';
+import { isPlayStyleChoice, type PlayStyleChoice, type SeatChip } from '../ai/playstyles.ts';
 import { normalizeStyle, type AiStyle } from '../ai/people.ts';
 import { readSeating, seatingLine } from '../session/seating.ts';
 import type { SeatingMode } from '../session/types.ts';
@@ -271,6 +271,14 @@ export function addBot(lobby: Lobby, id: string, name: string, level: Level): Lo
 /** CODE.md 9u C2: a computer player's level, as the host sets it. */
 export function setBotLevel(lobby: Lobby, id: string, level: Level): Lobby {
   return { ...lobby, seats: lobby.seats.map((s) => (s.id === id && s.bot ? { ...s, bot: { ...s.bot, level } } : s)) };
+}
+
+/** 9bp.B (4.2.0): a computer player's chip, as the host sets it. 'hard' = Classic Hard (no play); a style sets play. */
+export function setBotChip(lobby: Lobby, id: string, chip: SeatChip): Lobby {
+  return { ...lobby, seats: lobby.seats.map((s) => {
+    if (s.id !== id || !s.bot) return s;
+    return { ...s, bot: chip === 'hard' ? { level: 'hard' as const } : { level: s.bot.level, play: chip } };
+  }) };
 }
 
 /** 9bm.D.2 (4.1.0): a computer player's style choice, as the host sets it (Styles mode). */

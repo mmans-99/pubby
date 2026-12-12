@@ -23,7 +23,7 @@ import { sampleDeals } from './sample.ts';
 import { weightedDeals, weightedSample, type Weighted } from './read.ts';
 import { GRUDGE_TUNING, moodOf, rivalOf, type GrudgeMap } from './grudge.ts';
 import type { AiSeen } from './seen.ts';
-import { ASK_CHANCE_MULT, playStyle } from './playstyles.ts';
+import { ASK_CHANCE_MULT, playStyle, type PlayStyleId } from './playstyles.ts';
 import { styleCallOk, styleCard, styleVoteYes, watchRoll } from './stylelayer.ts';
 
 function pickRandom<T>(items: readonly T[], rng: Rng): T | undefined {
@@ -65,9 +65,48 @@ function unknownOfSuit(m: Memory, seen: AiSeen, suit: Suit): number {
  */
 export const HARD_TUNING = { switchMargin: 0.3 };
 
-function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, rng: Rng, trust: TrustMap, ctx: CardContext): string | undefined {
+/**
+ * 9bp.M / 9bp.N: how a slap (a card played when I hold no card of the led suit) is chosen by a Hard computer.
+ * 'topTwo' (the game's default for every Hard computer, Classic Hard included, 9bp.N) drops search candidates
+ * that have two or more higher cards of their own suit in my hand (then the rule card if none is left).
+ * 'search' is the old code path and 'rule' plays the rule card without the search; both are test-only options.
+ */
+export type SlapMode = 'search' | 'topTwo' | 'rule';
+
+let slapTest: { mode: SlapMode; plays: ReadonlySet<PlayStyleId> | undefined } = { mode: 'topTwo', plays: undefined };
+
+/**
+ * Testbed only (ai_arena --slap-mode); the game never calls it. The mode applies to the styled seats in `plays`
+ * (all styled seats if omitted). Every other Hard seat, Classic Hard included, keeps the default 'topTwo'.
+ */
+export function setSlapModeForTest(mode: SlapMode, plays?: ReadonlySet<PlayStyleId>): void {
+  slapTest = { mode, plays };
+}
+
+function slapModeFor(persona: Persona): SlapMode {
+  if (persona.play === undefined) return 'topTwo';
+  if (slapTest.plays !== undefined && !slapTest.plays.has(persona.play)) return 'topTwo';
+  return slapTest.mode;
+}
+
+/** 9bp.M: true if this standard card has two or more higher cards of its own suit in my hand. */
+function hasTwoHigherOwn(seen: AiSeen, cardId: string): boolean {
+  const hand = seen.view.myHand;
+  const c = hand.find((x) => x.id === cardId);
+  if (!c || !isStandard(c)) return false;
+  return hand.filter((x): x is StandardCard => isStandard(x) && x.suit === c.suit && x.rank > c.rank).length >= 2;
+}
+
+function hardCard(seen: AiSeen, m: Memory, ruleCard: () => string | undefined, rng: Rng, trust: TrustMap, ctx: CardContext, slap: SlapMode): string | undefined {
   const normal = ruleCard();
-  const scores = searchScores(seen, m, rng, HARD_SAMPLES, trust);
+  const led = seen.view.ledSuit;
+  const isSlap = led !== null && !seen.view.myHand.some((c) => isStandard(c) && c.suit === led);
+  if (isSlap && slap === 'rule') return normal;
+  let scores = searchScores(seen, m, rng, HARD_SAMPLES, trust);
+  if (isSlap && slap === 'topTwo') {
+    scores = scores.filter((x) => !hasTwoHigherOwn(seen, x.id));
+    if (scores.length === 0) return normal;
+  }
   if (scores.length === 0) return normal;
   const best = scores.reduce((a, b) => (b.avg > a.avg ? b : a));
   const second = scores.filter((x) => x.id !== best.id).reduce<number | null>((a, b) => (a === null || b.avg > a ? b.avg : a), null);
@@ -253,7 +292,7 @@ export function chooseCardDetail(
 
   let cardId: string | undefined;
   if (persona.level === 'hard') {
-    cardId = hardCard(seen, m, ruleCard, rng, trust, ctx);
+    cardId = hardCard(seen, m, ruleCard, rng, trust, ctx, slapModeFor(persona));
   } else if (persona.level === 'easy' && rng() < 0.2) {
     cardId = pickRandom(legal, rng);
   } else {
@@ -547,8 +586,8 @@ export function chooseFinalTwo(seen: AiSeen, persona: Persona, rng: Rng, m?: Mem
     const hard = persona.level === 'hard';
     const share = pickUpShare(seen, m, rng, hard ? FINAL_TWO_TUNING.hardSamples : FINAL_TWO_TUNING.normalSamples, trust);
     if (share !== null) {
-      // 9bm.B.7 (4.1.0): the Folder's bar is 0.15 higher (it gives up more).
-      const folderBar = persona.play !== undefined && playStyle(persona.play).forfeitMore ? 0.15 : 0;
+      // 9bm.B.7 (4.1.0): the Wildcard (id folder)'s bar is 0.15 higher (it gives up more); 9bp.K.1: now forfeitExtra.
+      const folderBar = persona.play !== undefined ? playStyle(persona.play).forfeitExtra : 0;
       const bar = (hard ? FINAL_TWO_TUNING.pickUp.hard : FINAL_TWO_TUNING.pickUp.normal) + FINAL_TWO_TUNING.shift[persona.personality] + folderBar;
       return share > bar ? { type: 'pickUpWastePile', by: seen.me } : { type: 'forfeit', by: seen.me };
     }
@@ -581,8 +620,8 @@ export function chooseLastTwoForfeit(seen: AiSeen, m: Memory, persona: Persona, 
   // 9ay.E: checked after each trick (and slap) only, so between tricks, not at every move.
   if (!betweenTricks(s)) return null;
   // 9az.2 item 4 (Like people): a quick quitter gives up a locked last two more often (capped at certain).
-  // 9bm.B.7 (4.1.0): the Folder always gives up a proven-lost last two.
-  const folder = persona.play !== undefined && playStyle(persona.play).forfeitMore;
+  // 9bm.B.7 (4.1.0): the Wildcard (id folder) always gives up a proven-lost last two.
+  const folder = persona.play !== undefined && playStyle(persona.play).forfeitExtra > 0;
   const chance = folder
     ? 1
     : isPeoplePlay(persona.style, persona.level) && persona.personality === 'quitter'

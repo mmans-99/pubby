@@ -117,9 +117,17 @@ export function summarize(rows: readonly StoredGame[]): RecordingSummary {
 // The switch, the last share, the protection note (localStorage)
 // ---------------------------------------------------------------------------
 
-/** The switch, off by default. */
+/** The switch, on by default (9bp.A, 4.2.0): only a phone where someone switched it off ('0') stays off. */
 export function recordingSwitchOn(): boolean {
-  try { return localStorage.getItem(SWITCH_KEY) === '1'; } catch { return false; }
+  try { return localStorage.getItem(SWITCH_KEY) !== '0'; } catch { return true; }
+}
+
+/**
+ * 9bo.B (4.2.0): the "Recording is off" line shows only on the host's lobby, with two or more people, and only
+ * when the switch is off. Never on guests' phones, never in single player.
+ */
+export function showRecordingOffLine(people: number, isHost: boolean, switchOn: boolean): boolean {
+  return isHost && people >= 2 && !switchOn;
 }
 
 export function setRecordingSwitch(on: boolean): void {

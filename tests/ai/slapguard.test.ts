@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 import { seededRng } from '../../src/rules/rng.ts';
 import type { Persona, Level } from '../../src/ai/persona.ts';
 import type { AiSeen } from '../../src/ai/seen.ts';
-import { chooseCardDetail, slapGuard } from '../../src/ai/moves.ts';
+import { chooseCardDetail, setSlapModeForTest, slapGuard } from '../../src/ai/moves.ts';
 import { leadRisk, knownSlap } from '../../src/ai/eval.ts';
 import { remember } from '../../src/ai/memory.ts';
 import { PLAY_STYLE_IDS, playStyle, type PlayStyleId } from '../../src/ai/playstyles.ts';
-import { cards, position, standard } from './position.ts';
+import { cards, position, standard, type Position } from './position.ts';
 
 const ORDER4 = ['p1', 'p2', 'p3', 'p4'];
 const ORDER2 = ['p1', 'p2'];
@@ -165,4 +165,113 @@ test('9bn: the guard is not used by Easy', () => {
   // Easy keeps its own choice (the guard is not called); it must still be a legal card.
   const d = chooseCardDetail(pos.seen, pos.memory, { level: 'easy', personality: 'counter' }, seededRng(1));
   assert.equal(d.action?.type, 'playCard');
+});
+
+// ---- 9bp.M: testbed slap modes (setSlapModeForTest; the game never sets it) ----
+
+test('9bp.M: the default (topTwo) never slaps with a card that has two higher cards of its suit (30 seeds)', () => {
+  // Me (p1): no clubs. p2 led clubs-2. Hearts 5 has two higher hearts (10, Q): the default must not pick it.
+  const persona: Persona = { level: 'hard', personality: 'counter', style: 'people', play: 'schemer' };
+  try {
+    setSlapModeForTest('topTwo');
+    for (let seed = 1; seed <= 30; seed++) {
+      const pos = position({
+        order: ORDER4, me: 'p1', leader: 'p2', turn: 'p1', level: 'hard', personality: 'counter',
+        plays: [{ player: 'p2', cardId: 'clubs-2' }],
+        hands: {
+          p1: cards('hearts-5', 'hearts-10', 'hearts-12', 'spades-3'),
+          p2: cards('clubs-9', 'diamonds-4'),
+          p3: cards('clubs-4', 'spades-7'),
+          p4: cards('clubs-5', 'spades-9'),
+        },
+        events: [START],
+      });
+      const d = chooseCardDetail(pos.seen, pos.memory, persona, seededRng(seed));
+      assert.equal(d.action?.type, 'playCard');
+      const id = d.action?.type === 'playCard' ? d.action.cardId : '';
+      assert.notEqual(id, 'hearts-5', `seed ${seed}`);
+      assert.ok(legalOf(pos.seen).has(id), `seed ${seed} legal`);
+    }
+  } finally {
+    setSlapModeForTest('search');
+  }
+});
+
+test('9bp.M: rule plays the rule card (highest, alone bonus) on a slap; a classic Hard seat is not affected', () => {
+  const hands = {
+    p1: cards('hearts-5', 'hearts-10', 'hearts-12', 'spades-3'),
+    p2: cards('clubs-9', 'diamonds-4'),
+    p3: cards('clubs-4', 'spades-7'),
+    p4: cards('clubs-5', 'spades-9'),
+  };
+  const make = (): Position => position({
+    order: ORDER4, me: 'p1', leader: 'p2', turn: 'p1', level: 'hard', personality: 'counter',
+    plays: [{ player: 'p2', cardId: 'clubs-2' }], hands, events: [START],
+  });
+  const styled: Persona = { level: 'hard', personality: 'counter', style: 'people', play: 'folder' };
+  const classic: Persona = { level: 'hard', personality: 'counter' };
+  try {
+    setSlapModeForTest('rule');
+    const pos = make();
+    const d = chooseCardDetail(pos.seen, pos.memory, styled, seededRng(1));
+    assert.equal(d.action?.type === 'playCard' ? d.action.cardId : '', 'hearts-12');
+    // Classic Hard is not a styled seat, so the test switch never reaches it: same action under any mode.
+    setSlapModeForTest('search');
+    const base = chooseCardDetail(make().seen, make().memory, classic, seededRng(7));
+    setSlapModeForTest('rule');
+    const again = chooseCardDetail(make().seen, make().memory, classic, seededRng(7));
+    assert.deepEqual(again.action, base.action);
+  } finally {
+    setSlapModeForTest('topTwo');
+  }
+});
+
+test('9bp.N: a Classic Hard seat with the default never slaps a card with two higher cards of its suit (30 seeds)', () => {
+  // Same hand as above: hearts-5 has two higher hearts held (10, Q). Classic Hard has no play style.
+  const classic: Persona = { level: 'hard', personality: 'counter' };
+  try {
+    setSlapModeForTest('topTwo');
+    for (let seed = 1; seed <= 30; seed++) {
+      const pos = position({
+        order: ORDER4, me: 'p1', leader: 'p2', turn: 'p1', level: 'hard', personality: 'counter',
+        plays: [{ player: 'p2', cardId: 'clubs-2' }],
+        hands: {
+          p1: cards('hearts-5', 'hearts-10', 'hearts-12', 'spades-3'),
+          p2: cards('clubs-9', 'diamonds-4'),
+          p3: cards('clubs-4', 'spades-7'),
+          p4: cards('clubs-5', 'spades-9'),
+        },
+        events: [START],
+      });
+      const d = chooseCardDetail(pos.seen, pos.memory, classic, seededRng(seed));
+      const id = d.action?.type === 'playCard' ? d.action.cardId : '';
+      assert.ok(legalOf(pos.seen).has(id), `seed ${seed} legal`);
+      assert.notEqual(id, 'hearts-5', `seed ${seed}`);
+    }
+  } finally {
+    setSlapModeForTest('topTwo');
+  }
+});
+
+test('9bp.N: the test-only search mode, limited to one style, leaves Classic Hard on topTwo', () => {
+  const classic: Persona = { level: 'hard', personality: 'counter' };
+  const hands = {
+    p1: cards('hearts-5', 'hearts-10', 'hearts-12', 'spades-3'),
+    p2: cards('clubs-9', 'diamonds-4'),
+    p3: cards('clubs-4', 'spades-7'),
+    p4: cards('clubs-5', 'spades-9'),
+  };
+  const make = (): Position => position({
+    order: ORDER4, me: 'p1', leader: 'p2', turn: 'p1', level: 'hard', personality: 'counter',
+    plays: [{ player: 'p2', cardId: 'clubs-2' }], hands, events: [START],
+  });
+  try {
+    setSlapModeForTest('search', new Set(['folder']));
+    const pos = make();
+    const d = chooseCardDetail(pos.seen, pos.memory, classic, seededRng(3));
+    // The default is topTwo for everyone; the test switch only reaches the styled seats it names.
+    assert.notEqual(d.action?.type === 'playCard' ? d.action.cardId : '', 'hearts-5');
+  } finally {
+    setSlapModeForTest('topTwo');
+  }
 });

@@ -11,6 +11,7 @@
  */
 
 import { onSoundChange, soundSettings, type SoundSettings } from './settings.ts';
+import { cleanSample } from './clean.ts';
 
 type WebkitWindow = Window & { webkitAudioContext?: typeof AudioContext };
 
@@ -37,13 +38,27 @@ export function registerSamples(files: Partial<Record<SampleName, Uint8Array>>):
   if (ctx) decodeSamples();
 }
 
+/** 9bp.D (4.2.0): the card sounds that are cleaned before they play (src/audio/clean.ts). */
+const CLEANED: ReadonlySet<SampleName> = new Set<SampleName>(['card-down', 'card-pull-up', 'card-pull-down', 'card-pickup']);
+
+/** A mono copy of a decoded sound with the hum and clicks removed (9bp.D). Silent or empty input is kept as it is. */
+function cleanBuffer(c: AudioContext, buf: AudioBuffer): AudioBuffer {
+  const src = new Float32Array(buf.length);
+  src.set(buf.getChannelData(0));
+  const out = cleanSample(src, buf.sampleRate);
+  if (out.length === 0) return buf;
+  const nb = c.createBuffer(1, out.length, buf.sampleRate);
+  nb.copyToChannel(out, 0);
+  return nb;
+}
+
 function decodeSamples(): void {
   const c = ctx as AudioContext;
   for (const [name, bytes] of Object.entries(sampleBytes) as [SampleName, Uint8Array][]) {
     if (samples.has(name)) continue;
     // Decoding detaches the buffer, so decode a copy.
     c.decodeAudioData(bytes.slice().buffer as ArrayBuffer).then(
-      (buf) => { samples.set(name, buf); },
+      (buf) => { samples.set(name, CLEANED.has(name) ? cleanBuffer(c, buf) : buf); },
       () => {
         if (!sampleWarned) { sampleWarned = true; console.warn(`Pubby: sound ${name} could not be decoded; the synth sound is used`); }
       },

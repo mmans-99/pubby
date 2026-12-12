@@ -1113,9 +1113,10 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Easy** stays a beginner (unchanged).
 - **Watching:** computers never ask to watch a hand. They still answer people's watch requests as before.
 
-### 12am. Reminder when recording is off (user 2026-12-12; build guide `CODE.md` 9bo.B; APPROVED, NOT BUILT; branch `play-styles`)
+### 12am. Reminder when recording is off (user 2026-12-12; build guide `CODE.md` 9bo.B; BUILT in 4.2.0, not pushed; branch `play-styles`)
 - **Why:** the user forgot to switch recording on for the 11 Dec game; the recording only started in round 12.
 - **What:** in the host's lobby, with two or more people and recording off, a quiet line "Recording is off" with **Turn on**. No pop-up, nothing blocks Start, never shown on guests' phones or in single player.
+- **Rename (user 2026-12-12):** the play style "The Folder" is now called **"The Wildcard"** (shown name only; build guide `CODE.md` 9bo.C; BUILT in 4.2.0, not pushed). Older notes above still say Folder: same style.
 - **11 Dec recording** (`testbed/recordings/2026-12-11.json`): findings per style in `CODE.md` 9bo.A, for re-tuning the styles (12ak answer 5: a style changes only with the user's OK). The Tortoise didn't play.
 
 ## 13. Quick rules (in-game help)
@@ -1176,6 +1177,16 @@ Answer these in any order. Each one unblocks part of the build.
 - **Android app on Google Play (section 12q, future, 2026-11-14):** not urgent; decide when the game is finished: Capacitor or Trusted Web Activity, store name, tip button or nothing, iPhone later.
 
 (2026-11-07 20:38: the multiplayer questions were answered; see section 12 and Decided.)
+
+
+### 12an. 4.2.0: computers, recording, colours and sounds (user 2026-12-12; build guide `CODE.md` 9bp; BUILT 4.2.0; tested by the user and merged to main 2026-12-12)
+- **Recording is on by default.** A phone records unless someone switches it off.
+- **One chip per computer:** Random style, The Schemer, The Speedster, The Wildcard or Hard (Classic Hard). New computers start on Random style. Computers can be mixed in one game.
+- **Every shown style plays on the Hard brain with its recorded habits** (user 2026-12-12).
+- **Hidden for now, kept in the code:** Easy, Normal, Like people, the Tortoise (not enough data) and the Settings › Computer players row. No way to turn them on in the game.
+- **The 11 Dec game is blended into the styles** (weighted by rounds); Opus shows the numbers first.
+- **Fixes:** Stats sheet tabs colours (Modern pub clash, all themes checked); the hum before card play, deal and trick sounds (the recorded files have a low swell before the hit); the shuffle is one riffle so it matches the sound.
+- **Slap card, strategy idea from the user (2026-12-12, not planned):** with no cards of the led suit and A and Q of spades (plus low spades), the user slaps with the Q (keeping the A) when the order of play shows the next lead will most likely be low again, so the A is safe; if the player before had played higher, they would slap with the A. Computers cannot reason like this yet (it needs a guess at what the player before will lead next). Fix for silly slaps (APPROVED by the user 2026-12-12 and BUILT by Haiku as 4.2.0, `CODE.md` 9bp.N): every Hard computer, Classic Hard included, slaps only with a card that does not have two higher cards of its suit in hand; measured 1 to 2 in about 600 slaps broke this before (Opus 2026-12-12).
 
 ### Decided (for reference)
 - 2026-11-18 (13:18), removing a player: all seven points in section 12y.6 decided (hints, round loser, felt cards, already out, dealer/chooser, mid-deal, game result).

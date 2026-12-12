@@ -68,6 +68,7 @@ export function styleLine(style: AiStyle): string {
     : 'Classic: steady, the same as before.';
 }
 
+/** 9bp.B (4.2.0): hidden. Settings › Computer players is no longer on the Settings screen; the function is kept. */
 function styleRow(): HTMLElement {
   const current = aiStyle();
   const choice = (value: AiStyle, label: string): HTMLElement => {
@@ -172,7 +173,6 @@ export function soundOverlay(): HTMLElement {
       recordingSwitch(),
       tableStyleRow(),
       previewRow(),
-      styleRow(),
       h('p', { class: 'small sound-note' }, 'Only this phone changes. The game carries on while this is open.'),
       h('p', { class: 'small sound-note' }, 'iPhone: turn the silent switch off to hear Pubby.'),
     ),

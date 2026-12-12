@@ -10,7 +10,7 @@ import type { PlayerId } from '../session/types.ts';
 import { yetToPlay } from './eval.ts';
 import type { Memory } from './memory.ts';
 import type { AiSeen } from './seen.ts';
-import { STYLE_HABIT, type PlayStyle } from './playstyles.ts';
+import type { PlayStyle } from './playstyles.ts';
 
 type Phase = 'early' | 'mid' | 'late';
 
@@ -123,7 +123,7 @@ export function styleCard(
     }
 
     // 3. Lead habit, only for a standard engine card, inside its suit.
-    if (engineStd && rng() < STYLE_HABIT) {
+    if (engineStd && rng() < style.habit) {
       const suitCards = legalStd.filter((c) => c.suit === engineStd.suit);
       const pick = leadHabit(suitCards, style, phaseOf(n, m.startSize), rng);
       if (pick) return pick.id;

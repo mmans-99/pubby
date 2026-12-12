@@ -31,7 +31,7 @@ def open_sheet(page):
 def pressed(page, label):
     return page.locator(f'.style-row button:text-is("{label}")').get_attribute('aria-pressed')
 
-STYLE_LABELS = ['Random style', 'The Schemer', 'The Speedster', 'The Folder', 'The Tortoise']
+STYLE_LABELS = ['Random style', 'The Schemer', 'The Speedster', 'The Wildcard', 'The Tortoise']
 
 
 def styles_checks(browser, errors):

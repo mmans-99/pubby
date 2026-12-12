@@ -135,6 +135,8 @@ export interface BotInfo {
   readonly personality: Personality;
   /** 9bm.C.3 (4.1.0): the play style of a styled computer (old saves have none). */
   readonly play?: PlayStyleId;
+  /** 9bp.B (4.2.0): this computer's own style: 'people' for a styled seat, 'classic' for Hard. Missing = the game's style (old saves). */
+  readonly style?: AiStyle;
 }
 
 export interface BotsInfo {

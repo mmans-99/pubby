@@ -298,7 +298,9 @@ function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; 
     if (d.skipAt.get(id) === s.log.length) continue;
     // 9az: the style of this game rides along with the seat (undefined or classic is the 3.6.1 play).
     // 9bm.C.4 (4.1.0): a 'styles' game plays as Like people; the seat's play style (if any) rides along.
-    const seat: Persona = { ...g.bots!.seats[id]!, style: g.bots!.style === 'styles' ? 'people' : g.bots!.style };
+    // 9bp.B (4.2.0): a seat's own style (Hard = classic, styled = people); old saves have none, so the game's style is used.
+    const seatStyle = g.bots!.seats[id]!.style ?? (g.bots!.style === 'styles' ? 'people' : g.bots!.style);
+    const seat: Persona = { ...g.bots!.seats[id]!, style: seatStyle };
     let decision: Decision | null;
     try {
       decision = decide(seens.get(id)!, d.memory.get(id)!, seat, rng, trustOf(d, s, id, seens.get(id)!), grudgesOf(d, s, id));

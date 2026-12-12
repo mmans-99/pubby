@@ -9,7 +9,9 @@ import { decide } from '../../src/ai/decide.ts';
 import { handDanger } from '../../src/ai/eval.ts';
 import { dangerAverage, dangerTop, normalizeStyle } from '../../src/ai/people.ts';
 import { styleThinkMs } from '../../src/ai/persona.ts';
-import { playStyle, PLAY_STYLE_IDS, resolvePlayStyle, STYLE_HABIT, type PlayStyleId } from '../../src/ai/playstyles.ts';
+import {
+  chipOf, nextSeatChip, playStyle, PLAY_STYLE_IDS, resolvePlayStyle, SEAT_CHIPS, SHOWN_PLAY_STYLES, STYLE_HABIT, seatChipLabel, tweakPlayStyle, type PlayStyleId,
+} from '../../src/ai/playstyles.ts';
 import { styleCard, styleCallOk, styleVoteYes, watchRoll } from '../../src/ai/stylelayer.ts';
 import { fairPositions } from './sharedgames.ts';
 import { position } from './position.ts';
@@ -47,7 +49,7 @@ function randomHand(rng: Rng, n: number): Card[] {
   return out;
 }
 
-const YES_TARGET: Record<PlayStyleId, number> = { schemer: 53, speedster: 57, folder: 68, tortoise: 69 };
+const YES_TARGET: Record<PlayStyleId, number> = { schemer: 25, speedster: 25, folder: 25, tortoise: 69 };
 const CALL_TARGET: Record<PlayStyleId, number> = { schemer: 26, speedster: 23, folder: 18, tortoise: 18 };
 
 test('9bm.E.1 Deal again: yes within 7 points and call within 6 points of the targets (20,000 hands per style)', () => {
@@ -123,13 +125,82 @@ test('9bm.E.1 lead habit: high, low and middle leads come from the engine suit; 
   assert.equal(decideLead(['spades-14', 'spades-5', 'spades-2'], 'spades-5', [0.9]), 'spades-5', 'no habit roll: keep the engine card');
 });
 
-test('9bm.E.1 misc: normalizeStyle keeps styles; setup resolves Random to one of the four styles', () => {
+test('9bm.E.1 misc: normalizeStyle keeps styles; setup resolves Random to one of the shown styles', () => {
   assert.equal(normalizeStyle('styles'), 'styles');
   assert.equal(normalizeStyle('people'), 'people');
   assert.equal(normalizeStyle('nonsense'), 'classic');
   const rng = seededRng(9);
   const seen = new Set<PlayStyleId>();
   for (let i = 0; i < 200; i++) seen.add(resolvePlayStyle('random', rng));
-  assert.deepEqual([...seen].sort(), [...PLAY_STYLE_IDS].sort());
+  assert.deepEqual([...seen].sort(), [...SHOWN_PLAY_STYLES].sort());
   assert.equal(resolvePlayStyle('folder', rng), 'folder');
+});
+
+// 9bp.B (4.2.0): one chip per computer.
+test('9bp.B: Random style never gives the Tortoise (1,000 seeded picks)', () => {
+  const rng = seededRng(41);
+  for (let i = 0; i < 1000; i++) assert.notEqual(resolvePlayStyle('random', rng), 'tortoise');
+  assert.deepEqual(SHOWN_PLAY_STYLES, ['schemer', 'speedster', 'folder']);
+});
+
+test('9bp.B: the chip tap order is Random style, Schemer, Speedster, Wildcard, Hard, then Random style', () => {
+  assert.deepEqual(SEAT_CHIPS, ['random', 'schemer', 'speedster', 'folder', 'hard']);
+  let c = nextSeatChip('random');
+  const order: string[] = [];
+  for (let i = 0; i < 5; i++) { order.push(seatChipLabel(c)); c = nextSeatChip(c); }
+  assert.deepEqual(order, ['The Schemer', 'The Speedster', 'The Wildcard', 'Hard', 'Random style']);
+  assert.equal(chipOf(undefined), 'hard');
+  assert.equal(chipOf('speedster'), 'speedster');
+  assert.equal(seatChipLabel('folder'), 'The Wildcard');
+});
+
+test('9bp.K.1: forfeitExtra is 0.15 for the Wildcard (folder) and 0 for the other styles (play unchanged)', () => {
+  assert.equal(playStyle('folder').forfeitExtra, 0.15);
+  for (const id of ['schemer', 'speedster', 'tortoise'] as const) assert.equal(playStyle(id).forfeitExtra, 0);
+});
+
+test('9bp.K.2: tweakPlayStyle changes one field of one style and rejects unknown fields', () => {
+  const baseMax = playStyle('speedster').askMaxCards;
+  const baseEarly = playStyle('speedster').leadHigh.early;
+  const baseMid = playStyle('speedster').leadHigh.mid;
+  tweakPlayStyle('speedster', 'askMaxCards', 12);
+  tweakPlayStyle('speedster', 'leadHigh.early', 0.38);
+  assert.equal(playStyle('speedster').askMaxCards, 12);
+  assert.equal(playStyle('speedster').leadHigh.early, 0.38);
+  assert.equal(playStyle('speedster').leadHigh.mid, baseMid);  // other fields kept
+  assert.equal(playStyle('folder').askMaxCards, 10);  // other styles untouched
+  assert.throws(() => tweakPlayStyle('speedster', 'nope', 1), /unknown field/);
+  assert.throws(() => tweakPlayStyle('speedster', 'leadHigh.nope', 1), /unknown field/);
+  assert.throws(() => tweakPlayStyle('speedster', 'leadHigh', 1), /unknown field/);
+  assert.throws(() => tweakPlayStyle('speedster', 'name', 1), /unknown field/);
+  tweakPlayStyle('speedster', 'askMaxCards', baseMax);  // put back for the other tests
+  tweakPlayStyle('speedster', 'leadHigh.early', baseEarly);
+  assert.equal(playStyle('speedster').askMaxCards, baseMax);
+  assert.equal(playStyle('speedster').leadHigh.early, baseEarly);
+});
+
+test('9bp.L.1: every style has habit 0.35 (the STYLE_HABIT default)', () => {
+  assert.equal(STYLE_HABIT, 0.35);
+  for (const id of PLAY_STYLE_IDS) assert.equal(playStyle(id).habit, 0.35);
+});
+
+test('9bp.L.1: tweakPlayStyle accepts base hard or normal, rejects other base values, and changes habit', () => {
+  const baseOf = playStyle('speedster').base;
+  const habitOf = playStyle('speedster').habit;
+  tweakPlayStyle('speedster', 'base', 'hard');
+  assert.equal(playStyle('speedster').base, 'hard');
+  assert.equal(playStyle('folder').base, 'hard');  // other styles untouched (9bp.L.5: Wildcard is Hard)
+  tweakPlayStyle('speedster', 'base', 'normal');
+  assert.equal(playStyle('speedster').base, 'normal');
+  assert.throws(() => tweakPlayStyle('speedster', 'base', 'easy'), /base must be normal or hard/);
+  assert.throws(() => tweakPlayStyle('speedster', 'base', 1), /base must be normal or hard/);
+  assert.equal(playStyle('speedster').base, 'normal');  // a rejected value changes nothing
+  tweakPlayStyle('speedster', 'habit', 0.6);
+  assert.equal(playStyle('speedster').habit, 0.6);
+  assert.equal(playStyle('folder').habit, 0.35);  // other styles untouched
+  assert.throws(() => tweakPlayStyle('speedster', 'habit', 'high'), /unknown field/);
+  tweakPlayStyle('speedster', 'base', baseOf);  // put back for the other tests
+  tweakPlayStyle('speedster', 'habit', habitOf);
+  assert.equal(playStyle('speedster').base, baseOf);
+  assert.equal(playStyle('speedster').habit, habitOf);
 });

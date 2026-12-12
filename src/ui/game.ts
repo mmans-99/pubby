@@ -132,8 +132,8 @@ const TRICK_FLY_MS = 480;
 function trickMs(ms: number): number {
   return fastForwardOn() ? ms / 2 : ms;
 }
-/** Shuffle animation before the deal (two riffles). */
-const SHUFFLE_MS = 1700;
+/** Shuffle animation before the deal: one riffle (9bp.E, 4.2.0). */
+const SHUFFLE_MS = 900; // one riffle (9bp.E): 0.85 s plus the card stagger
 
 /**
  * End-of-trick animation (user, 2026-11-08): the finished trick stays on the

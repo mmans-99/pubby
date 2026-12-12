@@ -15,7 +15,7 @@
 import { profileTag } from './tags.ts';
 import { beginLayers, endLayers, layer } from './layers.ts';
 import { noteLeft } from './recorder.ts';
-import { recordingSwitchOn } from './recordstore.ts';
+import { recordingSwitchOn, setRecordingSwitch, showRecordingOffLine } from './recordstore.ts';
 import quickRulesMd from '../content/quick-rules.md';
 import { VERSION_FULL } from './version.ts';
 import { comeBack, isApplePhone, keepPubbyOpen, leavePubby, setupBack } from './back.ts';
@@ -643,6 +643,9 @@ function setupScreen(): HTMLElement {
 
     // 3.2.4 (9av.C.1): the same chip as the network lobby, when this game will be recorded (two or more people).
     recordingSwitchOn() && s.seats.length >= 2 ? h('p', { class: 'muted small' }, h('span', { class: 'record-chip' }, 'Recorded (anonymous)')) : null,
+    // 9bo.B (4.2.0): recording off with two or more people: a quiet line with Turn on. Nothing blocks Start.
+    showRecordingOffLine(s.seats.length, true, recordingSwitchOn()) ? h('p', { class: 'muted small' }, 'Recording is off ',
+      h('button', { class: 'link-btn', onclick: () => { setRecordingSwitch(true); setSetup({}); } }, 'Turn on')) : null,
     problems.length && s.seats.length > 0 ? h('p', { class: 'warn' }, problems.join(' ')) : null,
     h('button', { class: 'big sticky', disabled: problems.length > 0, onclick: startGame },
       s.seats.length >= MIN_PLAYERS ? `Start game · ${s.seats.length} players` : 'Start game'),

@@ -42,7 +42,7 @@ export function noteStep(
         // 9bc.D.4: each computer seat's level and style (the game's own bot settings).
         levels: bots ? Object.fromEntries(Object.entries(bots.seats).map(([id, b]) => [id, b.level])) : undefined,
         plays: bots ? Object.fromEntries(Object.entries(bots.seats).flatMap(([id, b]) => (b.play ? [[id, b.play]] : []))) : undefined,
-        styles: bots ? Object.fromEntries(Object.keys(bots.seats).map((id) => [id, bots.style === 'people' || bots.style === 'styles' ? 'people' : 'classic'])) : undefined,
+        styles: bots ? Object.fromEntries(Object.entries(bots.seats).map(([id, b]) => [id, b.style ?? (bots.style === 'people' || bots.style === 'styles' ? 'people' : 'classic')])) : undefined,
       });
       if (!active) return;
     }

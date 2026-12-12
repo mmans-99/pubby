@@ -1,6 +1,6 @@
 """Slice B check (CODE.md 9m.9): play against the computer on a phone-sized page. Slice C adds the setup checks.
 
-A person (profile "Sam", the host) plays against 3 Normal computer players, at
+A person (profile "Sam", the host) plays against 3 computer players (Random style, 9bp.B), at
 Fast speed, in the built app (dist/index.html). testbed/bot.js taps the
 person's seat on the real screens; the computer players move by themselves.
 
@@ -15,7 +15,7 @@ Checks:
 - closing the page mid-game and Carry on continues with the computer players
   (their memory is rebuilt from the public log).
 
-Usage: npm run build && python3 testbed/solo_check.py
+Usage: npm run build && python3 testbed/solo_check.py  (--slice-c runs only the chip checks)
 """
 import json
 import os
@@ -140,8 +140,8 @@ def play_until_over(page, limit_s=600, watch='.think-dots', label='game', rounds
     return False, saw_thinking, log_len(page) - start_log
 
 
-def setup_c(page, level_chip, rename=None, reactions=True):
-    """Setup screen for slice C: profile Sam, Fast speed, a level chip, optional names and reactions off."""
+def open_setup_c(page):
+    """Setup screen: profile Sam and Fast speed. Each computer starts on Random style (9bp.B, 4.2.0)."""
     page.get_by_role('button', name='Play against the computer').click()
     page.get_by_role('heading', name='Computer players').wait_for()
     if page.get_by_role('button', name='Sam', exact=True).count() == 0:
@@ -150,87 +150,87 @@ def setup_c(page, level_chip, rename=None, reactions=True):
     page.get_by_role('button', name='Sam', exact=True).wait_for()
     page.get_by_role('button', name='Sam', exact=True).click()
     page.get_by_role('button', name='Fast', exact=True).click()
-    page.get_by_role('button', name=level_chip, exact=True).click()
-    for seat, name in (rename or {}).items():
-        field = page.get_by_label(f'Name of computer player {seat}')
-        field.fill(name)
-        field.press('Tab')  # the name is kept when the field loses focus
-    if not reactions:
-        page.get_by_text('Reactions from the computer players').click()  # the label switches the box off
 
 
-def slice_c_checks(browser):
-    """Slice C (CODE.md 9m.9): levels, names and reactions on the setup screen and at the table."""
-    # Validation first: a computer player named like the person can't start a game.
-    ctx, page = new_page(browser)
-    setup_c(page, 'All Normal', rename={1: 'Sam'})
-    check(page.get_by_text("Two players can't both be called Sam").count() > 0, 'setup says a clashing name is not allowed')
-    check(page.get_by_role('button', name='Fix the names first').is_disabled(), 'Start is off while a name clashes')
-    page.get_by_label('Name of computer player 1').fill('Wren')
-    page.get_by_label('Name of computer player 1').press('Tab')
-    check(page.get_by_role('button', name=re.compile('Start game')).is_enabled(), 'Start is back once the names are fixed')
-    ctx.close()
+def chips(page):
+    """The text of each computer's chip, in seat order."""
+    return [t.strip() for t in page.locator('.bot-row button.quick').all_inner_texts()]
 
-    # Game 1: All Easy, one computer player renamed, reactions on. Names and levels reach the table.
-    ctx, page = new_page(browser)
-    setup_c(page, 'All Easy', rename={1: 'Wren'}, reactions=True)
+
+def start_game_c(page):
+    """Starts the game from the setup screen; returns the saved computer seats (in seat order)."""
     page.get_by_role('button', name=re.compile('Start game')).click()
     page.wait_for_selector('.round-table')
     game = stored(page, 'pubby.currentGame') or {}
-    levels = [b['level'] for b in (game.get('bots') or {}).get('seats', {}).values()]
-    check(levels and all(lv == 'easy' for lv in levels), 'All Easy saves Easy for every computer player')
-    check(any(pl.get('sessionName') == 'Wren' for pl in game.get('session', {}).get('players', [])), 'the renamed computer player is saved with its new name')
-    # The round table names seats with .table-name (table.ts); the old seat strip used .seat-name (roundstart, results).
-    check(page.locator('.table-name, .seat-name', has_text='Wren').count() > 0, 'the new name shows at the table')
-    check(page.locator('.seat-bot').count() >= 3, 'computer players have a computer icon at the table')
-    over, saw_reaction, moves = play_until_over(page, watch='.float-react', label='all-easy', rounds=1)
-    check(over, f'All Easy game played to the end ({moves} log events)')
-    check(saw_reaction, 'reactions float from computer seats with reactions on')
-    check(not [e for e in page.errors if 'refused' in e or 'could not decide' in e], 'no refused moves in the All Easy game')
+    return list(((game.get('bots') or {}).get('seats') or {}).values())
+
+
+def chip_checks(browser):
+    """9bp.I (4.2.0): one chip per computer (Random style, The Schemer, The Speedster, The Wildcard, Hard)."""
+    ctx, page = new_page(browser)
+    open_setup_c(page)
+    check(chips(page) == ['Random style'] * 3, 'each computer starts on Random style')
+    seen = []
+    for _ in range(5):
+        page.locator('.bot-row button.quick').nth(0).click()
+        seen.append(chips(page)[0])
+    check(seen == ['The Schemer', 'The Speedster', 'The Wildcard', 'Hard', 'Random style'],
+          f'a chip tap goes Random style, The Schemer, The Speedster, The Wildcard, Hard, Random style ({seen})')
+    text = page.locator('body').inner_text()
+    # 'Normal' is still the Speed row's label, so the level and style words are checked here, plus the chips above.
+    old = [w for w in ('Easy', 'Like people', 'Tortoise') if w in text]
+    check(not old, f'the setup screen has no Easy, Like people or Tortoise text ({old})')
+    check(not [c for c in chips(page) if c not in ('Random style', 'The Schemer', 'The Speedster', 'The Wildcard', 'Hard')],
+          'every computer chip is Random style, a shown style or Hard')
+    page.get_by_role('button', name='All Hard', exact=True).click()
+    check(chips(page) == ['Hard'] * 3, 'All Hard sets every computer to Hard')
+    page.get_by_role('button', name='All random style', exact=True).click()
+    check(chips(page) == ['Random style'] * 3, 'All random style sets every computer to Random style')
+    page.get_by_role('button', name='All Hard', exact=True).click()
+    page.get_by_role('button', name='All random style', exact=True).click()
     ctx.close()
 
-    # Game 2: Mixed levels, reactions off. Levels are saved; no reaction appears; the game still finishes.
+    # Mixed game: seat 1 Hard, seat 2 The Schemer, seat 3 Random style. The saved seats must match, and it finishes.
     ctx, page = new_page(browser)
-    setup_c(page, 'Mixed', reactions=False)
-    page.get_by_role('button', name=re.compile('Start game')).click()
-    page.wait_for_selector('.round-table')
-    game = stored(page, 'pubby.currentGame') or {}
-    levels = [b['level'] for b in (game.get('bots') or {}).get('seats', {}).values()]
-    check(len(levels) == 3 and all(lv in ('easy', 'normal', 'hard') for lv in levels), f'Mixed saves Easy, Normal or Hard for each computer player ({levels})')
-    check((game.get('bots') or {}).get('reactions') is False, 'the reactions switch is saved as off')
-    over, saw_reaction, moves = play_until_over(page, watch='.float-react', label='mixed-reactions-off', rounds=1)
-    check(over, f'Mixed game with reactions off played to the end ({moves} log events)')
-    check(not saw_reaction, 'no reactions appear when the reactions switch is off')
+    open_setup_c(page)
+    for _ in range(4):
+        page.locator('.bot-row button.quick').nth(0).click()
+    page.locator('.bot-row button.quick').nth(1).click()
+    check(chips(page) == ['Hard', 'The Schemer', 'Random style'], f'the mixed chips show Hard, The Schemer, Random style ({chips(page)})')
+    vals = start_game_c(page)
+    hard = [v for v in vals if v.get('play') is None]
+    styled = [v for v in vals if v.get('play') is not None]
+    check(len(vals) == 3 and len(hard) == 1 and hard[0].get('style') == 'classic' and hard[0].get('level') == 'hard',
+          f'a Hard computer is saved as Hard, classic style, no play ({hard})')
+    check(len(styled) == 2 and all(v.get('style') == 'people' for v in styled), 'styled computers are saved as Like people')
+    plays = [v.get('play') for v in styled]
+    check('schemer' in plays, f'The Schemer chip is saved as play schemer ({plays})')
+    check(all(p in ('schemer', 'speedster', 'folder') for p in plays), f'Random style only saves a shown style ({plays})')
+    over, _saw, moves = play_until_over(page, label='chips-mixed', rounds=1)
+    check(over, f'mixed chips game played to the end ({moves} log events)')
+    check(not [e for e in page.errors if 'refused' in e or 'could not decide' in e], 'no refused moves in the mixed chips game')
     ctx.close()
 
-
-def slice_d_checks(browser):
-    """Slice D (CODE.md 9m.9): the Hard level on the setup screen and at the table."""
-    # Game 1: All Hard. Every computer player saves Hard, the game finishes, no refused moves.
+    # All Hard: every computer is classic Hard and the game finishes.
     ctx, page = new_page(browser)
-    setup_c(page, 'All Hard', reactions=True)
-    page.get_by_role('button', name=re.compile('Start game')).click()
-    page.wait_for_selector('.round-table')
-    game = stored(page, 'pubby.currentGame') or {}
-    levels = [b['level'] for b in (game.get('bots') or {}).get('seats', {}).values()]
-    check(len(levels) == 3 and all(lv == 'hard' for lv in levels), f'All Hard saves Hard for every computer player ({levels})')
-    over, _saw, moves = play_until_over(page, watch='.float-react', label='all-hard', rounds=1)
+    open_setup_c(page)
+    page.get_by_role('button', name='All Hard', exact=True).click()
+    vals = start_game_c(page)
+    check(len(vals) == 3 and all(v.get('style') == 'classic' and v.get('play') is None and v.get('level') == 'hard' for v in vals),
+          f'All Hard saves classic Hard for every computer ({vals})')
+    over, _saw, moves = play_until_over(page, label='chips-all-hard', rounds=1)
     check(over, f'All Hard game played to the end ({moves} log events)')
-    check(not [e for e in page.errors if 'refused' in e or 'could not decide' in e], 'no refused moves in the All Hard game')
     check(not page.errors, 'no page errors in the All Hard game')
     ctx.close()
 
-    # Game 2: Mixed (one game only, CODE.md 9o.3). It saves only Easy, Normal or Hard and the game finishes.
-    # That Mixed can give Hard is checked in tests/ai/names.test.ts.
+    # All random style: every computer is a shown style (never the Tortoise).
     ctx, page = new_page(browser)
-    setup_c(page, 'Mixed', reactions=False)
-    page.get_by_role('button', name=re.compile('Start game')).click()
-    page.wait_for_selector('.round-table')
-    game = stored(page, 'pubby.currentGame') or {}
-    levels = [b['level'] for b in (game.get('bots') or {}).get('seats', {}).values()]
-    check(all(lv in ('easy', 'normal', 'hard') for lv in levels), f'Mixed game saves only Easy, Normal or Hard ({levels})')
-    over, _saw, moves = play_until_over(page, watch='.float-react', label='mixed', rounds=1)
-    check(over, f'Mixed game played to the end ({moves} log events)')
+    open_setup_c(page)
+    page.get_by_role('button', name='All random style', exact=True).click()
+    vals = start_game_c(page)
+    plays = [v.get('play') for v in vals]
+    check(len(vals) == 3 and all(p in ('schemer', 'speedster', 'folder') for p in plays),
+          f'All random style saves a shown style for every computer, never the Tortoise ({plays})')
     ctx.close()
 
 
@@ -293,13 +293,6 @@ def two_player_checks(browser):
 
 def main():
     failures = 0
-    if '--slice-d' in sys.argv:  # only the slice D checks
-        with sync_playwright() as p:
-            browser = launch(p, )
-            slice_d_checks(browser)
-            browser.close()
-        report()
-        return
     if '--two-player' in sys.argv:  # only the 2.20 two-player check
         with sync_playwright() as p:
             browser = launch(p, )
@@ -307,10 +300,10 @@ def main():
             browser.close()
         report()
         return
-    if '--slice-c' in sys.argv:  # only the slice C checks (the slice B ones take several minutes)
+    if '--slice-c' in sys.argv:  # only the 9bp.I chip checks (the slice B ones take several minutes)
         with sync_playwright() as p:
             browser = launch(p, )
-            slice_c_checks(browser)
+            chip_checks(browser)
             browser.close()
         report()
         return
@@ -398,7 +391,7 @@ def main():
         check(moved and before_close >= resumed_from, 'after Carry on the computer players keep playing')
         check(not [e for e in page.errors if 'refused' in e or 'could not decide' in e], 'no refused moves after Carry on')
         ctx.close()
-        slice_c_checks(browser)
+        chip_checks(browser)
         two_player_checks(browser)
         browser.close()
 

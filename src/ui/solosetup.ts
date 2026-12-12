@@ -11,8 +11,7 @@
 import { profileTag } from './tags.ts';
 import { botNamesProblem, pickNames } from '../ai/names.ts';
 import { mixedLevel, randomPersona, type Level, type SetupLevel, type Speed } from '../ai/persona.ts';
-import { aiStyle } from '../ai/style.ts';
-import { nextPlayChoice, PLAY_STYLE_IDS, playChoiceLabel, playStyle, resolvePlayStyle, type PlayStyleChoice } from '../ai/playstyles.ts';
+import { chipOf, nextSeatChip, playStyle, resolvePlayStyle, seatChipLabel, shownStyleLines, type PlayStyleChoice, type SeatChip } from '../ai/playstyles.ts';
 import { MAX_PLAYERS, MIN_PLAYERS } from '../rules/cards.ts';
 import { defaultRng } from '../rules/rng.ts';
 import { createSession } from '../session/session.ts';
@@ -106,13 +105,19 @@ function setLevels(pick: (i: number) => SetupLevel): void {
   setSolo({ seats: getState().solo.seats.map((s, i) => ({ ...s, level: pick(i) })) });
 }
 
-function toggleStyle(i: number): void {
-  setSolo({ seats: getState().solo.seats.map((s, k) => (k === i ? { ...s, play: nextPlayChoice(s.play ?? 'random') } : s)) });
+/** 9bp.B (4.2.0): a seat's chip. Hard is a seat with no style (level hard); a style chip keeps the name. */
+function seatWithChip(s: SetupBot, c: SeatChip): SetupBot {
+  return c === 'hard' ? { name: s.name, level: 'hard' } : { name: s.name, level: 'normal', play: c };
 }
 
-/** 9bm.D.1: All random sets every seat to Random style. */
-function setAllRandom(): void {
-  setSolo({ seats: getState().solo.seats.map((s) => ({ ...s, play: 'random' as const })) });
+/** 9bp.B: one tap moves that computer's chip on (Random style, the shown styles, Hard, Random style…). */
+function toggleStyle(i: number): void {
+  setSolo({ seats: getState().solo.seats.map((s, k) => (k === i ? seatWithChip(s, nextSeatChip(chipOf(s.play))) : s)) });
+}
+
+/** 9bp.B: All random style or All Hard: every computer gets that chip. */
+function setAllChips(c: SeatChip): void {
+  setSolo({ seats: getState().solo.seats.map((s) => seatWithChip(s, c)) });
 }
 
 function toggleLevel(i: number): void {
@@ -142,14 +147,6 @@ export function soloScreen(): HTMLElement {
 
   const count = solo.seats.length;
   const problem = botNamesProblem(solo.seats.map((s) => s.name), solo.me);
-  const lit = sharedLevel(solo.seats);
-  const styled = aiStyle() === 'styles';
-  const levelChip = (label: string, value: SetupLevel | 'mixed', pick: () => void): HTMLElement =>
-    h('button', {
-      class: lit === value ? 'quick on' : 'quick',
-      'aria-pressed': lit === value ? 'true' : 'false',
-      onclick: pick,
-    }, label);
 
   return h('main', { class: 'screen' },
     topBar('Play vs computer', () => update({ screen: 'home', armed: null })),
@@ -187,46 +184,32 @@ export function soloScreen(): HTMLElement {
           'aria-label': `Name of computer player ${i + 1}`,
           onchange: (e: Event) => renameSeat(i, (e.target as HTMLInputElement).value),
         }),
-        // 9bm.D.1 (4.1.0): in Styles mode each computer shows a style chip, not a level chip.
-        styled
-          ? h('button', {
-            class: 'quick',
-            'aria-label': `${s.name} plays ${playChoiceLabel(s.play ?? 'random')}; tap to change`,
-            onclick: () => toggleStyle(i),
-          }, playChoiceLabel(s.play ?? 'random'))
-          : h('button', {
-            class: 'quick',
-            'aria-label': `${s.name} plays at ${LEVEL_LABEL[s.level]} level; tap to change`,
-            onclick: () => toggleLevel(i),
-          }, LEVEL_LABEL[s.level]),
+        // 9bp.B (4.2.0): one chip per computer: Random style, the shown styles, or Hard.
+        h('button', {
+          class: 'quick',
+          'aria-label': `${s.name} plays ${seatChipLabel(chipOf(s.play))}; tap to change`,
+          onclick: () => toggleStyle(i),
+        }, seatChipLabel(chipOf(s.play))),
       ))),
       problem ? h('p', { class: 'note warn small', role: 'alert' }, problem) : null,
       h('div', { class: 'row' }, h('button', { onclick: newNames }, 'New names')),
-      h('p', { class: 'muted small' }, styled
-        ? 'Names must be different from each other and from yours. Tap a style to change it. Random picks one when the game starts. Two players can have the same style.'
-        : 'Names must be different from each other and from yours. Tap a level to change just that player.'),
+      h('p', { class: 'muted small' }, 'Names must be different from each other and from yours. Tap to change. Random style picks one when the game starts. Hard plays the classic way.'),
     ),
 
-    styled
-      ? h('section', { class: 'panel' },
-        h('h2', null, 'Style'),
-        h('div', { class: 'chips center-chips' },
-          h('button', {
-            class: solo.seats.every((s) => (s.play ?? 'random') === 'random') ? 'quick on' : 'quick',
-            onclick: setAllRandom,
-          }, 'All random'),
-        ),
-        ...PLAY_STYLE_IDS.map((id) => h('p', { class: 'muted small' }, `${playStyle(id).name}: ${playStyle(id).line}`)),
-      )
-      : h('section', { class: 'panel' },
-        h('h2', null, 'Level'),
-        h('div', { class: 'chips center-chips' },
-          levelChip('All Easy', 'easy', () => setLevels(() => 'easy')),
-          levelChip('All Normal', 'normal', () => setLevels(() => 'normal')),
-          levelChip('All Hard', 'hard', () => setLevels(() => 'hard')),
-          levelChip('Mixed', 'mixed', () => setLevels(() => mixedLevel(rng))),
-        ),
+    h('section', { class: 'panel' },
+      h('h2', null, 'Style'),
+      h('div', { class: 'chips center-chips' },
+        h('button', {
+          class: solo.seats.every((s) => chipOf(s.play) === 'random') ? 'quick on' : 'quick',
+          onclick: () => setAllChips('random'),
+        }, 'All random style'),
+        h('button', {
+          class: solo.seats.every((s) => chipOf(s.play) === 'hard') ? 'quick on' : 'quick',
+          onclick: () => setAllChips('hard'),
+        }, 'All Hard'),
       ),
+      ...shownStyleLines().map((l) => h('p', { class: 'muted small' }, `${l.name}: ${l.line}`)),
+    ),
 
     h('section', { class: 'panel' },
       h('h2', null, 'Speed'),
@@ -302,25 +285,22 @@ export function startSoloGame(): void {
       waitForAll: true, // 2.20: the person and the computer players all see their cards first
     }, rng);
     const seats: Record<PlayerId, BotInfo> = {};
-    // 9az.1: the style chosen in Settings is kept with this game (Carry on plays the same way).
-    const style = aiStyle();
+    // 9bp.B (4.2.0): each computer by its own chip. Hard = classic; a style = Like people at the style's base.
     bots.forEach((b, i) => {
       const id = ids[i + 1] as PlayerId;
-      if (style === 'styles') {
-        // 9bm.D.1 (4.1.0): Random resolves to a style now; the style's base sets the level, and the personality stays neutral.
-        const play = resolvePlayStyle(b.play ?? 'random', rng);
-        const base: Level = playStyle(play).base;
-        seats[id] = { level: base, personality: 'counter', play };
+      if (b.play === undefined) {
+        const p = randomPersona('hard', rng, 'classic');
+        seats[id] = { level: 'hard', personality: p.personality, style: 'classic' };
         return;
       }
-      const p = randomPersona(b.level, rng, style);
-      seats[id] = { level: p.level, personality: p.personality };
+      const play = resolvePlayStyle(b.play, rng);
+      seats[id] = { level: playStyle(play).base, personality: 'counter', play, style: 'people' };
     });
     startShuffle();
     update({
       game: {
         session, stage: 'hand', holder: 'p1', trickLog: [], lastTrick: null,
-        bots: { seats, speed: solo.speed, reactions: solo.reactions, me: 'p1', style },
+        bots: { seats, speed: solo.speed, reactions: solo.reactions, me: 'p1', style: 'styles' },
       },
       screen: 'game', menuOpen: false, armed: null, popups: [],
     });
