@@ -25,8 +25,9 @@ import { decide, type Decision } from '../ai/decide.ts';
 import { attitudeFor, reactionFor, rivalReactionFor } from '../ai/react.ts';
 import { grudgesFrom, moodOf, rivalOf, type GrudgeMap } from '../ai/grudge.ts';
 import { rebuild, remember, type Memory } from '../ai/memory.ts';
-import { afterWaitMs, onlyQuiet, thinkMs, type Level, type Persona } from '../ai/persona.ts';
+import { afterWaitMs, onlyQuiet, styleThinkMs, thinkMs, type Level, type Persona } from '../ai/persona.ts';
 import { isPeoplePlay } from '../ai/people.ts';
+import { playStyle, type PlayStyleId } from '../ai/playstyles.ts';
 import { seenBy, type AiSeen } from '../ai/seen.ts';
 import { anyoneBusy, onBusyStuck } from '../net/busy.ts';
 import {
@@ -270,7 +271,7 @@ function reactTo(d: Driver, s: Session, events: readonly SessionEvent[], bots: r
  * finds the first computer player with a move. Schedules nothing. Reactions
  * are shown only when `react` is true (9v.4: none while skipping).
  */
-function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; decision: Decision; level: Level; people: boolean } | null {
+function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; decision: Decision; level: Level; people: boolean; play?: PlayStyleId } | null {
   const s = g.session;
   const bots = s.order.filter((id) => isBot(s, id) && g.bots!.seats[id]);
 
@@ -296,7 +297,8 @@ function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; 
     const id = bots[(start + k) % bots.length]!;
     if (d.skipAt.get(id) === s.log.length) continue;
     // 9az: the style of this game rides along with the seat (undefined or classic is the 3.6.1 play).
-    const seat: Persona = { ...g.bots!.seats[id]!, style: g.bots!.style };
+    // 9bm.C.4 (4.1.0): a 'styles' game plays as Like people; the seat's play style (if any) rides along.
+    const seat: Persona = { ...g.bots!.seats[id]!, style: g.bots!.style === 'styles' ? 'people' : g.bots!.style };
     let decision: Decision | null;
     try {
       decision = decide(seens.get(id)!, d.memory.get(id)!, seat, rng, trustOf(d, s, id, seens.get(id)!), grudgesOf(d, s, id));
@@ -305,7 +307,7 @@ function learnAndPick(g: SavedGame, d: Driver, react: boolean): { id: PlayerId; 
       d.skipAt.set(id, s.log.length);
       continue;
     }
-    if (decision) return { id, decision, level: seat.level, people: isPeoplePlay(seat.style, seat.level) };
+    if (decision) return { id, decision, level: seat.level, people: isPeoplePlay(seat.style, seat.level), play: seat.play };
   }
   return null;
 }
@@ -352,7 +354,7 @@ export function botsTick(): void {
   }
   // While skipping, the skip loop plays the move itself (CODE.md 9v.4).
   if (skipping()) return;
-  schedule(d, found.id, found.decision, s.log.length, g.bots.speed, found.level, found.people);
+  schedule(d, found.id, found.decision, s.log.length, g.bots.speed, found.level, found.people, found.play);
 }
 
 function arm(p: Pending, ms: number): void {
@@ -360,11 +362,15 @@ function arm(p: Pending, ms: number): void {
   p.timer = window.setTimeout(() => step(p), ms);
 }
 
-function schedule(d: Driver, id: PlayerId, decision: Decision, logLen: number, speed: BotsInfo['speed'], level: Level, people: boolean): void {
+function schedule(d: Driver, id: PlayerId, decision: Decision, logLen: number, speed: BotsInfo['speed'], level: Level, people: boolean, play?: PlayStyleId): void {
+  // 9bm.B.4 (4.1.0): a styled seat's card move takes its style's time (styleThinkMs; no TIMING_CAP_MS).
   // 3.5.0: Normal and Hard think like people (effort and stakes); Easy and the reaction tap keep their times.
-  const base = level !== 'easy' && decision.effort !== undefined
-    ? thinkMs(decision.think, speed, rng, decision.effort, decision.stakes ?? false, people)
-    : thinkMs(decision.think, speed, rng);
+  const styled = play !== undefined && decision.move !== undefined ? playStyle(play).think[decision.move] : undefined;
+  const base = styled !== undefined
+    ? styleThinkMs(styled, speed, rng)
+    : level !== 'easy' && decision.effort !== undefined
+      ? thinkMs(decision.think, speed, rng, decision.effort, decision.stakes ?? false, people)
+      : thinkMs(decision.think, speed, rng);
   // 9bg.B (3.10.0): a decision can ask for a minimum (Like people following suit with a choice).
   const ms = Math.max(base, decision.minMs ?? 0);
   const wait = fastForwardMs(ms, fastForwardOn());

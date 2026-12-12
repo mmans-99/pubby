@@ -23,6 +23,8 @@ import { sampleDeals } from './sample.ts';
 import { weightedDeals, weightedSample, type Weighted } from './read.ts';
 import { GRUDGE_TUNING, moodOf, rivalOf, type GrudgeMap } from './grudge.ts';
 import type { AiSeen } from './seen.ts';
+import { ASK_CHANCE_MULT, playStyle } from './playstyles.ts';
+import { styleCallOk, styleCard, styleVoteYes, watchRoll } from './stylelayer.ts';
 
 function pickRandom<T>(items: readonly T[], rng: Rng): T | undefined {
   return items[Math.floor(rng() * items.length)];
@@ -176,6 +178,39 @@ export function chooseCard(
 }
 
 /**
+ * 9bn.B (4.1.0, PROJECT.md 12al): the known-slap guard. A computer (Normal and Hard) never leads into a suit someone is
+ * known to be missing when (a) it is one of the last two and the other player has two or more cards, or (b) its lead
+ * on that suit has already got it slapped this round (memory `slappedLeads`). It then leads the suit that last slapped
+ * it if that is safe, else its safest other suit (lowest leadRisk, then more cards, then SUITS order), lowest card
+ * first. Returns `chosen` when the rule does not apply or no safe suit exists. Reads only public events and its own hand.
+ */
+export function slapGuard(seen: AiSeen, m: Memory, chosen: string, legalSet: ReadonlySet<string>): string {
+  const v = seen.view;
+  const card = v.myHand.find((c) => c.id === chosen);
+  if (!card || !isStandard(card)) return chosen;
+  if (!knownSlap(m, seen, card.suit)) return chosen;
+  const legalStd = v.myHand.filter((c): c is StandardCard => isStandard(c) && legalSet.has(c.id));
+  const safe = SUITS.filter((s) => legalStd.some((c) => c.suit === s) && !knownSlap(m, seen, s));
+  if (safe.length === 0) return chosen;
+
+  const holders = v.players.filter((p) => p.cardCount > 0);
+  const other = holders.length === 2 && holders.some((p) => p.id === seen.me) ? holders.find((p) => p.id !== seen.me) : undefined;
+  const lastTwo = other !== undefined && other.cardCount >= 2;
+  const repeat = m.slappedLeads.has(card.suit);
+  if (!lastTwo && !repeat) return chosen;
+
+  let target: Suit | undefined;
+  if (m.lastSlapSuit !== null && safe.includes(m.lastSlapSuit)) {
+    target = m.lastSlapSuit;
+  } else {
+    const held = (s: Suit): number => legalStd.filter((c) => c.suit === s).length;
+    target = [...safe].sort((a, b) => leadRisk(m, seen, a) - leadRisk(m, seen, b) || held(b) - held(a) || SUITS.indexOf(a) - SUITS.indexOf(b))[0];
+  }
+  const low = legalStd.filter((c) => c.suit === target).sort((a, b) => a.rank - b.rank)[0];
+  return low ? low.id : chosen;
+}
+
+/**
  * 3.5.0: the card and how much there was to weigh (Normal: its risk; Hard: the search gap), plus the stakes
  * (my last card, the final two, a lead into a suit someone is known to be out of). Easy's effort is not used
  * (its times are unchanged). Fair: the effort reads only what the card rules read.
@@ -225,7 +260,13 @@ export function chooseCardDetail(
     cardId = ruleCard();
   }
   // Every choice above is a legal card; falling back to the first legal one keeps the game moving.
-  const chosen = cardId !== undefined && legalSet.has(cardId) ? cardId : legal[0];
+  let chosen = cardId !== undefined && legalSet.has(cardId) ? cardId : legal[0];
+  // 9bm.B.3 (4.1.0): a styled computer's play style may change the card (the style layer; it returns a legal card).
+  if (persona.play && legal.length > 1 && chosen !== undefined) {
+    chosen = styleCard(seen, m, playStyle(persona.play), chosen, legalSet, ctx.risk ?? 0, rng);
+  }
+  // 9bn.B (4.1.0): the known-slap guard, after the style layer, Normal and Hard only; leads only; standard cards only.
+  if (persona.level !== 'easy' && v.ledSuit === null && chosen !== undefined) chosen = slapGuard(seen, m, chosen, legalSet);
   const action: SessionAction | null = chosen === undefined ? null : { type: 'playCard', by: seen.me, cardId: chosen };
   return { action, effort: cardEffort(persona, ctx), stakes: cardStakes(seen, m, v.ledSuit === null) };
 }
@@ -506,7 +547,9 @@ export function chooseFinalTwo(seen: AiSeen, persona: Persona, rng: Rng, m?: Mem
     const hard = persona.level === 'hard';
     const share = pickUpShare(seen, m, rng, hard ? FINAL_TWO_TUNING.hardSamples : FINAL_TWO_TUNING.normalSamples, trust);
     if (share !== null) {
-      const bar = (hard ? FINAL_TWO_TUNING.pickUp.hard : FINAL_TWO_TUNING.pickUp.normal) + FINAL_TWO_TUNING.shift[persona.personality];
+      // 9bm.B.7 (4.1.0): the Folder's bar is 0.15 higher (it gives up more).
+      const folderBar = persona.play !== undefined && playStyle(persona.play).forfeitMore ? 0.15 : 0;
+      const bar = (hard ? FINAL_TWO_TUNING.pickUp.hard : FINAL_TWO_TUNING.pickUp.normal) + FINAL_TWO_TUNING.shift[persona.personality] + folderBar;
       return share > bar ? { type: 'pickUpWastePile', by: seen.me } : { type: 'forfeit', by: seen.me };
     }
   }
@@ -538,9 +581,13 @@ export function chooseLastTwoForfeit(seen: AiSeen, m: Memory, persona: Persona, 
   // 9ay.E: checked after each trick (and slap) only, so between tricks, not at every move.
   if (!betweenTricks(s)) return null;
   // 9az.2 item 4 (Like people): a quick quitter gives up a locked last two more often (capped at certain).
-  const chance = isPeoplePlay(persona.style, persona.level) && persona.personality === 'quitter'
-    ? Math.min(1, LAST_TWO_TUNING.chance * PEOPLE_TUNING.quitterChanceMult)
-    : LAST_TWO_TUNING.chance;
+  // 9bm.B.7 (4.1.0): the Folder always gives up a proven-lost last two.
+  const folder = persona.play !== undefined && playStyle(persona.play).forfeitMore;
+  const chance = folder
+    ? 1
+    : isPeoplePlay(persona.style, persona.level) && persona.personality === 'quitter'
+      ? Math.min(1, LAST_TWO_TUNING.chance * PEOPLE_TUNING.quitterChanceMult)
+      : LAST_TWO_TUNING.chance;
   // 9bc.C (3.7.2): only a last two that is proven lost (lasttwo.ts), not the void check.
   return provenLost(seen, m) && rng() < chance ? { type: 'forfeit', by: seen.me } : null;
 }
@@ -597,7 +644,11 @@ export function chooseVote(seen: AiSeen, persona: Persona, rng: Rng): SessionAct
   const n = v.players.length;
   const myScore = v.players.find((p) => p.id === me)?.score ?? 0;
   let yes: boolean;
-  if (vote.kind === 'reshuffle') {
+  if (vote.kind === 'reshuffle' && persona.play) {
+    // 9bm.B.6 (4.1.0): a styled computer's Deal again line replaces the other rules for its seat.
+    const handN = v.myHand.length;
+    yes = styleVoteYes(playStyle(persona.play), dangerAverage(handN), dangerTop(handN), handDanger(v.myHand));
+  } else if (vote.kind === 'reshuffle') {
     // 9ap.D item 2 (2.38.2): yes for a worse-than-average hand (was above 0.35 × the bar, which nearly never passed).
     // 9bg.A (3.10.0): by the cards only. Like people: a hand below average (handDanger) says yes too; no random roll.
     yes = handBadness(v.myHand) > 0;
@@ -624,6 +675,13 @@ export function chooseVote(seen: AiSeen, persona: Persona, rng: Rng): SessionAct
 /** During the reshuffle window: call a reshuffle vote if my hand is bad. */
 export function chooseCallVote(seen: AiSeen, persona: Persona, rng: Rng): SessionAction | null {
   if (!seen.view.canCallReshuffle) return null;
+  if (persona.play) {
+    // 9bm.B.6 (4.1.0): the call line for a styled computer (no random roll).
+    const n = seen.view.myHand.length;
+    return styleCallOk(playStyle(persona.play), dangerAverage(n), dangerTop(n), handDanger(seen.view.myHand))
+      ? { type: 'callVote', by: seen.me, kind: 'reshuffle' }
+      : null;
+  }
   const w = PERSONALITY_WEIGHTS[persona.personality];
   // 9ap.D item 1 (2.38.2): a rubbish hand calls (was above 0.5 × the bar, about 1 deal in 1,000). Easy also needs a coin toss.
   if (handBadness(seen.view.myHand) > 0.25 * w.reshuffleBar) {
@@ -661,6 +719,8 @@ export function chooseWatch(seen: AiSeen, m: Memory, persona: Persona, grudges: 
   const count = (id: PlayerId): number => (s.play?.hands[id] ?? s.hands[id])?.length ?? 0;
   const holders = s.players.map((p) => p.id).filter((id) => id !== me && count(id) > 0);
   if (holders.length < 2) return null;
+  // 9bm.B.8 (4.1.0): a styled computer asks to watch in only some rounds (a fixed hash of me and the round).
+  if (persona.play && watchRoll(me, m.round) >= playStyle(persona.play).watchChance) return null;
   const open = holders.filter((id) => !m.watchAsked.includes(id));
   if (open.length === 0) return null;
   const rival = rivalOf(grudges, m.order);
@@ -886,6 +946,8 @@ function refuseCostsNothing(seen: AiSeen, m: Memory, persona: Persona, requester
 export function choosePeekAnswer(seen: AiSeen, persona: Persona, rng: Rng, grudges: GrudgeMap = {}): SessionAction | null {
   const peek = seen.session.peeks.find((p) => p.target === seen.me && !p.showing);
   if (!peek) return null;
+  // 9bm.B.8 (4.1.0): a styled computer agrees with its style's chance.
+  if (persona.play) return { type: 'answerPeek', by: seen.me, viewer: peek.viewer, accept: rng() < playStyle(persona.play).agreeWatch };
   // 9az.2 item 6 (Like people, every level): agree to every watch request, except a rival, who is refused half the time.
   if (persona.style === 'people') {
     const rival = (grudges[peek.viewer] ?? 0) >= PEOPLE_TUNING.watchRivalGrudge;
@@ -997,8 +1059,10 @@ export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng, persona?: Perso
   const slappedTwice = m.order.some((p) => (m.slappedMe[p] ?? 0) >= 2);
   // 9bb.B (Like people): the stuck test is the slapped-twice branch only, and the hand must be small (peopleAskReady).
   const peopleAsk = persona !== undefined && isPeoplePlay(persona.style, persona.level);
+  // 9bm.B.5 (4.1.0): a styled computer asks for cards with its style's hand size.
+  const style = persona?.play ? playStyle(persona.play) : undefined;
   const stuck = peopleAsk
-    ? m.pickups >= 3 && slappedTwice && peopleAskReady(mine.cardCount, m.trickCount, takeGateTrick(m.me, m.round, m.level))
+    ? m.pickups >= 3 && slappedTwice && peopleAskReady(mine.cardCount, m.trickCount, takeGateTrick(m.me, m.round, m.level), style?.askMaxCards)
     : m.pickups >= 3 && (slappedTwice || (mine.cardCount >= 2 * avg && mine.cardCount >= 8));
   if (!stuck) return null;
   // Gap between asks: 5 tricks since the last ask, and after an earlier ask this round, 2 more pick-ups.
@@ -1006,9 +1070,11 @@ export function chooseTakeAsk(seen: AiSeen, m: Memory, rng: Rng, persona?: Perso
   if (m.asks > 0 && m.pickupsSinceAsk < 2) return null;
   // Not every chance: when everything above passes, the computer asks with its chance for its level.
   // 9az.2 item 4 (Like people): a Chancer asks 1.5 times as often.
-  const askChance = persona && isPeoplePlay(persona.style, persona.level) && persona.personality === 'chancer'
-    ? Math.min(1, ASK_CHANCE[m.level] * PEOPLE_TUNING.askChanceMult)
-    : ASK_CHANCE[m.level];
+  const askChance = style
+    ? Math.min(1, ASK_CHANCE[m.level] * ASK_CHANCE_MULT)
+    : persona && isPeoplePlay(persona.style, persona.level) && persona.personality === 'chancer'
+      ? Math.min(1, ASK_CHANCE[m.level] * PEOPLE_TUNING.askChanceMult)
+      : ASK_CHANCE[m.level];
   if (rng() >= askChance) return null;
 
   // 9as.3 (3.2.2): Normal and Hard ask only when the player's cards would help me (askForHelp).

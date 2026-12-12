@@ -10,6 +10,7 @@ import type { NetInfo } from '../net/netgame.ts';
 import type { PlayerId, Session } from '../session/types.ts';
 import type { Level, Personality, Speed } from '../ai/persona.ts';
 import type { AiStyle } from '../ai/people.ts';
+import type { PlayStyleId } from '../ai/playstyles.ts';
 
 const PROFILES_KEY = 'pubby.profiles';
 const VS_PROFILES_KEY = 'pubby.profiles.vsComputer';
@@ -132,6 +133,8 @@ export interface SavedGame {
 export interface BotInfo {
   readonly level: Level;
   readonly personality: Personality;
+  /** 9bm.C.3 (4.1.0): the play style of a styled computer (old saves have none). */
+  readonly play?: PlayStyleId;
 }
 
 export interface BotsInfo {

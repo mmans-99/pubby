@@ -5,6 +5,7 @@
 
 import type { Rng } from '../rules/rng.ts';
 import { isPeoplePlay, PEOPLE_PERSONALITIES, PEOPLE_TUNING, type AiStyle } from './people.ts';
+import type { PlayStyleId } from './playstyles.ts';
 
 export type Level = 'easy' | 'normal' | 'hard';
 /** The first four are Classic's; bold, chancer and quitter come only with the Like people style (9az.2 item 4). */
@@ -16,6 +17,8 @@ export interface Persona {
   readonly personality: Personality;
   /** 9az: the computer-player style. Undefined or 'classic' is the 3.6.1 play. */
   readonly style?: AiStyle;
+  /** 9bm (4.1.0): the play style of a styled seat (playstyles.ts). Undefined for every other seat. */
+  readonly play?: PlayStyleId;
 }
 
 export const PERSONALITIES: readonly Personality[] = ['careful', 'reckless', 'counter', 'windup'];
@@ -100,6 +103,20 @@ export function thinkMs(kind: ThinkKind, speed: Speed, rng: Rng, effort?: number
 
 /** 3.5.0: the longest a computer player is shown thinking (after the speed setting). */
 export const TIMING_CAP_MS = 4000;
+
+/**
+ * 9bm.B.4 (4.1.0): a styled seat's thinking time for a card move. `median` is the style's think value (ms, before the
+ * speed setting): median × exp(0.55 × z), z a standard normal draw (Box–Muller from rng), clamped to 400 ms and
+ * min(4 × median, 20000), then the speed setting. Styled card moves are not capped by TIMING_CAP_MS.
+ */
+export function styleThinkMs(median: number, speed: Speed, rng: Rng): number {
+  const u1 = Math.max(rng(), 1e-12);
+  const u2 = rng();
+  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  const raw = median * Math.exp(0.55 * z);
+  const clamped = Math.min(Math.max(raw, 400), Math.min(4 * median, 20000));
+  return Math.round(clamped * SPEED_FACTOR[speed]);
+}
 
 /** 3.6.1 (CODE.md 9ba.A.4): after a wait, the time still to go on a thinking move is capped at this. */
 export const AFTER_WAIT_MAX_MS = 1200;

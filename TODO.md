@@ -798,3 +798,21 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [ ] Alternative: user makes tracks in Gemini (no vocals; prompt template given 2026-12-11), Claude trims each into a clean loop and adds it to the sound board. About 1 MB per one-minute track.
 - [ ] User picks sets/tracks; then an Opus plan for Haiku (swap the music, or a Settings › Music choice per phone, with Fireside Piano kept as an option).
 - [ ] Before any public release: credit FluidR3 (CC BY 3.0) in the app; check the drum sample licences (unclear) or replace them; check Google's terms for Gemini-made music if used.
+
+## Plan 9bm (4.1.0): play styles (`CODE.md` 9bm, `PROJECT.md` 12ak; build guide written 2026-12-11, approved 2026-12-12; BUILT by Haiku 2026-12-12, not pushed)
+- [x] User answers 12ak-Q1 to Q5 (2026-12-11).
+- [x] Seat-to-person list: user pasted it (29 Nov, 1 Dec); 27 Nov and 23 Nov 22:26 matched by habits. 25 Nov 23:35: user to check.
+- [x] Opus writes the build guide: `CODE.md` 9bm (2026-12-11).
+- [x] User approves 9bm (2026-12-12); Deal again K and C corrected by Opus before the build.
+- [x] IDs in recordings: already built as player tags (3.7.2, 9bc.D.5).
+- [x] Opus worked out the styles (Host, A, B, C) and proposed names (PROJECT 12ak). D waits for more games.
+- [x] User approves the style names (2026-12-11).
+- [x] Build 9bm (4.1.0) by a Haiku helper, 2026-12-12 (not pushed): 9bm.A playstyles.ts; 9bm.B stylelayer.ts and hooks in moves, decide, persona, memory, bots; 9bm.C Settings Styles button, storage, recording; 9bm.D single-player chips and lobby chips; 9bm.E tests, style_check.py, arena --plays; 9bm.F version 4.1.0. See DEVLOG 2026-12-12 (Haiku, build of plan 9bm).
+- [x] 9bm watch roll fixed (9bm.G item 1, murmur3 finaliser after FNV-1a, 2026-12-12): playstyles.test.ts passes; npm test 891 pass, 0 fail.
+- [ ] Opus review of the build, the test build (`dist/index.html`, PUBBY_TEST=1), phone test, then ask to commit and push.
+
+## Plan 9bn (into unpushed 4.1.0): known-slap guard, no computer watch requests (`CODE.md` 9bn, `PROJECT.md` 12al; approved 2026-12-12)
+- [x] Haiku builds 9bn (memory fields, slapGuard, no chooseWatch in decide, tests, arena report, test build), 2026-12-12, not committed. See DEVLOG 2026-12-12 (Haiku, build of plan 9bn).
+- [x] Opus re-ran the slap check: 0 bad leads in 1,463 (2026-12-12). Arena 600 games x3: 0 refused, 0 crashed.
+- [x] Committed to branch `play-styles` on the user's word (2026-12-12), not pushed to main.
+- [ ] User phone test of 4.1.0 (play styles + 9bn). Nothing to main until the user says so.

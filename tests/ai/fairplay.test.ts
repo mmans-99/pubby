@@ -17,6 +17,7 @@ import type { PlayerId } from '../../src/session/types.ts';
 import { fairPositions, FAIR_POSITION_COUNT, scrambled } from './sharedgames.ts';
 import { playBotGame } from './botgame.ts';
 import { slow } from '../slow.ts';
+import { playStyle } from '../../src/ai/playstyles.ts';
 
 export { scrambled };
 
@@ -125,4 +126,21 @@ test('with grudges, the move and its think time are the same whatever the hidden
   }
   assert.equal(changed, 0, `${changed} of ${positions.length} decisions or think times changed when hidden cards moved`);
   assert.ok(rivals > 0, 'no rival ever formed, so the check proves nothing about grudges');
+});
+
+// CODE.md 9bm.E.1 (4.1.0): the four play styles. The style layer reads only the seat's view, memory and hand,
+// so hidden cards must not change a styled move either.
+test('play styles: the move is the same whatever the hidden cards are (200 shared positions, each style)', slow, () => {
+  const positions = fairPositions();
+  for (const id of ['schemer', 'speedster', 'folder', 'tortoise'] as const) {
+    const base = playStyle(id).base;
+    const persona = { level: base, personality: 'counter' as const, style: 'people' as const, play: id };
+    let changed = 0;
+    for (const p of positions) {
+      const real = decide(p.seen, p.memory, persona, seededRng(99), {}, {});
+      const fake = decide(p.seenFake, p.memory, persona, seededRng(99), {}, {});
+      if (JSON.stringify(real) !== JSON.stringify(fake)) changed++;
+    }
+    assert.equal(changed, 0, `${id}: ${changed} of ${positions.length} decisions changed when hidden cards moved`);
+  }
 });

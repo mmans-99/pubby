@@ -1073,6 +1073,46 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
 - **Released 4.0.0 (2026-12-09):** Classic (default), Modern pub, Clean modern, Speakeasy; merged into main after the user's phone test.
 - **Status (history):** first build on branch `table-styles` (5c3ca2b, 4.0.0); fix round 9bl.G BUILT on `table-styles` (not pushed, not on main). Every text piece on the screens the check reaches passes the reading rule in all three styles (`testbed/theme_check.py`).
 
+### 12ak. Play styles: computer players that play like real people (PLAN, user 2026-12-11; names approved; build guide `CODE.md` 9bm, target 4.1.0; plan approved 2026-12-12; BUILT by Haiku 2026-12-12, not pushed)
+- **Why:** the user wants computer players that play like the people in the shared recordings, each with its own style, rather than one blended "Like people".
+- **Settings → Computer players** gets a third choice: **Classic / Like people / Styles** (user 2026-12-11).
+- **A style** copies one real player's habits **and their skill** (user: "Style and skill"), worked out from their recorded games: how they lead, follow and slap, when they use jokers, when they ask for cards, how they vote, how fast they play, how often they react, and the mistakes they tend to make.
+- **Style names** describe the play, not the person (e.g. "The Gambler", "The Counter"). No real names in the app or the repo. Opus proposes each name from the data; the user approves it.
+- **Setup (user 2026-12-11):** when adding a computer player you set its name as now, then choose a **style** from the list or **Random style**. More than one computer player can have the same style.
+- **Telling people apart in recordings (user 2026-12-11: hidden stable ID):** **already built** as player tags (3.7.2, `CODE.md` 9bc.D.5): each person seat carries an 8-character tag made from the profile id. The 29 Nov and 1 Dec games have tags; the user matched tags to people in earlier claude.ai chats (project doc `claude/pubby-recordings-analysis-2026-12-02.md`, not in the repo). Friends' tags changed between 29 Nov and 1 Dec (only the host's stayed the same), so a tag is stable only while the profile is kept. The tag-to-person list is never put in the repo.
+- **Older recordings** (23 Nov to 27 Nov) have no tags; the user matched seats to people in an earlier chat too.
+
+**Answered (user 2026-12-11):**
+1. **Level chip:** hidden when a computer has a style; the style sets how well it plays. Random style picks only the style.
+2. **Games per person:** start with the recordings there are now. The user has matched players to seats in these recordings before (in an earlier chat; not in the repo) and will add more games over time.
+3. **No styles yet:** the Styles choice only appears in Settings once at least one style exists.
+4. **Online games:** the host's choice and each computer's style apply, as with Like people today (default, not asked).
+5. **Re-tuning:** when new recordings come in, Opus re-runs the stats and shows what changed; a style is updated only with the user's OK, and it keeps its name.
+
+**Data used (2026-12-11):** players are named Host (the user), A, B, C, D here; the real names stay out of the repo.
+- 29 Nov and 1 Dec: matched by player tag (user confirmed 2026-12-02).
+- 27 Nov (every hand) and 23 Nov 22:26 (recording phone's hand only): matched by play habits (Opus 2026-12-11; the same method named every player in both tagged games correctly). User: "try and guess, it's normally the same players".
+- Left out for now: 25 Nov 23:35 (C is clear, the rest don't fit unless the recording phone wasn't the user's; the user will check) and five short games (3 to 7 rounds).
+- Rounds: Host 80, A 80, B 80, C 55, D 14 (with every hand: 55, 55, 55, 55, 14). D waits for more games.
+
+**Styles (names approved by the user 2026-12-11):**
+| Style | Player | Habits (from the recordings) |
+|---|---|---|
+| The Schemer | Host | most high leads early and late (29%, 14% late); watches hands most (90); jokers and asks with a big hand (10, 9 cards); slaps with the highest card least (74%); best average place of the four (2.8) |
+| The Speedster | A | fastest (leads 2.6 s, follows 1.1 s); leads low; watches a lot (80); most likely to go over the top when someone after is known void and a lower card was safe (23%) |
+| The Folder | B | most forfeits (13) and Deal again yes votes (68%); high leads early then few; never went over the top in danger; always lets people watch |
+| The Tortoise | C | slowest (leads 7.6 s); fewest high leads, most low leads (62%); slaps with the highest card (98%); leads into a known missing suit most (23%); jokers early; last most often (35%) |
+
+### 12al. Computers stop getting slapped on the same lead; computers never ask to watch (BUILT 2026-12-12, on branch `play-styles` with 4.1.0, not on main; user 2026-12-12; build guide `CODE.md` 9bn; nothing to main yet)
+- **User (2026-12-12, seen in 4.0):** "they just keep playing the same card to get slapped over and over, rather than playing the card they're getting slapped with that may get them through." Also: "stop ai from asking to see cards." And: "don't push anything to main yet."
+- **Found (Opus, 100 five-player computer games):** about 4% of leads go into a suit someone is known to be missing when a safer lead was possible, in every computer type. Causes: the last two (a computer leads into the other player's missing suit while holding a suit they still have), attack leads that keep failing, and the styles' copied mistakes repeating.
+- **Normal and Hard, every style (Classic, Like people, Styles):**
+  1. In the last two, a computer never leads into the other player's known missing suit while it holds a suit they are not known to be missing. The existing exception stays: when the other player has one card left.
+  2. Once a suit has got a computer slapped on its own lead this round, it doesn't lead that suit again into someone known to be missing it while it holds another suit nobody is known to be missing. It leads the suit of the card it was last slapped with if it can (the user's idea), otherwise its safest other suit, lowest card first.
+  - A first attack lead or a style's one-off mistake can still happen. A repeat can't.
+- **Easy** stays a beginner (unchanged).
+- **Watching:** computers never ask to watch a hand. They still answer people's watch requests as before.
+
 ## 13. Quick rules (in-game help)
 
 - **What it is:** A short, simplified rules guide inside the app.
@@ -1089,6 +1129,31 @@ No rule change. In multiplayer a computer thinks while pop-ups are up, so it pla
   - Votes (and asking instead of voting with 2 players), the target score minimum, the Ultimate Round, and a draw at the end
   - Scoring table
 - **Content:** Kept in `src/content/quick-rules.md` so it is easy to edit. It must match this spec.
+
+**Build status (2026-12-12, Haiku helper, 4.1.0, not pushed):** built as `CODE.md` 9bm. Checks: `npm run check` clean; `npm test` 889 pass, 1 fail (the watch roll, see below), 13 skipped (slow); `style_check.py` 23 of 23; `run_checks.py --since origin/main` see DEVLOG.
+
+**Watch roll (fixed 2026-12-12, `CODE.md` 9bm.G item 1):** plain FNV-1a gave the Folder 30.4% of rounds under its 25% chance (±5 points allowed). A murmur3 finaliser is now applied after the FNV loop; `tests/ai/playstyles.test.ts` passes.
+
+**Arena figures (`npx tsx testbed/ai_arena.ts --games 600 --players 5 --plays schemer,speedster,folder,tortoise --rotate`, 600 games, 1800 seat-rounds per style; 0 refused, 0 crashed, 600 of 600 finished):**
+
+| Measure (per styled seat) | Schemer | Speedster | Folder | Tortoise |
+|---|---|---|---|---|
+| Average place (1 = first out; lower is better) | 2.797 | 3.058 | 3.010 | 3.091 |
+| High leads, early / mid / late (target from the table above) | 26.0 / 11.3 / 11.1 (34 / 15 / 14) | 20.9 / 11.8 / 8.4 (31 / 15 / 10) | 19.9 / 13.0 / 11.0 (25 / 19 / 9) | 16.7 / 10.6 / 9.6 (16 / 14 / 10) |
+| High leads overall (no single recorded target; the phase targets above) | 21.2% | 17.4% | 17.4% | 14.6% |
+| Low leads (6 or lower; target 43 / 52 / 57 / 62) | 52.6% | 56.2% | 56.5% | 59.2% |
+| Slap with my highest card (recorded: Schemer 74%, Tortoise 98%) | 79.6% | 88.2% | 88.0% | 97.8% |
+| Over the top when someone after is known void (recorded: Speedster 23%, Folder never) | 3.4% | 9.7% | 1.7% | 2.4% |
+| Leads into a known missing suit (recorded: Tortoise 23%) | 21.5% | 26.2% | 26.2% | 29.5% |
+| Median hand size when a joker is played | 6 | 7 | 7 | 7 |
+| Asks per round | 0.127 | 0.077 | 0.083 | 0.082 |
+| Forfeits per round | 0.102 | 0.146 | 0.198 | 0.162 |
+
+Re-tune (`CODE.md` 9bm.E.4): the Schemer's low-lead rate was 9.6 points over its target (52.6% against 43%), so `STYLE_HABIT` was set to 0.6 and the 600 games run again. The second run gave Schemer low 51.5%, high overall 21.5%, average place 2.884 (other styles similar; see DEVLOG). It did not bring the Schemer into line, so the shipped value stays at the plan's 0.35. Opus to decide.
+
+**Skill order (not a gate):** wanted Schemer best, then Speedster, Folder and Tortoise last. Measured average places: Schemer best (2.797); Speedster, Folder and Tortoise are within 0.1 of each other (3.010 to 3.091), so the order of the last three is not clear.
+
+Target notes: the slap, over-the-top and void rates in the table are the recorded rates from above. The style's own parameters are the extra chance on top of Like people (`playstyles.ts`), so the arena rates are not the same numbers.
 
 ---
 

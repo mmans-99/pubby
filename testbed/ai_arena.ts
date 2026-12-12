@@ -27,7 +27,9 @@ import type { AiSeen } from '../src/ai/seen.ts';
 import type { Memory } from '../src/ai/memory.ts';
 import { takeLeadTag } from '../src/ai/moves.ts';
 import type { PlayerId } from '../src/session/types.ts';
-import { isStandard } from '../src/rules/cards.ts';
+import { isJoker, isStandard, SUITS, type Suit } from '../src/rules/cards.ts';
+import { playStyle, PLAY_STYLE_IDS, type PlayStyleId } from '../src/ai/playstyles.ts';
+import { yetToPlay } from '../src/ai/eval.ts';
 import { decide as oldDecide } from './ai_old/decide.ts';
 import { decide as prevDecide } from './ai_prev/decide.ts';
 import { decide as baseDecide } from './ai_base371/decide.ts';
@@ -49,6 +51,8 @@ export interface ArenaSetup {
   readonly people?: PeopleSetup;
   /** 9az.4 (3.7.0): the computer-player style for every computer seat (`--style classic|people`, default classic). */
   readonly style?: 'classic' | 'people';
+  /** 9bm.E.4 (4.1.0): `--plays`: a play style for each of the first seats (the others are Like people Normal). */
+  readonly plays?: readonly PlayStyleId[];
 }
 
 /** One chunk of games: game numbers from `from` (inclusive) to `to` (exclusive). */
@@ -77,9 +81,15 @@ function parseArgs(argv: string[]): Args {
   const count = Number(get('people') ?? 0);
   const aiStyleArg = get('style') ?? 'classic';
   if (aiStyleArg !== 'classic' && aiStyleArg !== 'people') throw new Error('--style must be classic or people');
+  const playsArg = get('plays');
+  const plays = playsArg ? playsArg.split(',').map((x) => x.trim()) : undefined;
+  for (const p of plays ?? []) {
+    if (!(PLAY_STYLE_IDS as readonly string[]).includes(p)) throw new Error(`--plays: unknown style ${p} (use ${PLAY_STYLE_IDS.join(', ')})`);
+  }
   const setup: ArenaSetup = {
     ...(count > 0 ? { people: { count, style } } : {}),
-    ...(aiStyleArg === 'people' ? { style: 'people' as const } : {}),
+    ...(aiStyleArg === 'people' || plays ? { style: 'people' as const } : {}),
+    ...(plays ? { plays: plays as PlayStyleId[] } : {}),
   };
   return {
     games: Number(get('games') ?? 200),
@@ -128,6 +138,8 @@ interface Totals {
   /** 3.6.0 (9ay.I): computer seat-rounds that reached the last two (place n-1 or n), and those that ended last. */
   lastTwo: Map<string, number>;
   lastPlace: Map<string, number>;
+  /** 9bm.E.4: places of the styled seats, by style. */
+  byStyle: Map<string, Acc>;
   tally: Tally;
 }
 
@@ -147,6 +159,7 @@ function emptyTotals(): Totals {
     computerByLevel: new Map(),
     lastTwo: new Map(),
     lastPlace: new Map(),
+    byStyle: new Map(),
     tally: emptyTally(),
   };
 }
@@ -183,6 +196,8 @@ export interface Tally {
   askHand: Record<string, number>;
   askTrick: Record<string, number>;
   askTarget: Record<string, number>;
+  /** 9bm.E.4 (4.1.0): counts for the styled seats, keyed `ID:metric` (see tallyStyled and styleReport). */
+  styled: Record<string, number>;
 }
 
 function emptyTally(): Tally {
@@ -190,7 +205,7 @@ function emptyTally(): Tally {
     finalTwo: {}, finalTwoPickUps: {}, forfeits: {}, answers: {}, refusals: {},
     leads: {}, attackLeads: {}, attackSlaps: {}, attackSlapsOther: {},
     leadsEarly: {}, middleEarly: {}, leadsLate3: {}, middleLate3: {},
-    askHand: {}, askTrick: {}, askTarget: {},
+    askHand: {}, askTrick: {}, askTarget: {}, styled: {},
   };
 }
 
@@ -229,6 +244,11 @@ function absorb(t: Totals, r: BotGameResult): void {
       if (place >= players - 1) t.lastTwo.set(seat.level, (t.lastTwo.get(seat.level) ?? 0) + 1);
       if (place === players) t.lastPlace.set(seat.level, (t.lastPlace.get(seat.level) ?? 0) + 1);
     }
+  });
+  r.seats.forEach((seat) => {
+    if (!seat.play) return;
+    for (const place of seat.places) add(t.byStyle, seat.play, place);
+    bump(t.tally.styled, `R:${seat.play}`, seat.places.length);
   });
   for (const d of r.decisionMs) {
     const list = t.decisionMs.get(d.level) ?? [];
@@ -341,16 +361,21 @@ function endgameReport(t: Totals): Record<string, unknown> {
 function levelsFor(job: Job, g: number): SeatLevel[] {
   const full = Array.from({ length: job.players }, (_, i) => job.levels[i % job.levels.length] ?? 'normal');
   if (!job.rotate) return full;
+  return seatOrder(full.length, g).map((i) => full[i] as SeatLevel);
+}
+
+/** 3.6.0 (9ay.I): game g's seat order, as indexes into the seats (the same permutation for levels and styles). */
+function seatOrder(n: number, g: number): number[] {
   let fact = 1;
-  for (let i = 2; i <= full.length; i++) fact *= i;
+  for (let i = 2; i <= n; i++) fact *= i;
   let k = g % fact;
-  const pool = [...full];
-  const out: SeatLevel[] = [];
-  for (let i = full.length; i > 0; i--) {
+  const pool = Array.from({ length: n }, (_, i) => i);
+  const out: number[] = [];
+  for (let i = n; i > 0; i--) {
     fact /= i;
     const idx = Math.floor(k / fact);
     k %= fact;
-    out.push(pool.splice(idx, 1)[0] as SeatLevel);
+    out.push(pool.splice(idx, 1)[0] as number);
   }
   return out;
 }
@@ -365,6 +390,7 @@ function tallyDecision(
   memory: Memory,
   watch: GameWatch,
   log: readonly { event: { type: string; slapped?: string } }[],
+  plays?: readonly (PlayStyleId | undefined)[],
 ): void {
   // 9bb: the tag is read for every decision, so a stale one never reaches the next card.
   const tag = takeLeadTag();
@@ -382,6 +408,9 @@ function tallyDecision(
       watch.attacker = null;
     }
   }
+  // 9bm.E.4 (4.1.0): the styled seats' counts (see tallyStyled).
+  const styled = seat >= 0 ? plays?.[seat] : undefined;
+  if (styled) tallyStyled(tally, styled, seen, decision, memory);
   if (seat < 0 || seat < people) return;
   const level = levels[seat] ?? 'normal';
   if (level === 'random' || level === 'easy') return;
@@ -429,12 +458,74 @@ function tallyDecision(
   }
 }
 
+/**
+ * 9bm.E.4 (4.1.0): what a styled seat did, for the style report, keyed `ID:metric` in tally.styled.
+ * LP / LH (by phase early, mid, late): leads and leads of J or higher; LN / LL: standard leads and leads of 6 or lower;
+ * VL: leads into a suit someone still holding cards is known to be out of; SL / SH: slaps and slaps with my highest card;
+ * OD / OT: follows with someone after me known void and a lower card of the led suit in hand (OD), and those that went
+ * over the top (OT); JHn: a joker played with n cards; AS: take-cards asks; FO: forfeits.
+ */
+function tallyStyled(tally: Tally, id: PlayStyleId, seen: AiSeen, decision: Decision, memory: Memory): void {
+  const v = seen.view;
+  const hand = v.myHand;
+  const n = hand.length;
+  const phase = n >= 0.66 * memory.startSize ? 'early' : n <= 4 ? 'late' : 'mid';
+  for (const a of decision.actions) {
+    if (a.type === 'requestTake' && a.by === seen.me) bump(tally.styled, `${id}:AS`);
+    if (a.type === 'forfeit') bump(tally.styled, `${id}:FO`);
+  }
+  const act = decision.actions.find((a) => a.type === 'playCard');
+  if (!act || act.type !== 'playCard') return;
+  const card = hand.find((c) => c.id === act.cardId);
+  if (!card) return;
+  if (isJoker(card)) {
+    bump(tally.styled, `${id}:JH${n}`);
+    return;
+  }
+  if (!isStandard(card)) return;
+  const std = hand.filter(isStandard);
+  if (v.ledSuit === null) {
+    bump(tally.styled, `${id}:LN`);
+    bump(tally.styled, `${id}:LP:${phase}`);
+    if (card.rank >= 11) bump(tally.styled, `${id}:LH:${phase}`);
+    if (card.rank <= 6) bump(tally.styled, `${id}:LL`);
+    const bad = new Set<Suit>();
+    for (const p of memory.order) {
+      if (p === seen.me || (v.players.find((x) => x.id === p)?.cardCount ?? 0) === 0) continue;
+      for (const s of memory.voids[p] ?? []) bad.add(s);
+    }
+    if (bad.has(card.suit)) bump(tally.styled, `${id}:VL`);
+  } else if (card.suit !== v.ledSuit) {
+    if (std.length > 0) {
+      bump(tally.styled, `${id}:SL`);
+      if (card.rank === Math.max(...std.map((c) => c.rank))) bump(tally.styled, `${id}:SH`);
+    }
+  } else {
+    const led = v.ledSuit as Suit;
+    const someoneVoid = yetToPlay(memory, seen).some((p) => memory.voids[p]?.has(led) === true);
+    const topRank = Math.max(0, ...memory.trick.filter((t) => t.card.suit === led).map((t) => t.card.rank));
+    const lowerSafe = std.some((c) => c.suit === led && c.rank < topRank);
+    if (someoneVoid && lowerSafe) {
+      bump(tally.styled, `${id}:OD`);
+      if (card.rank > topRank) bump(tally.styled, `${id}:OT`);
+    }
+  }
+}
+
 /** Plays the games of one chunk, in order. Returns the results and the endgame tally. */
 function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
   const out: BotGameResult[] = [];
   const tally = emptyTally();
   for (let g = job.from; g < job.to; g++) {
-    const levels = levelsFor(job, g);
+    let levels = levelsFor(job, g);
+    // 9bm.E.4 (4.1.0): --plays gives the first seats their styles; under --rotate the styles rotate with the seats.
+    let plays: (PlayStyleId | undefined)[] | undefined;
+    if (job.setup?.plays) {
+      const fixed = job.setup.plays;
+      const order = job.rotate ? seatOrder(job.players, g) : Array.from({ length: job.players }, (_, i) => i);
+      plays = order.map((i) => fixed[i]);
+      levels = plays.map((p) => (p ? playStyle(p).base : 'normal') as SeatLevel);
+    }
     const watch: GameWatch = { attacker: null, level: '', scanned: 0 };
     out.push(
       playBotGame({
@@ -445,6 +536,7 @@ function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
         ...(job.setup?.people ? { people: job.setup.people } : {}),
         // 9az.4 (3.7.0): Like people for every computer seat when --style people.
         ...(job.setup?.style ? { style: job.setup.style } : {}),
+        ...(plays ? { plays } : {}),
         // 9as.3 (3.2.2): the frozen AI for old-normal / old-hard seats (testbed/ai_old, see its README).
         oldDecide: oldDecide,
         // 3.6.0 (9ay.I): the 3.5.0 AI for prev-normal / prev-hard seats (testbed/ai_prev).
@@ -453,7 +545,7 @@ function runGames(job: Job): { results: BotGameResult[]; tally: Tally } {
         baseDecide: baseDecide,
         // 3.5.0: --no-grudges sets PUBBY_NO_GRUDGES for this run and its child processes (the grudge bar).
         noGrudges: process.env['PUBBY_NO_GRUDGES'] === '1',
-        onDecision: ({ seen, memory, decision, session }) => tallyDecision(tally, job, levels, seen, decision, memory, watch, session.log),
+        onDecision: ({ seen, memory, decision, session }) => tallyDecision(tally, job, levels, seen, decision, memory, watch, session.log, plays),
       }),
     );
   }
@@ -500,6 +592,47 @@ async function runMany(
   return t;
 }
 
+/** 9bm.E.4 (4.1.0): the styled seats, per style: rates in percent (targets from playstyles.ts), per round counts. */
+function styleReport(t: Totals): Record<string, unknown> {
+  const c = t.tally.styled;
+  const get = (k: string): number => c[k] ?? 0;
+  const pct = (a: number, b: number): number | null => (b > 0 ? Math.round((a / b) * 1000) / 10 : null);
+  const out: Record<string, unknown> = {};
+  for (const id of PLAY_STYLE_IDS) {
+    const rounds = get(`R:${id}`);
+    if (rounds === 0) continue;
+    const st = playStyle(id);
+    const lead = (kind: 'LH' | 'LP', ph?: string): number => (ph ? get(`${id}:${kind}:${ph}`) : (['early', 'mid', 'late'] as const).reduce((x, p) => x + get(`${id}:${kind}:${p}`), 0));
+    const hist = Object.keys(c).filter((k) => k.startsWith(`${id}:JH`)).map((k) => ({ n: Number(k.slice(`${id}:JH`.length)), v: get(k) })).sort((a, b) => a.n - b.n);
+    const jokers = hist.reduce((x, h) => x + h.v, 0);
+    let acc = 0;
+    let median: number | null = null;
+    for (const h of hist) {
+      acc += h.v;
+      if (median === null && acc >= jokers / 2) median = h.n;
+    }
+    out[id] = {
+      name: st.name,
+      seatRounds: rounds,
+      averagePlace: mean(t.byStyle.get(id)),
+      highLeadPct: {
+        early: pct(get(`${id}:LH:early`), get(`${id}:LP:early`)), mid: pct(get(`${id}:LH:mid`), get(`${id}:LP:mid`)),
+        late: pct(get(`${id}:LH:late`), get(`${id}:LP:late`)), overall: pct(lead('LH'), lead('LP')),
+        target: { early: st.leadHigh.early * 100, mid: st.leadHigh.mid * 100, late: st.leadHigh.late * 100 },
+      },
+      lowLeadPct: { value: pct(get(`${id}:LL`), get(`${id}:LN`)), target: st.leadLow * 100 },
+      slapHighestPct: { value: pct(get(`${id}:SH`), get(`${id}:SL`)), target: st.slapHigh * 100 },
+      overTopInDangerPct: { value: pct(get(`${id}:OT`), get(`${id}:OD`)), target: st.overTop * 100 },
+      voidLeadPct: { value: pct(get(`${id}:VL`), get(`${id}:LN`)), targetVoidSlip: st.voidSlip * 100 },
+      jokerHandMedian: median,
+      jokerPlays: jokers,
+      asksPerRound: Math.round((get(`${id}:AS`) / rounds) * 1000) / 1000,
+      forfeitsPerRound: Math.round((get(`${id}:FO`) / rounds) * 1000) / 1000,
+    };
+  }
+  return out;
+}
+
 async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const child = argv.indexOf('--child');
@@ -521,6 +654,7 @@ async function main(): Promise<void> {
           levels: args.levels,
           rounds: args.rounds,
           ...(people ? { people } : {}),
+          ...(args.setup.plays ? { styles: styleReport(t) } : {}),
         }),
         null,
         2,

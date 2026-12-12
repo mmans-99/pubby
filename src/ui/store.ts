@@ -10,11 +10,14 @@ import type { Ballot } from '../rules/voting.ts';
 import { loadGame, saveGame, type SavedGame } from './storage.ts';
 import type { IconName } from './icons.ts';
 import type { SetupLevel, Speed } from '../ai/persona.ts';
+import type { PlayStyleChoice } from '../ai/playstyles.ts';
 
 /** One computer player on the setup screen: its name (editable) and level. */
 export interface SetupBot {
   name: string;
   level: SetupLevel;
+  /** 9bm.D.1 (4.1.0): the play style choice in Styles mode (kept when switching modes). */
+  play?: PlayStyleChoice;
 }
 
 /** "Play against the computer" setup (CODE.md 9m.7). */

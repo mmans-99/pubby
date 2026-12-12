@@ -73,6 +73,8 @@ export interface Memory {
   trickCount: number;
   /** Take-cards requests this bot has made this round. */
   asks: number;
+  /** 9bm.B.2 (4.1.0): my hand size after the deal this round (0 before the deal). */
+  startSize: number;
   /** 9an.2 (2.38): times a slap by that player made ME pick up the trick this round. */
   slappedMe: Record<PlayerId, number>;
   /** 9an.2 (2.38): times MY slap made that player pick up the trick this round. */
@@ -104,6 +106,16 @@ export interface Memory {
   gotSuits: Record<PlayerId, Set<Suit>>;
   /** 9bc.B: players whose missing suit has already been worked out this round. */
   deduced: Set<PlayerId>;
+  /**
+   * 9bn.A (4.1.0): suits my own lead has got me slapped on this round (a slap on my lead, with me leading). Cleared
+   * at round start. Read by slapGuard (moves.ts): a repeat lead into a known missing suit is not allowed.
+   */
+  slappedLeads: Set<Suit>;
+  /**
+   * 9bn.A (4.1.0): the suit of the card that slapped me most recently this round (the slapper's standard card in the
+   * trick). Null when that card was a joker or I was not slapped. Cleared at round start.
+   */
+  lastSlapSuit: Suit | null;
 }
 
 function emptyRound(m: Memory): void {
@@ -115,6 +127,7 @@ function emptyRound(m: Memory): void {
   m.jokersPlayed = 0;
   m.trickCount = 0;
   m.asks = 0;
+  m.startSize = 0;
   m.pickups = 0;
   m.lastAskTrick = -99;
   m.pickupsSinceAsk = 0;
@@ -126,6 +139,8 @@ function emptyRound(m: Memory): void {
   m.resetSuit = {};
   m.declared = new Set();
   m.deduced = new Set();
+  m.slappedLeads = new Set();
+  m.lastSlapSuit = null;
   m.shownSuits = {};
   m.gotSuits = {};
   for (const p of m.order) {
@@ -161,6 +176,7 @@ export function newMemory(me: PlayerId, level: Level, order: readonly PlayerId[]
     jokersPlayed: 0,
     trickCount: 0,
     asks: 0,
+    startSize: 0,
     pickups: 0,
     lastAskTrick: -99,
     pickupsSinceAsk: 0,
@@ -175,6 +191,8 @@ export function newMemory(me: PlayerId, level: Level, order: readonly PlayerId[]
     shownSuits: {},
     gotSuits: {},
     deduced: new Set(),
+    slappedLeads: new Set(),
+    lastSlapSuit: null,
   };
   for (const p of order) {
     m.resetSuit[p] = {};
@@ -262,6 +280,10 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
       case 'reshuffled':
         clearKnowledge(m);
         break;
+      case 'dealComplete':
+        // 9bm.B.2 (4.1.0): my hand size after the deal (the style layer's early and late phases use it).
+        m.startSize = e.handSizes[m.me] ?? 0;
+        break;
       case 'missingSuitDeclared':
         // The declaration is public (9bc.B): the player has none of one suit. It is not said which one.
         // Secret (PROJECT.md 5, 2026-11-13): the suit itself is never learned here.
@@ -306,6 +328,12 @@ export function remember(m: Memory, events: readonly SessionEvent[], rng: Rng, s
         m.jokersPlayed += e.count;
         break;
       case 'slapped': {
+        // 9bn.A (4.1.0): read before the trick is cleared below. A slap on my own lead, and the suit that slapped me.
+        if (e.slapped === m.me) {
+          if (m.leader === m.me && m.ledSuit !== null) m.slappedLeads.add(m.ledSuit);
+          const slapCard = m.trick.find((t) => t.player === e.slapper);
+          m.lastSlapSuit = slapCard ? slapCard.card.suit : null;
+        }
         // 9an.2: who slapped whom, from the public event only.
         if (e.slapped === m.me) {
           m.slappedMe[e.slapper] = (m.slappedMe[e.slapper] ?? 0) + 1;

@@ -7,6 +7,7 @@
 
 import { recordingSwitch } from './recordings.ts';
 import type { AiStyle } from '../ai/people.ts';
+import { PLAY_STYLE_IDS } from '../ai/playstyles.ts';
 import { aiStyle, setAiStyle } from '../ai/style.ts';
 import { setupVisibility, unlockAudio } from '../audio/engine.ts';
 import { currentTrack, setTrack, type Track } from '../audio/music.ts';
@@ -61,6 +62,7 @@ export function soundButton(): HTMLElement {
 /** 9az.1: Settings › Computer players, Classic or Like people. The choice is kept on this phone. */
 /** 9bb.A: the line under the title says what the chosen style does. */
 export function styleLine(style: AiStyle): string {
+  if (style === 'styles') return 'Styles: each computer plays like someone from your group. Pick a style for each in setup.';
   return style === 'people'
     ? 'Like people: plays like the people in your recorded games.'
     : 'Classic: steady, the same as before.';
@@ -81,7 +83,7 @@ function styleRow(): HTMLElement {
       'Computer players',
       h('span', { class: 'muted small block', 'data-style-line': current }, styleLine(current)),
     ),
-    h('div', { class: 'seg', role: 'group', 'aria-label': 'Computer players' }, choice('classic', 'Classic'), choice('people', 'Like people')),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Computer players' }, choice('classic', 'Classic'), choice('people', 'Like people'), ...(PLAY_STYLE_IDS.length > 0 ? [choice('styles', 'Styles')] : [])),
   );
 }
 

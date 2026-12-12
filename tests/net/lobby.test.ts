@@ -230,7 +230,8 @@ test('a computer player seat and the host options survive a lobby message (proto
   const back = readToJoiner({ t: 'lobby', you: 'host', lobby: l });
   assert.ok(back && back.t === 'lobby');
   if (back && back.t === 'lobby') {
-    assert.deepEqual(back.lobby.seats[1]!.bot, { level: 'hard' });
+    // 9bm.D.2 (4.1.0): a new computer starts with Random style; the choice survives the message.
+    assert.deepEqual(back.lobby.seats[1]!.bot, { level: 'hard', play: 'random' });
     assert.equal(back.lobby.botSpeed, 'fast');
     assert.equal(back.lobby.botReactions, false);
   }

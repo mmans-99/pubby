@@ -7,13 +7,14 @@
 
 import type { Personality } from './persona.ts';
 
-export type AiStyle = 'classic' | 'people';
+/** 9bm.C.1 (4.1.0): 'styles' is Like people with each computer given a play style (playstyles.ts). */
+export type AiStyle = 'classic' | 'people' | 'styles';
 
-export const AI_STYLES: readonly AiStyle[] = ['classic', 'people'];
+export const AI_STYLES: readonly AiStyle[] = ['classic', 'people', 'styles'];
 
 /** Anything that is not 'people' (old saves, bad values) is Classic (9az.1 item 4). */
 export function normalizeStyle(v: unknown): AiStyle {
-  return v === 'people' ? 'people' : 'classic';
+  return v === 'people' ? 'people' : v === 'styles' ? 'styles' : 'classic';
 }
 
 /** The three personalities only Like people gives (Normal and Hard). */
@@ -110,8 +111,8 @@ export function leadsFromMiddle(personality: Personality, risk: number, cards: n
  * 9bb.B item 1: Like people asks for cards only with a small hand (askMaxCards or fewer) and late enough after
  * the ask gate (askLateBy tricks). It only ever makes asks rarer and later.
  */
-export function peopleAskReady(handLen: number, trick: number, gate: number): boolean {
-  return handLen <= PEOPLE_TUNING.askMaxCards && trick >= gate + PEOPLE_TUNING.askLateBy;
+export function peopleAskReady(handLen: number, trick: number, gate: number, maxCards: number = PEOPLE_TUNING.askMaxCards): boolean {
+  return handLen <= maxCards && trick >= gate + PEOPLE_TUNING.askLateBy;
 }
 
 /** 9bb.C: the chance of an attack lead for this personality (see attackLead in moves.ts). */

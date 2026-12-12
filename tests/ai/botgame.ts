@@ -20,6 +20,7 @@ import { seenBy, type AiSeen } from '../../src/ai/seen.ts';
 import { trustFrom } from '../../src/ai/trust.ts';
 import { grudgesFrom, type GrudgeMap } from '../../src/ai/grudge.ts';
 import { thinkMs } from '../../src/ai/persona.ts';
+import { playStyle, type PlayStyleId } from '../../src/ai/playstyles.ts';
 
 /** A seat's level in the arena: a real level, or 'random' (random legal moves, the baseline). */
 /** 9as.3 (3.2.2): 'old-normal' and 'old-hard' are the frozen AI (testbed/ai_old) for the arena's before/after bars. */
@@ -66,6 +67,8 @@ export interface BotGameOptions {
   readonly noGrudges?: boolean;
   /** 9az (3.7.0): the computer-player style for every computer seat (default Classic). */
   readonly style?: 'classic' | 'people';
+  /** 9bm.E.4 (4.1.0): a play style per seat, in seat order (undefined = no style). A styled seat plays its style's base level. */
+  readonly plays?: readonly (PlayStyleId | undefined)[];
   /** 9bd.B (3.8.0): random seats ('game' or 'round'); default 'host'. */
   readonly seating?: SeatingMode;
   /** Called when the session refuses a move (should never happen). */
@@ -82,6 +85,8 @@ export interface SeatResult {
   readonly places: number[];
   /** True for a people seat (no computer tag): it is played by the bot code, with no trust. */
   readonly person: boolean;
+  /** 9bm.E.4 (4.1.0): the play style of this seat, when it has one. */
+  readonly play?: PlayStyleId;
 }
 
 export interface BotGameResult {
@@ -217,7 +222,11 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
   const personas = new Map<PlayerId, Persona>();
   ids.forEach((id, i) => {
     const level = seatLevels[i] ?? 'normal';
-    const drawn = randomPersona(baseLevel(level) === 'random' ? 'normal' : baseLevel(level) as Level, rng, opts.style ?? 'classic');
+    const play = opts.plays?.[i];
+    // 9bm.E.4: a styled seat's persona is the style's (base level, neutral personality, Like people with its play).
+    const drawn: Persona = play
+      ? { level: playStyle(play).base, personality: 'counter', style: 'people', play }
+      : randomPersona(baseLevel(level) === 'random' ? 'normal' : baseLevel(level) as Level, rng, opts.style ?? 'classic');
     const isPerson = i < people && opts.people !== undefined;
     personas.set(
       id,
@@ -376,6 +385,7 @@ export function playBotGame(opts: BotGameOptions): BotGameResult {
       personality: personas.get(id)!.personality,
       places,
       person: i < people,
+      ...(opts.plays?.[i] ? { play: opts.plays[i] } : {}),
     };
   });
   return {

@@ -20,6 +20,7 @@
  */
 
 import type { Rng } from '../rules/rng.ts';
+import { isStandard } from '../rules/cards.ts';
 import { betweenTricks } from '../rules/play.ts';
 import type { SessionAction } from '../session/types.ts';
 import {
@@ -39,7 +40,6 @@ import {
   chooseTakeAsk,
   chooseTap,
   chooseVote,
-  chooseWatch,
   chooseWatchStop,
 } from './moves.ts';
 import type { TrustMap } from './trust.ts';
@@ -57,6 +57,8 @@ export interface Decision {
   readonly stakes?: boolean;
   /** 9bg.B (3.10.0): the least time to show thinking, in ms (Like people following suit with a choice: 900). */
   readonly minMs?: number;
+  /** 9bm.B.4 (4.1.0): the kind of card move (lead, follow or slap), for a styled seat's think time. */
+  readonly move?: 'lead' | 'follow' | 'slap';
 }
 
 /**
@@ -110,8 +112,7 @@ export function decide(
     // 9bg.C (3.10.0): a Like people computer that is out stops its watch, or asks to watch someone.
     const watchStop = chooseWatchStop(seen, m, rng);
     if (watchStop) return one(watchStop, 'easy', 0.2);
-    const watch = chooseWatch(seen, m, persona, grudges);
-    if (watch) return one(watch, 'easy', 0.2);
+    // 9bn.C (4.1.0): computers never ask to watch (user 2026-12-12). chooseWatch is no longer called here.
   }
 
   if (v.pendingFinalTwo === me) return one(chooseFinalTwo(seen, persona, rng, m, trust), 'hard', 0.6, true);
@@ -135,7 +136,13 @@ export function decide(
     // 9bg.B (3.10.0): Like people following suit with a real choice takes at least 0.9 s (leads are not held up).
     const follow = persona.style === 'people' && v.legalCardIds.length > 1 && !!s.play && !betweenTricks(s.play);
     const think: ThinkKind = v.legalCardIds.length === 1 ? 'forced' : 'hard';
-    return { actions: [choice.action], think, effort: choice.effort, stakes: choice.stakes, minMs: follow ? 900 : undefined };
+    // 9bm.B.4 (4.1.0): which card move this is (lead, follow or slap), for a styled seat's think time.
+    const chosenAction = choice.action;
+    const played = chosenAction.type === 'playCard' ? v.myHand.find((c) => c.id === chosenAction.cardId) : undefined;
+    const move: 'lead' | 'follow' | 'slap' | undefined = !played
+      ? undefined
+      : v.ledSuit === null ? 'lead' : isStandard(played) && played.suit === v.ledSuit ? 'follow' : 'slap';
+    return { actions: [choice.action], think, effort: choice.effort, stakes: choice.stakes, minMs: follow ? 900 : undefined, move };
   }
 
   if (v.phase === 'reshuffle') {

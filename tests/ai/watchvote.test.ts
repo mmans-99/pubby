@@ -9,6 +9,7 @@ import { decide } from '../../src/ai/decide.ts';
 import { PEOPLE_TUNING, dangerAverage } from '../../src/ai/people.ts';
 import { handBadness, handDanger } from '../../src/ai/eval.ts';
 import { thinkMs } from '../../src/ai/persona.ts';
+import { playStyle } from '../../src/ai/playstyles.ts';
 import type { Persona } from '../../src/ai/persona.ts';
 import type { AiSeen } from '../../src/ai/seen.ts';
 import { cards, position } from './position.ts';
@@ -164,17 +165,15 @@ test('9bg.C: a watch that is not showing yet is not stopped', () => {
   assert.equal(chooseWatchStop(pending, pos.memory, seededRng(1)), null);
 });
 
-test('9bg.C: the decision path asks to watch, and the watch adds nothing to what the computer knows', () => {
+test('9bn.C: computers never ask to watch: decide never returns a requestPeek for an out computer (every style, 30 seeds)', () => {
+  // Same position as the old 9bg.C decision test. Like people, Classic and the four play styles all get the same check.
   const pos = outPosition({ p1: FIVE, p3: FIVE, p4: FIVE.slice(0, 3) });
-  const before = JSON.stringify(pos.memory.known);
-  const d = decide(pos.seen, pos.memory, PEOPLE, seededRng(5));
-  assert.ok(d, 'a decision is made');
-  assert.equal(d.actions[0]?.type, 'requestPeek');
-  remember(pos.memory, [
-    { type: 'peekRequested', viewer: 'p2', target: 'p4' },
-    { type: 'peekAnswered', viewer: 'p2', target: 'p4', accepted: true },
-  ], seededRng(9));
-  assert.equal(JSON.stringify(pos.memory.known), before, 'the watch does not reveal any hand to memory');
-  assert.deepEqual(pos.memory.watchAsked, ['p4']);
-  assert.equal(pos.memory.watchStart, pos.memory.trickCount);
+  const styled = (id: 'schemer' | 'speedster' | 'folder' | 'tortoise'): Persona => ({ level: playStyle(id).base, personality: 'counter', style: 'people', play: id });
+  const personas: Persona[] = [PEOPLE, { level: 'hard', personality: 'counter', style: 'people' }, { level: 'normal', personality: 'counter' }, ...(['schemer', 'speedster', 'folder', 'tortoise'] as const).map(styled)];
+  for (const persona of personas) {
+    for (let seed = 1; seed <= 30; seed++) {
+      const d = decide(pos.seen, pos.memory, persona, seededRng(seed));
+      for (const a of d?.actions ?? []) assert.notEqual(a.type, 'requestPeek', `${persona.level} ${persona.play ?? ''} seed ${seed}`);
+    }
+  }
 });

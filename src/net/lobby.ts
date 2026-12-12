@@ -11,6 +11,7 @@ import { jokerCount, MAX_PLAYERS, MIN_PLAYERS } from '../rules/cards.ts';
 import { readGameUpdate, type GameRefused, type GameUpdate } from './netgame.ts';
 import { joinNames } from '../session/names.ts';
 import type { Level, Speed } from '../ai/persona.ts';
+import { isPlayStyleChoice, type PlayStyleChoice } from '../ai/playstyles.ts';
 import { normalizeStyle, type AiStyle } from '../ai/people.ts';
 import { readSeating, seatingLine } from '../session/seating.ts';
 import type { SeatingMode } from '../session/types.ts';
@@ -39,7 +40,7 @@ export interface LobbySeat {
   /** CODE.md 9an.8 (2.38): the host removed this player during a started game. The seat stays (player ids come from seat order). */
   removed?: true;
   /** CODE.md 9u Part C (2.26): a computer player, on the host's phone only. Its id is "b1", "b2"… */
-  bot?: { level: Level };
+  bot?: { level: Level; play?: PlayStyleChoice };
   /** CODE.md 9aq.10 (3.0.0): this phone's mic is on (voice chat, online rooms). Not set for computer players. */
   micOn?: boolean;
 }
@@ -180,7 +181,11 @@ export function readToJoiner(raw: unknown): ToJoiner | null {
         if (s['removed'] === true) seat.removed = true;
         if (s['micOn'] === true) seat.micOn = true;
         const bot = s['bot'];
-        if (isObj(bot) && (bot['level'] === 'easy' || bot['level'] === 'normal' || bot['level'] === 'hard')) seat.bot = { level: bot['level'] };
+        if (isObj(bot) && (bot['level'] === 'easy' || bot['level'] === 'normal' || bot['level'] === 'hard')) {
+          // 9bm.D.2 (4.1.0): a style choice is kept only when it is one of the five values; anything else is dropped.
+          const play = isPlayStyleChoice(bot['play']) ? bot['play'] : undefined;
+          seat.bot = play === undefined ? { level: bot['level'] } : { level: bot['level'], play };
+        }
         seats.push(seat);
       }
       const pl = l['pauseLimit'];
@@ -258,13 +263,19 @@ export function addBot(lobby: Lobby, id: string, name: string, level: Level): Lo
   if (lobby.seats.some((s) => s.id === id)) return lobby;
   return {
     ...lobby,
-    seats: [...lobby.seats, { id, profileName: cleanName(name), sessionName: '', isHost: false, connected: true, ready: true, bot: { level } }],
+    // 9bm.D.2 (4.1.0): a new computer starts with Random style (used only in Styles mode).
+    seats: [...lobby.seats, { id, profileName: cleanName(name), sessionName: '', isHost: false, connected: true, ready: true, bot: { level, play: 'random' } }],
   };
 }
 
 /** CODE.md 9u C2: a computer player's level, as the host sets it. */
 export function setBotLevel(lobby: Lobby, id: string, level: Level): Lobby {
-  return { ...lobby, seats: lobby.seats.map((s) => (s.id === id && s.bot ? { ...s, bot: { level } } : s)) };
+  return { ...lobby, seats: lobby.seats.map((s) => (s.id === id && s.bot ? { ...s, bot: { ...s.bot, level } } : s)) };
+}
+
+/** 9bm.D.2 (4.1.0): a computer player's style choice, as the host sets it (Styles mode). */
+export function setBotPlay(lobby: Lobby, id: string, play: PlayStyleChoice): Lobby {
+  return { ...lobby, seats: lobby.seats.map((s) => (s.id === id && s.bot ? { ...s, bot: { ...s.bot, play } } : s)) };
 }
 
 /** Why a new phone can't join right now, or null if it can. */
