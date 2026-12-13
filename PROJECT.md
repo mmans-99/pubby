@@ -465,6 +465,18 @@ Chosen from a sample page the user listens to on their phone: **Pubby sound samp
 - Every other effect and all the music stay as they are.
 - Some files are not Pubby's own (KPatience card sounds, two downloaded clips, and Capcom's Street Fighter clips). Their licences must be checked, and the Street Fighter clips cleared with Capcom or removed, before Pubby is published anywhere public (`CODE.md` 9bj.H).
 
+**Splash screen (user idea 2026-12-12, for later, no plan yet):** when the app starts, a splash shows, then the menu appears. While it shows, the app loads what the first screens need: the menu music of the current set and the current style's cards. Aim: the menu music starts straight away, with no silent start.
+User answers (2026-12-12):
+1. **Look:** the Pubby logo. A deck of cards (in the current style) shuffles, then moves out of the way to reveal the logo.
+2. **Length:** 2 to 3 seconds, enough to load what the menu needs.
+3. **When:** every start.
+4. **Sound:** undecided (open).
+5. **Joining by link or QR code:** a short version, the logo only.
+Still open before a plan:
+- 4 above: a sound on the splash (for example the riffle sound already used for shuffling), or silent until the menu music?
+- The very first start on a phone has nothing saved yet, and on a slow connection the menu music (about 0.8 MB) may take longer than 3 s. Stay on the splash a little longer that one time (up to a cut-off), or go to the menu at 3 s and fade the music in when it arrives (as now)?
+- Which logo: the app icon (`src/pwa/icon.svg`), or a new logo made for the splash?
+
 **Picture card decks (2026-12-12, plan `CODE.md` 9bs, built and pushed in 4.4.0 on 2026-12-12):** every card face, joker and back becomes a picture from the user's six AI-made decks (one per table style), used exactly as made: the app draws nothing on them. The drawn cards stay in the repo but are not used in the game (user: "keep the old ones in the repo but not in game"). All 324 pictures (3.9 MB) download once, like the music.
 
 **Theme music from Gemini (2026-12-12, built in 4.3.0, `CODE.md` 9br; no old piano at all since 9br.I, silence until a file is ready):** 16 tracks, four sets (80s, Rock, Synth, Techno) of four parts (menu, playing, ultimate, results), on branch `theme-music-assets` in `src/audio/themes/<Set>/<part>.mp3` (not on main). None loops cleanly as uploaded (each ends in about 2.5 s of fade and silence), so each part plays from `startAt` once, then repeats `loopStart` to `loopEnd`. **Loop times chosen by the user** on the loop board (https://claude.ai/artifact/KoKur9KhswxC3yNmUpKt3c) and saved in `design/music-styles/loops.json`; Synth menu and Synth Ultimate were moved by the user. **Rock voices (user):** Rock menu starts at 2.0 s and Rock results at 4.75 s to cut the talking at the start (to confirm by ear). `gainDb` evens the loudness (about 8 dB apart as uploaded).
@@ -1197,6 +1209,34 @@ Answer these in any order. Each one unblocks part of the build.
 - **Fixes:** Stats sheet tabs colours (Modern pub clash, all themes checked); the hum before card play, deal and trick sounds (the recorded files have a low swell before the hit); the shuffle is one riffle so it matches the sound.
 - **4.2.1 (2026-12-12):** the steady 240 Hz hum recorded under the card play, deal, trick-done and pick-up sounds is filtered out (`CODE.md` 9bq). Tested by the user ("Yep it works").
 - **Slap card, strategy idea from the user (2026-12-12, not planned):** with no cards of the led suit and A and Q of spades (plus low spades), the user slaps with the Q (keeping the A) when the order of play shows the next lead will most likely be low again, so the A is safe; if the player before had played higher, they would slap with the A. Computers cannot reason like this yet (it needs a guess at what the player before will lead next). Fix for silly slaps (APPROVED by the user 2026-12-12 and BUILT by Haiku as 4.2.0, `CODE.md` 9bp.N): every Hard computer, Classic Hard included, slaps only with a card that does not have two higher cards of its suit in hand; measured 1 to 2 in about 600 slaps broke this before (Opus 2026-12-12).
+
+### 12ao. The slap trap, smarter jokers, and a new style: The Crafty One (BUILT 4.5.0; tested by the user and pushed to main 2026-12-13 ("It's fine push it"); PLAN, user 2026-12-13; build guide `CODE.md` 9bt; target **4.5.0**; APPROVED by the user 2026-12-13 ("start coding it"))
+- **User (2026-12-13, 12 Dec games on 4.4.0):** "They kept playing a card and getting slapped for no reason. They sometimes played joker when they didn't need to. ... The slapping trap is the worst." Also: "when someone was missing a suit and they played all the suits they had and made it obvious which one they didn't, ai decided to play that ... that happens quite often."
+- **Found (Opus, both 12 Dec games replayed with every hand, and the positions fed to the 4.4.0 AI code):**
+  - **The trap:** the Schemer led the 5♥ eleven times in a row into the player sitting straight after it, who had shown no hearts. Each time it picked up 2 cards (its 5♥ came back) and that player threw a card away for free, and went out first that way. Every suit was known to be missing by someone, so the 12al guard switched itself off (it only steps in when a fully safe suit exists). Hard's look-ahead then chose the lead, because picking up 2 cards scores as cheap for 3 tricks and it never counts the slapper getting closer to going out. This is Hard's own choice (10 of 12 seeds without the style), not the play style.
+  - Computers led straight into the **next player's** known missing suit 81 times in two games. Being slapped on your lead means leading again, so computers made 119 to 133 leads each against 43 to 93 for people, and every computer finished below every person (Schemer last 37% of rounds).
+  - **Obvious missing suits:** 19 computer leads into a suit a player had declared missing and then shown the other three. The computers had worked it out every time (memory said "certainly missing"). In 17 every suit they held was a known slap (the trap above); in 2 they held a safe suit and led the obvious one anyway (the 12al rule still let a first lead or a style slip through).
+  - **Jokers:** twice a computer answered a joker lead with its own joker; once a joker was used to follow a K♠ while holding the 3♠ and 7♠; the Schemer used 9 jokers in one game (its "jokers early" habit), the user used 1.
+  - **A low card when nothing was at risk:** in the last two, after a joker lead, the Wildcard played the 2♦ and kept the 10♦. Nothing could slap that card and it led next either way, so it should have got rid of the 10♦. Cause: the card after a joker lead goes through the normal lead rule, which prefers a low card.
+- **The rules (Normal and Hard, every style; Easy unchanged):**
+  1. **No lead into a known missing suit while holding a suit nobody still in is known to be missing.** No exceptions: no first "attack" lead, no style slip. (Replaces 12al's "a first attack lead or a style's one-off mistake can still happen".) The existing last-two exception stays: the other player has one card left.
+  2. **When every suit held is a known slap (more than two players still in):** lead the suit where a player between you and the missing player is most likely to hold a higher card, with your lowest card of it, so they have to go over and take the slap. A suit whose missing player sits straight after you is the last choice. A lead that already got you slapped this round comes after one that didn't, when they are about equal.
+  3. **Nothing at risk, same result either way:** after a joker lead, when you are the only one left to play in that trick (the last two), play your highest card. Following suit as the last to play, when every card you hold of the suit is above the top card (you take the trick anyway), play your highest of the suit.
+  4. **Jokers:**
+     - Answer a joker lead with a joker only when every suit you hold looks likely to be slapped (user: "sometimes that can help if you might get slapped because of rubbish cards"). Otherwise play a card.
+     - Never use a joker to follow when you hold a card of the led suit under the top card: play your highest card under the top instead.
+     - The Schemer's "jokers early" chance goes to 0 (Opus's recommendation; the user used 1 joker in 19 rounds on 12 Dec).
+- **Not changed (user 2026-12-13):** going over the top when a later player is known to be missing the suit stays a judgement ("taking the slap might be better, but it's obviously down to chance").
+- **Noted, not planned:** when last to play and able to stay under, computers go over the top and take the lead 30% of the time (people 9%). Left as a judgement for now.
+
+**New play style: The Crafty One (user 2026-12-13: "Someone completely new. Call them the crafty one").** Copied from the new player in the 12 Dec games (seat P4 in both; 31 rounds), the same way as the other styles (12ak):
+- **Slowest at the table:** thinks about 5.2 s before leading, 2.0 s to follow, 2.6 s to slap.
+- **Best results:** average place 2.55 (best at the 23:14 table with 2.37), last 16%.
+- **Leads low** (62% of leads are 6 or lower); high leads early (21%), hardly ever later (8% mid, 0% late).
+- **Slaps with their highest card** (87%), getting rid of big cards.
+- **Barely uses jokers** (3 in 31 rounds), rarely asks for cards (with 7 or 8 cards), rarely forfeits (2).
+- **Likes Deal again:** called it 6 times in 31 rounds and voted yes 70% (the computer only votes yes on the worst 25% of hands, like the other styles since 4.2.0).
+- Shown as a fourth style chip: Random style → The Schemer → The Speedster → The Wildcard → The Crafty One → Hard. Random style can pick it.
 
 ### Decided (for reference)
 - 2026-11-18 (13:18), removing a player: all seven points in section 12y.6 decided (hints, round loser, felt cards, already out, dealer/chooser, mid-deal, game result).

@@ -50,6 +50,8 @@ export interface PositionOptions {
   readonly pendingFinalTwo?: PlayerId | null;
   /** 9az: the computer-player style for this bot ('people' = Like people). Undefined is Classic. */
   readonly style?: 'classic' | 'people';
+  /** 9bt (tests): who has had their turn in the trick. Default: the players of `plays`. A joker lead has no plays. */
+  readonly acted?: readonly PlayerId[];
 }
 
 export interface Position {
@@ -82,7 +84,7 @@ export function position(o: PositionOptions): Position {
       participants: o.order.filter((p) => (o.hands[p] ?? []).length > 0),
       ledSuit: plays[0]?.card.suit ?? null,
       plays,
-      acted: plays.map((p) => p.player),
+      acted: o.acted ? o.acted.slice() : plays.map((p) => p.player),
     },
     wastePile: [...(o.waste ?? [])],
     usedJokers: [],

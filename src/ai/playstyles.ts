@@ -12,7 +12,7 @@
 
 import type { Rng } from '../rules/rng.ts';
 
-export type PlayStyleId = 'schemer' | 'speedster' | 'folder' | 'tortoise';
+export type PlayStyleId = 'schemer' | 'speedster' | 'folder' | 'crafty' | 'tortoise';
 export type PlayStyleChoice = PlayStyleId | 'random';
 
 export interface PlayStyle {
@@ -62,7 +62,7 @@ const STYLES: Readonly<Record<PlayStyleId, PlayStyle>> = {
   schemer: {
     id: 'schemer',
     name: 'The Schemer',
-    line: 'Watches hands, saves high cards for late, plays jokers early.',
+    line: 'Watches hands, saves high cards for late.',
     base: 'hard',
     think: { lead: 3100, follow: 1600, slap: 1600 },
     leadHigh: { early: 0.34, mid: 0.15, late: 0.14 },
@@ -71,7 +71,7 @@ const STYLES: Readonly<Record<PlayStyleId, PlayStyle>> = {
     overTop: 0.04,
     slapHigh: 0,
     slapShort: 0.09,
-    jokerEarly: 0.5,
+    jokerEarly: 0,  // 9bt.C (4.5.0): was 0.5; the user saw 9 jokers in one game
     askMaxCards: 12,
     watchChance: 1.0,
     agreeWatch: 0.59,
@@ -122,6 +122,28 @@ const STYLES: Readonly<Record<PlayStyleId, PlayStyle>> = {
     forfeitExtra: 0.15,
     habit: STYLE_HABIT,
   },
+  // 9bt.D (4.5.0, PROJECT.md 12ao): copied from the new player in the 12 Dec games (seat P4, 31 rounds), same formulas as 9bm.A.
+  crafty: {
+    id: 'crafty',
+    name: 'The Crafty One',
+    line: 'Slow and patient, leads low, throws big cards away on slaps.',
+    base: 'hard',
+    think: { lead: 4600, follow: 2000, slap: 2600 },
+    leadHigh: { early: 0.21, mid: 0.08, late: 0 },
+    leadLow: 0.62,
+    voidSlip: 0.11,
+    overTop: 0.04,
+    slapHigh: 0.32,
+    slapShort: 0,
+    jokerEarly: 0,
+    askMaxCards: 8,
+    watchChance: 0.05,
+    agreeWatch: 1.0,
+    dealYesK: -0.60,
+    dealCallC: 1.00,
+    forfeitExtra: 0,
+    habit: STYLE_HABIT,
+  },
   tortoise: {
     id: 'tortoise',
     name: 'The Tortoise',
@@ -145,7 +167,7 @@ const STYLES: Readonly<Record<PlayStyleId, PlayStyle>> = {
   },
 };
 
-export const PLAY_STYLE_IDS: readonly PlayStyleId[] = ['schemer', 'speedster', 'folder', 'tortoise'];
+export const PLAY_STYLE_IDS: readonly PlayStyleId[] = ['schemer', 'speedster', 'folder', 'crafty', 'tortoise'];
 export const ASK_CHANCE_MULT = 2;  // CODE.md 9bm.B.5
 
 /** The style with this id. */
@@ -184,7 +206,7 @@ export function tweakPlayStyle(id: PlayStyleId, field: string, value: number | s
 /**
  * 9bp.B (4.2.0): the styles a computer can be given. Random style picks only from these (Tortoise hidden; code kept).
  */
-export const SHOWN_PLAY_STYLES: readonly PlayStyleId[] = ['schemer', 'speedster', 'folder'];
+export const SHOWN_PLAY_STYLES: readonly PlayStyleId[] = ['schemer', 'speedster', 'folder', 'crafty'];
 
 /** A setup choice in play: Random picks one of the shown styles with equal chances. */
 export function resolvePlayStyle(choice: PlayStyleChoice, rng: Rng): PlayStyleId {

@@ -49,8 +49,8 @@ function randomHand(rng: Rng, n: number): Card[] {
   return out;
 }
 
-const YES_TARGET: Record<PlayStyleId, number> = { schemer: 25, speedster: 25, folder: 25, tortoise: 69 };
-const CALL_TARGET: Record<PlayStyleId, number> = { schemer: 26, speedster: 23, folder: 18, tortoise: 18 };
+const YES_TARGET: Record<PlayStyleId, number> = { schemer: 25, speedster: 25, folder: 25, crafty: 25, tortoise: 69 };
+const CALL_TARGET: Record<PlayStyleId, number> = { schemer: 26, speedster: 23, folder: 18, crafty: 18, tortoise: 18 };
 
 test('9bm.E.1 Deal again: yes within 7 points and call within 6 points of the targets (20,000 hands per style)', () => {
   const rng = seededRng(20261212);
@@ -140,15 +140,15 @@ test('9bm.E.1 misc: normalizeStyle keeps styles; setup resolves Random to one of
 test('9bp.B: Random style never gives the Tortoise (1,000 seeded picks)', () => {
   const rng = seededRng(41);
   for (let i = 0; i < 1000; i++) assert.notEqual(resolvePlayStyle('random', rng), 'tortoise');
-  assert.deepEqual(SHOWN_PLAY_STYLES, ['schemer', 'speedster', 'folder']);
+  assert.deepEqual(SHOWN_PLAY_STYLES, ['schemer', 'speedster', 'folder', 'crafty']);
 });
 
-test('9bp.B: the chip tap order is Random style, Schemer, Speedster, Wildcard, Hard, then Random style', () => {
-  assert.deepEqual(SEAT_CHIPS, ['random', 'schemer', 'speedster', 'folder', 'hard']);
+test('9bp.B: the chip tap order is Random style, Schemer, Speedster, Wildcard, Crafty One, Hard, then Random style', () => {
+  assert.deepEqual(SEAT_CHIPS, ['random', 'schemer', 'speedster', 'folder', 'crafty', 'hard']);
   let c = nextSeatChip('random');
   const order: string[] = [];
-  for (let i = 0; i < 5; i++) { order.push(seatChipLabel(c)); c = nextSeatChip(c); }
-  assert.deepEqual(order, ['The Schemer', 'The Speedster', 'The Wildcard', 'Hard', 'Random style']);
+  for (let i = 0; i < 6; i++) { order.push(seatChipLabel(c)); c = nextSeatChip(c); }
+  assert.deepEqual(order, ['The Schemer', 'The Speedster', 'The Wildcard', 'The Crafty One', 'Hard', 'Random style']);
   assert.equal(chipOf(undefined), 'hard');
   assert.equal(chipOf('speedster'), 'speedster');
   assert.equal(seatChipLabel('folder'), 'The Wildcard');
@@ -156,7 +156,7 @@ test('9bp.B: the chip tap order is Random style, Schemer, Speedster, Wildcard, H
 
 test('9bp.K.1: forfeitExtra is 0.15 for the Wildcard (folder) and 0 for the other styles (play unchanged)', () => {
   assert.equal(playStyle('folder').forfeitExtra, 0.15);
-  for (const id of ['schemer', 'speedster', 'tortoise'] as const) assert.equal(playStyle(id).forfeitExtra, 0);
+  for (const id of ['schemer', 'speedster', 'crafty', 'tortoise'] as const) assert.equal(playStyle(id).forfeitExtra, 0);
 });
 
 test('9bp.K.2: tweakPlayStyle changes one field of one style and rejects unknown fields', () => {

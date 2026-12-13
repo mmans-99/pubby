@@ -217,36 +217,144 @@ export function chooseCard(
 }
 
 /**
- * 9bn.B (4.1.0, PROJECT.md 12al): the known-slap guard. A computer (Normal and Hard) never leads into a suit someone is
- * known to be missing when (a) it is one of the last two and the other player has two or more cards, or (b) its lead
- * on that suit has already got it slapped this round (memory `slappedLeads`). It then leads the suit that last slapped
- * it if that is safe, else its safest other suit (lowest leadRisk, then more cards, then SUITS order), lowest card
- * first. Returns `chosen` when the rule does not apply or no safe suit exists. Reads only public events and its own hand.
+ * 9bn.B (4.1.0, PROJECT.md 12al), changed 4.5.0 (9bt.A, PROJECT.md 12ao): the known-slap guard, leads only, Normal and Hard.
+ * 1. The chosen card is not a standard card of a known slap: keep it.
+ * 2. Only the last two, and the other player has one card: keep it (the final-two lead rule applies).
+ * 3. A safe suit is held: always lead it (the suit that last slapped me if safe, else the lowest lead risk, then more
+ *    cards, then SUITS order), with its lowest card. No "first lead is allowed" exception any more.
+ * 4. No safe suit, three or more players still in: pass the slap. Lead the suit where a player between me and the
+ *    missing player (clockwise) is most likely to hold a higher card, with my lowest card of it (9bt.A.4).
+ * Reads only public events, memory and my own hand (the weighted deals are built from the same public facts).
  */
-export function slapGuard(seen: AiSeen, m: Memory, chosen: string, legalSet: ReadonlySet<string>): string {
+export function slapGuard(seen: AiSeen, m: Memory, chosen: string, legalSet: ReadonlySet<string>, deals: Weighted | null = null): string {
   const v = seen.view;
   const card = v.myHand.find((c) => c.id === chosen);
   if (!card || !isStandard(card)) return chosen;
   if (!knownSlap(m, seen, card.suit)) return chosen;
   const legalStd = v.myHand.filter((c): c is StandardCard => isStandard(c) && legalSet.has(c.id));
   const safe = SUITS.filter((s) => legalStd.some((c) => c.suit === s) && !knownSlap(m, seen, s));
-  if (safe.length === 0) return chosen;
 
   const holders = v.players.filter((p) => p.cardCount > 0);
-  const other = holders.length === 2 && holders.some((p) => p.id === seen.me) ? holders.find((p) => p.id !== seen.me) : undefined;
-  const lastTwo = other !== undefined && other.cardCount >= 2;
-  const repeat = m.slappedLeads.has(card.suit);
-  if (!lastTwo && !repeat) return chosen;
-
-  let target: Suit | undefined;
-  if (m.lastSlapSuit !== null && safe.includes(m.lastSlapSuit)) {
-    target = m.lastSlapSuit;
-  } else {
-    const held = (s: Suit): number => legalStd.filter((c) => c.suit === s).length;
-    target = [...safe].sort((a, b) => leadRisk(m, seen, a) - leadRisk(m, seen, b) || held(b) - held(a) || SUITS.indexOf(a) - SUITS.indexOf(b))[0];
+  if (holders.length === 2) {
+    const other = holders.find((p) => p.id !== seen.me);
+    if (other !== undefined && other.cardCount === 1) return chosen;
   }
-  const low = legalStd.filter((c) => c.suit === target).sort((a, b) => a.rank - b.rank)[0];
-  return low ? low.id : chosen;
+
+  if (safe.length > 0) {
+    let target: Suit;
+    if (m.lastSlapSuit !== null && safe.includes(m.lastSlapSuit)) {
+      target = m.lastSlapSuit;
+    } else {
+      const held = (s: Suit): number => legalStd.filter((c) => c.suit === s).length;
+      target = [...safe].sort((a, b) => leadRisk(m, seen, a) - leadRisk(m, seen, b) || held(b) - held(a) || SUITS.indexOf(a) - SUITS.indexOf(b))[0] as Suit;
+    }
+    const low = legalStd.filter((c) => c.suit === target).sort((a, b) => a.rank - b.rank)[0];
+    return low ? low.id : chosen;
+  }
+
+  // 9bt.A.4: no safe suit. Two players left: the last-two rule above and the old guard keep the choice.
+  if (holders.length < 3) return chosen;
+  const i = m.order.indexOf(m.me);
+  const after: PlayerId[] = [];
+  for (let step = 1; step < m.order.length; step++) {
+    const p = m.order[(i + step) % m.order.length] as PlayerId;
+    if ((seen.view.players.find((x) => x.id === p)?.cardCount ?? 0) > 0) after.push(p);
+  }
+  let best: SuitPick | undefined;
+  for (const s of SUITS) {
+    const mine = legalStd.filter((c) => c.suit === s);
+    if (mine.length === 0) continue;
+    const low = [...mine].sort((a, b) => a.rank - b.rank)[0] as StandardCard;
+    // z: the first player clockwise after me who is known to be out of the suit. Between = those before z (all, if none).
+    const zIndex = after.findIndex((p) => pVoid(m, seen, p, s) === 1);
+    const between = zIndex === -1 ? after : after.slice(0, zIndex);
+    let none = 1;
+    for (const p of between) {
+      const h = deals
+        ? pHigherW(deals, p, s, low.rank)
+        : [...(m.known[p]?.values() ?? [])].some((c) => isStandard(c) && c.suit === s && c.rank > low.rank) ? 1 : 0.5;
+      none *= 1 - h;
+    }
+    const cand: SuitPick = { suit: s, score: between.length === 0 ? 0 : 1 - none, between: between.length, held: mine.length };
+    if (best === undefined || betterSuit(cand, best, m)) best = cand;
+  }
+  if (best === undefined) return chosen;
+  const lowest = legalStd.filter((c) => c.suit === best.suit).sort((a, b) => a.rank - b.rank)[0];
+  return lowest ? lowest.id : chosen;
+}
+
+/** 9bt.A.4: one candidate suit for a passed slap. */
+interface SuitPick { readonly suit: Suit; readonly score: number; readonly between: number; readonly held: number }
+
+/** 9bt.A.4 order: score (to 0.1) high first, then a suit not already slapped on, then more players between, then more cards, then SUITS order. */
+function betterSuit(a: SuitPick, b: SuitPick, m: Memory): boolean {
+  const sa = Math.round(a.score * 10);
+  const sb = Math.round(b.score * 10);
+  if (sa !== sb) return sa > sb;
+  const fa = m.slappedLeads.has(a.suit) ? 1 : 0;
+  const fb = m.slappedLeads.has(b.suit) ? 1 : 0;
+  if (fa !== fb) return fa < fb;
+  if (a.between !== b.between) return a.between > b.between;
+  if (a.held !== b.held) return a.held > b.held;
+  return SUITS.indexOf(a.suit) < SUITS.indexOf(b.suit);
+}
+
+/** 9bt.B (4.5.0, PROJECT.md 12ao): a joker lead by someone else, this trick, with no standard card played yet. */
+function jokerLedThisTrick(seen: AiSeen, m: Memory): boolean {
+  return seen.view.ledSuit === null && m.leader !== null && m.leader !== seen.me && m.trick.length === 0;
+}
+
+/**
+ * 9bt.B (4.5.0, PROJECT.md 12ao, Normal and Hard, every style; Easy is not called): the card rules after the guard.
+ * 1. Joker answering a joker lead: keep the joker only when every suit I hold looks likely to be slapped (3+ still in).
+ * 2. Joker over a safe card: when I hold a card of the led suit under the top card, play my highest of those.
+ * 3. Nothing at risk (standard cards only): (a) last after a joker lead: my highest card; (b) last, following suit,
+ *    every card of the suit above the top: my highest of the suit.
+ * Reads only the view, memory and my own hand.
+ */
+export function cardRules(seen: AiSeen, m: Memory, chosen: string, legalSet: ReadonlySet<string>, deals: Weighted | null): string {
+  const v = seen.view;
+  const hand = v.myHand;
+  const led = v.ledSuit;
+  const legalStd = hand.filter((c): c is StandardCard => isStandard(c) && legalSet.has(c.id));
+  const top = Math.max(...v.trick.filter((t) => t.card.suit === led).map((t) => t.card.rank), 0);
+  const jokerLed = jokerLedThisTrick(seen, m);
+  const isJokerId = (id: string): boolean => {
+    const c = hand.find((x) => x.id === id);
+    return c !== undefined && isJoker(c);
+  };
+  const byRankThenSuit = (a: StandardCard, b: StandardCard): number => b.rank - a.rank || SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+  let id = chosen;
+
+  // Rule 1 (4a): a joker answering a joker lead.
+  if (isJokerId(id) && jokerLed && v.players.filter((p) => p.cardCount > 0).length >= 3 && legalStd.length > 0) {
+    const suits = SUITS.filter((s) => legalStd.some((c) => c.suit === s));
+    const chance = (s: Suit): number => (deals ? leadRiskW(m, seen, deals, s) : leadRisk(m, seen, s));
+    if (!suits.every((s) => chance(s) > PEOPLE_TUNING.jokerEscapeRisk)) {
+      const held = (s: Suit): number => legalStd.filter((c) => c.suit === s).length;
+      const pick = [...suits].sort((a, b) => chance(a) - chance(b) || held(b) - held(a) || SUITS.indexOf(a) - SUITS.indexOf(b))[0] as Suit;
+      const low = legalStd.filter((c) => c.suit === pick).sort((a, b) => a.rank - b.rank)[0];
+      if (low) id = slapGuard(seen, m, low.id, legalSet, deals);
+    }
+  }
+
+  // Rule 2 (4b): no joker over a card that is safe under the top.
+  if (isJokerId(id) && led !== null) {
+    const under = legalStd.filter((c) => c.suit === led && c.rank < top).sort(byRankThenSuit);
+    if (under[0]) id = under[0].id;
+  }
+
+  // Rule 3 (only for a standard card).
+  const cur = hand.find((c) => c.id === id);
+  if (cur && isStandard(cur) && yetToPlay(m, seen).length === 0) {
+    if (jokerLed && legalStd.length > 0) {
+      id = [...legalStd].sort(byRankThenSuit)[0]?.id ?? id;
+    } else if (led !== null && cur.suit === led) {
+      const ofLed = legalStd.filter((c) => c.suit === led);
+      if (ofLed.length > 0 && ofLed.every((c) => c.rank > top)) id = [...ofLed].sort(byRankThenSuit)[0]?.id ?? id;
+    }
+  }
+  return id;
 }
 
 /**
@@ -305,7 +413,9 @@ export function chooseCardDetail(
     chosen = styleCard(seen, m, playStyle(persona.play), chosen, legalSet, ctx.risk ?? 0, rng);
   }
   // 9bn.B (4.1.0): the known-slap guard, after the style layer, Normal and Hard only; leads only; standard cards only.
-  if (persona.level !== 'easy' && v.ledSuit === null && chosen !== undefined) chosen = slapGuard(seen, m, chosen, legalSet);
+  if (persona.level !== 'easy' && v.ledSuit === null && chosen !== undefined) chosen = slapGuard(seen, m, chosen, legalSet, ctx.deals);
+  // 9bt.B (4.5.0): the card rules after the guard (Normal and Hard, every style).
+  if (persona.level !== 'easy' && chosen !== undefined) chosen = cardRules(seen, m, chosen, legalSet, ctx.deals);
   const action: SessionAction | null = chosen === undefined ? null : { type: 'playCard', by: seen.me, cardId: chosen };
   return { action, effort: cardEffort(persona, ctx), stakes: cardStakes(seen, m, v.ledSuit === null) };
 }

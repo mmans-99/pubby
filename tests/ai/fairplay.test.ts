@@ -132,7 +132,7 @@ test('with grudges, the move and its think time are the same whatever the hidden
 // so hidden cards must not change a styled move either.
 test('play styles: the move is the same whatever the hidden cards are (200 shared positions, each style)', slow, () => {
   const positions = fairPositions();
-  for (const id of ['schemer', 'speedster', 'folder', 'tortoise'] as const) {
+  for (const id of ['schemer', 'speedster', 'folder', 'crafty', 'tortoise'] as const) {
     const base = playStyle(id).base;
     const persona = { level: base, personality: 'counter' as const, style: 'people' as const, play: id };
     let changed = 0;

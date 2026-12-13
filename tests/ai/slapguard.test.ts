@@ -109,7 +109,7 @@ test('9bn: a repeat lead with no card of the last slapping suit goes to the safe
 
 // ---- 9bn.D.3: allowed the first time ----
 
-test('9bn: a first lead into a known missing suit is allowed (not last two, not a repeat)', () => {
+test('9bt.E.1: a first lead into a known missing suit is redirected when a safe suit is held (not last two, not a repeat)', () => {
   const pos = position({
     order: ORDER4, me: 'p1', leader: 'p1', turn: 'p1', level: 'normal',
     hands: { p1: cards('hearts-3', 'spades-5'), p2: cards('clubs-2'), p3: cards('clubs-3'), p4: cards('clubs-5') },
@@ -117,7 +117,7 @@ test('9bn: a first lead into a known missing suit is allowed (not last two, not 
   });
   pos.memory.voids.p2!.add('hearts');
   assert.equal(pos.memory.slappedLeads.size, 0);
-  assert.equal(slapGuard(pos.seen, pos.memory, 'hearts-3', legalOf(pos.seen)), 'hearts-3');
+  assert.equal(slapGuard(pos.seen, pos.memory, 'hearts-3', legalOf(pos.seen)), 'spades-5');
 });
 
 // ---- 9bn.D.4: memory ----

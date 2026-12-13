@@ -168,8 +168,8 @@ test('9bg.C: a watch that is not showing yet is not stopped', () => {
 test('9bn.C: computers never ask to watch: decide never returns a requestPeek for an out computer (every style, 30 seeds)', () => {
   // Same position as the old 9bg.C decision test. Like people, Classic and the four play styles all get the same check.
   const pos = outPosition({ p1: FIVE, p3: FIVE, p4: FIVE.slice(0, 3) });
-  const styled = (id: 'schemer' | 'speedster' | 'folder' | 'tortoise'): Persona => ({ level: playStyle(id).base, personality: 'counter', style: 'people', play: id });
-  const personas: Persona[] = [PEOPLE, { level: 'hard', personality: 'counter', style: 'people' }, { level: 'normal', personality: 'counter' }, ...(['schemer', 'speedster', 'folder', 'tortoise'] as const).map(styled)];
+  const styled = (id: 'schemer' | 'speedster' | 'folder' | 'crafty' | 'tortoise'): Persona => ({ level: playStyle(id).base, personality: 'counter', style: 'people', play: id });
+  const personas: Persona[] = [PEOPLE, { level: 'hard', personality: 'counter', style: 'people' }, { level: 'normal', personality: 'counter' }, ...(['schemer', 'speedster', 'folder', 'crafty', 'tortoise'] as const).map(styled)];
   for (const persona of personas) {
     for (let seed = 1; seed <= 30; seed++) {
       const d = decide(pos.seen, pos.memory, persona, seededRng(seed));

@@ -88,7 +88,7 @@ def styles_checks(browser, errors):
     seats = {}
     if saved:
         seats = (json.loads(saved).get('bots') or {}).get('seats') or {}
-    check('a started game saves a play style for every computer seat', bool(seats) and all(seat.get('play') in ['schemer', 'speedster', 'folder', 'tortoise'] for seat in seats.values()), str(seats)[:160])
+    check('a started game saves a play style for every computer seat', bool(seats) and all(seat.get('play') in ['schemer', 'speedster', 'folder', 'crafty', 'tortoise'] for seat in seats.values()), str(seats)[:160])
 
     # Styles off again: the level chips come back.
     page.evaluate("localStorage.removeItem('pubby.currentGame')")

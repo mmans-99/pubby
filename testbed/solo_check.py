@@ -166,21 +166,21 @@ def start_game_c(page):
 
 
 def chip_checks(browser):
-    """9bp.I (4.2.0): one chip per computer (Random style, The Schemer, The Speedster, The Wildcard, Hard)."""
+    """9bp.I (4.2.0): one chip per computer (Random style, The Schemer, The Speedster, The Wildcard, The Crafty One, Hard)."""
     ctx, page = new_page(browser)
     open_setup_c(page)
     check(chips(page) == ['Random style'] * 3, 'each computer starts on Random style')
     seen = []
-    for _ in range(5):
+    for _ in range(6):
         page.locator('.bot-row button.quick').nth(0).click()
         seen.append(chips(page)[0])
-    check(seen == ['The Schemer', 'The Speedster', 'The Wildcard', 'Hard', 'Random style'],
-          f'a chip tap goes Random style, The Schemer, The Speedster, The Wildcard, Hard, Random style ({seen})')
+    check(seen == ['The Schemer', 'The Speedster', 'The Wildcard', 'The Crafty One', 'Hard', 'Random style'],
+          f'a chip tap goes Random style, The Schemer, The Speedster, The Wildcard, The Crafty One, Hard, Random style ({seen})')
     text = page.locator('body').inner_text()
     # 'Normal' is still the Speed row's label, so the level and style words are checked here, plus the chips above.
     old = [w for w in ('Easy', 'Like people', 'Tortoise') if w in text]
     check(not old, f'the setup screen has no Easy, Like people or Tortoise text ({old})')
-    check(not [c for c in chips(page) if c not in ('Random style', 'The Schemer', 'The Speedster', 'The Wildcard', 'Hard')],
+    check(not [c for c in chips(page) if c not in ('Random style', 'The Schemer', 'The Speedster', 'The Wildcard', 'The Crafty One', 'Hard')],
           'every computer chip is Random style, a shown style or Hard')
     page.get_by_role('button', name='All Hard', exact=True).click()
     check(chips(page) == ['Hard'] * 3, 'All Hard sets every computer to Hard')
@@ -193,7 +193,7 @@ def chip_checks(browser):
     # Mixed game: seat 1 Hard, seat 2 The Schemer, seat 3 Random style. The saved seats must match, and it finishes.
     ctx, page = new_page(browser)
     open_setup_c(page)
-    for _ in range(4):
+    for _ in range(5):  # Random style -> Schemer -> Speedster -> Wildcard -> Crafty One -> Hard (9bt.D)
         page.locator('.bot-row button.quick').nth(0).click()
     page.locator('.bot-row button.quick').nth(1).click()
     check(chips(page) == ['Hard', 'The Schemer', 'Random style'], f'the mixed chips show Hard, The Schemer, Random style ({chips(page)})')
@@ -205,7 +205,7 @@ def chip_checks(browser):
     check(len(styled) == 2 and all(v.get('style') == 'people' for v in styled), 'styled computers are saved as Like people')
     plays = [v.get('play') for v in styled]
     check('schemer' in plays, f'The Schemer chip is saved as play schemer ({plays})')
-    check(all(p in ('schemer', 'speedster', 'folder') for p in plays), f'Random style only saves a shown style ({plays})')
+    check(all(p in ('schemer', 'speedster', 'folder', 'crafty') for p in plays), f'Random style only saves a shown style ({plays})')
     over, _saw, moves = play_until_over(page, label='chips-mixed', rounds=1)
     check(over, f'mixed chips game played to the end ({moves} log events)')
     check(not [e for e in page.errors if 'refused' in e or 'could not decide' in e], 'no refused moves in the mixed chips game')
@@ -229,7 +229,7 @@ def chip_checks(browser):
     page.get_by_role('button', name='All random style', exact=True).click()
     vals = start_game_c(page)
     plays = [v.get('play') for v in vals]
-    check(len(vals) == 3 and all(p in ('schemer', 'speedster', 'folder') for p in plays),
+    check(len(vals) == 3 and all(p in ('schemer', 'speedster', 'folder', 'crafty') for p in plays),
           f'All random style saves a shown style for every computer, never the Tortoise ({plays})')
     ctx.close()
 
