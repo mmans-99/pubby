@@ -6950,3 +6950,70 @@ Helper (private): `jokerLedThisTrick(seen, m) = v.ledSuit === null && m.leader !
 1. The shared recording is in `testbed/recordings/2026-12-12.json` (copied by Opus 2026-12-13).
 2. Helper: `npm run check`, `npm test`, the changed test files, `testbed/style_check.py`. Not the full set.
 3. Opus after review: `testbed/run_checks.py --since origin/main`, one 600-game arena run (`--plays schemer,speedster,folder,crafty --rotate`, a report, not a gate) and `testbed/recorded_leads.ts testbed/recordings/2026-12-12.json` before and after (leads into a known void with a safe suit held should be 0 for Normal and Hard); `PUBBY_SLOW=1 npx tsx --test "tests/**/*.test.ts"` before the push (touches `src/ai/`).
+
+### 9bu Play styles re-tuned from every recording, and computers give up a hopeless last two sooner (PLAN, Opus 2026-12-14; `PROJECT.md` 12ap; target **4.6.0**; written for a Haiku helper; ON HOLD: user 2026-12-14 "keep it in the plan for now, no coding" until more rounds are recorded; then Opus re-runs the numbers and the arena checks before any build)
+
+**Why (user 2026-12-14):** re-tune the styles from all the recordings "only if it doesn't make them worse"; and "there's times when they're bottom two and just keep getting slapped and have 0 way of winning but wait until the last card or so to forfeit."
+
+**Data:** every tagged recording (29 Nov, 1 Dec, 11 Dec, 12 Dec ×2, 13 Dec; `testbed/recordings/`, plus the 13 Dec game in the claude.ai Project). Rounds: Schemer 143, Wildcard 143, Speedster 114, Tortoise 53, Crafty One 29. Figures and the code-vs-data table: claude.ai Project docs `claude/pubby-play-styles-profile-2026-12-14.md` and `claude/pubby-play-styles-vs-data-2026-12-14.md` (tags matched to people stay out of the repo). Same formulas as 9bm.A.
+
+#### 9bu.A Style numbers (`src/ai/playstyles.ts` only)
+Change only these fields. Crafty One unchanged (built from the same games). Keep every other field.
+
+| field | schemer | speedster | folder (Wildcard) | tortoise |
+|---|---|---|---|---|
+| think (lead / follow / slap ms) | 3100 / **1500** / 1600 | unchanged | **2900** / 1600 / 1400 | **7600 / 2700** / 3200 |
+| leadHigh (early / mid / late) | 0.34 / **0.22 / 0.18** | **0.25 / 0.17 / 0.07** | **0.28 / 0.09 / 0.10** | **0.18** / 0.14 / **0.11** |
+| leadLow | unchanged | unchanged | **0.55** | **0.60** |
+| voidSlip | unchanged | **0.11** | **0.05** | **0.07** |
+| overTop | unchanged (0.04; the data's 0.13 is from 23 cases and made it slightly worse in the arena) | **0.09** | **0.01** | unchanged |
+| slapHigh | unchanged | **0.26** | **0.19** | **0.91** |
+| askMaxCards | **14** | **16** | **13** | **12** |
+| agreeWatch | **0.31** | **0.51** | **0.63** | **0.88** |
+| forfeitExtra | 0 | 0 | **0** (was 0.15) | 0 |
+
+- Comment at the top of the file: add "Re-tuned 2026-12-14 (CODE.md 9bu) from all tagged recordings."
+- With `forfeitExtra` 0, `chooseLastTwoForfeit`'s `folder` flag is false for every style; leave the code as is.
+- **Shown lines** (approved by the user 2026-12-14): Schemer `Saves high cards for late, slaps from short suits, guards its hand.` Wildcard `Big leads early, then plays it safe. Never calls Deal again.`
+
+**Arena already run by Opus (2026-12-14, 600 games, `--plays schemer,speedster,folder,crafty,tortoise --rotate --seed 7`, the table above as `--tweak`, but with schemer.overTop 0.13):** average place before → after: Schemer 2.945 → 2.982, Speedster 2.946 → 2.924, Wildcard 3.037 → 2.968, Crafty One (unchanged) 2.904 → 2.973, Tortoise 3.168 → 3.153. 0 refused, 0 crashed. The five seats share the places, so the unchanged Crafty One losing 0.069 means the changed styles got stronger together. Schemer's overTop raise was dropped as the riskiest change.
+
+**Head to head (Opus 2026-12-14, user: "put them one on one"):** for each style, the old and new versions at the same 5-player table with three Like people Hard computers (Normal for the Tortoise run's styled seats as in the game), 600 games, `--rotate --seed 11`, the new version run through the `crafty` id with every field set by `--tweak`. Average place, old → new: Schemer 3.107 → **2.972**, Speedster 3.070 → **2.993**, Wildcard 3.109 → **3.016**, Tortoise 3.136 → **3.128**. Forfeits per round fell for every style (Wildcard 0.219 → 0.152). 0 refused, 0 crashed. Noise is about ±0.05, so Schemer and Wildcard are clearly better, Speedster probably better, Tortoise level. These are the 9bu.A values exactly (Schemer overTop left at 0.04).
+
+#### 9bu.B Deal again rates (`src/ai/playstyles.ts` `dealYesK` / `dealCallC`, `tests/ai/playstyles.test.ts` targets)
+**User 2026-12-14: keep as it is. No change** (yes on the worst quarter of hands; votes and calls follow the cards only). The rates below are kept for reference only, not to build:
+- **Not chosen, "match people":** set `YES_TARGET` = { schemer 40, speedster 40, folder 45, crafty 70, tortoise 49 } and `CALL_TARGET` = { schemer 29, speedster 24, folder 1, crafty 21, tortoise 15 }. Then change each style's `dealYesK` and `dealCallC` until the existing 20,000-hand test passes (same tolerances: ±7 yes, ±6 call). Search each value by halving steps between −3 and 3; report the values found. The Wildcard's call line will sit near the top of the range (calls almost never).
+
+#### 9bu.C Give up a hopeless last two sooner (`src/ai/lasttwo.ts`, `src/ai/moves.ts`)
+**Cause:** `provenLost` only runs when the other player's hand is known exactly from public facts (`deal.length === oppView.cardCount`). Early in the last two it almost never is, so the computer plays on, gets slapped again and again, and only forfeits with a few cards left. Recordings: computers lasted a median 8 tricks in the last two before forfeiting (people 6); 7 forfeits came after 5 slaps in the last two.
+
+1. In `lasttwo.ts`, split the search in `provenLost` into `lostWith(seen, m, oppHand: Card[], nodeCap: number): boolean | null` (null = node cap hit or engine refusal). `provenLost` calls it with the exact hand and `FINAL_TWO_PROOF.nodeCap`, as now; behaviour unchanged.
+2. Add `export const HOPELESS = { deals: 24, minSolved: 20, nodeCap: 5000 };` and `export function hopelessLastTwo(seen: AiSeen, m: Memory, rng: Rng): boolean`:
+   - Same opening checks as `provenLost` (my lead between tricks, exactly two holders, I am one).
+   - If the other player's hand is known exactly, return `false` (`provenLost` covers it).
+   - Draw `HOPELESS.deals` imagined deals with `weightedSample(m, seen, HOPELESS.deals, rng).deals` (public facts only: known cards, known missing suits, the unknown pool). For each, run `lostWith(seen, m, deal[opp], HOPELESS.nodeCap)`.
+   - Return true only when at least `minSolved` deals were solved (not null) and **every** solved deal is lost whatever either player plays. One deal with any winning line means play on.
+3. `chooseLastTwoForfeit`: replace `provenLost(seen, m)` with `(provenLost(seen, m) || hopelessLastTwo(seen, m, rng))`. The `chance` roll (0.7) and Easy (never forfeits) stay.
+4. Every Normal and Hard computer gets it (Classic, Like people, every style). Fair play: no hidden hand is read; add `hopelessLastTwo` to `tests/ai/fairplay.test.ts` the same way as `provenLost`.
+5. Update the comment above `LAST_TWO_TUNING` ("only a last two that is lost in every imagined hand of the other player, or proven lost").
+
+#### 9bu.D Checks
+1. Unit tests (`tests/ai/lasttwo.test.ts` or a new `tests/ai/hopeless.test.ts`):
+   - A hand-made last two where I hold only one suit and the other player is known to be out of it (every imagined hand loses): `hopelessLastTwo` is true.
+   - The same with one card in my hand of a suit the other player may still hold: false.
+   - `provenLost` gives the same answers as before on the existing tests.
+   - Decision time: `hopelessLastTwo` on the shared positions, p95 under 30 ms.
+2. Deal again: no change (9bu.B); the existing test stays as it is.
+3. **Arena (Opus, after review; the gate the user asked for):**
+   - `--plays schemer,speedster,folder,crafty,tortoise --rotate --seed 7 --games 600` on origin/main and on the build. Every changed style's average place must be no more than 0.02 worse than on origin/main (same seed), or Opus drops that style's 9bu.A card changes (keeps agreeWatch, askMaxCards, think) and reruns. The Crafty One is the control: it does not change, so its shift shows how much the others moved.
+   - `--levels hard,hard,normal,normal,hard --style people --games 600 --rotate --seed 7` before and after: average place by level no more than 0.02 worse.
+   - Add to the arena output (`endgame`): `forfeitsWrong` = forfeits where `lostWith` on the other player's real hand (the arena knows it) is false. Must be at most 2% of forfeits. Also `lastTwoTricksBeforeForfeit` (median). Report both.
+4. `npm run check`, `npm test`, `testbed/run_checks.py --since origin/main`, then `PUBBY_SLOW=1` full set before the push (touches `src/ai/`).
+
+#### 9bu.E Version, docs, test build
+- `package.json` 4.6.0. Status lines in `PROJECT.md` 12ap and here, `TODO.md`, a `DEVLOG.md` entry "Haiku, build of plan 9bu".
+- Test build (`PUBBY_TEST=1`), single player with Styles on. Phone checklist:
+  1. Get into a last two against a computer that is out of a suit you keep leading: it gives up within a trick or two of the position being hopeless, not at its last card.
+  2. A last two the computer can still win: it plays on.
+  3. Ask a Schemer computer to watch its hand several rounds running: it says no more often than yes.
+  4. Settings speed Normal: styles lead at different speeds (Fast halves every think time, and follows have a 0.9 s minimum, so on Fast they look alike).

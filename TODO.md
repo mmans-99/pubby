@@ -881,3 +881,12 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] Opus review, full checks, test build 4.5.0 published (2026-12-13).
 - [x] User phone test ("It's fine push it"); committed and pushed 4.5.0 to main (2026-12-13).
 - [ ] `testbed/style_check.py` is out of date since 4.2.0 (looks for `.style-row`): separate fix if wanted.
+
+## Plan 9bu (4.6.0): styles re-tuned from every recording; hopeless last two (`CODE.md` 9bu, `PROJECT.md` 12ap; ON HOLD until more rounds are recorded)
+- [x] Opus: all six tagged recordings analysed per person; styles compared with the data; first 600-game arena run with the new numbers (2026-12-14).
+- [x] User answered 12ap (2026-12-14): Deal again unchanged; new Schemer and Wildcard lines OK. No coding yet.
+- [ ] More recorded games; then Opus re-runs the numbers and head-to-head arena and updates 9bu.
+- [ ] User: approve the build.
+- [ ] Haiku helper builds 9bu (A to E).
+- [ ] Opus review, arena gates (9bu.D.3), full checks, test build 4.6.0.
+- [ ] User phone test, then push.

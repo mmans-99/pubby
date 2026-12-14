@@ -2,6 +2,13 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-14 (Opus) — all recordings analysed per person, styles compared with the data, plan 9bu (4.6.0) written
+- Analysed every tagged recording (29 Nov to 13 Dec, six games) per person, with every hand replayed (132 of 132 round-end checks match, jokers aside). Write-ups in the claude.ai Project (`claude/pubby-recordings-analysis-2026-12-14.md`, `claude/pubby-play-styles-profile-2026-12-14.md`, `claude/pubby-play-styles-vs-data-2026-12-14.md`).
+- Found: on Fast every style's timing is halved and follows have a 0.9 s floor, so styles look alike (not a bug). Computers wait to forfeit a hopeless last two because `provenLost` needs the other player's exact hand.
+- Arena (600 games, five styled seats, seed 7) with the new numbers as `--tweak`: Speedster 2.946 → 2.924, Wildcard 3.037 → 2.968, Tortoise 3.168 → 3.153, Schemer 2.945 → 2.982 (its overTop raise dropped), Crafty One unchanged 2.904 → 2.973. 0 refused, 0 crashed.
+- Head to head (user asked): old vs new version of each style at the same table, 600 games each: Schemer 3.107 → 2.972, Speedster 3.070 → 2.993, Wildcard 3.109 → 3.016, Tortoise 3.136 → 3.128 (lower is better; noise about ±0.05).
+- Plan `CODE.md` 9bu / `PROJECT.md` 12ap written. User answered: Deal again unchanged, new shown lines OK; plan on hold, no coding until more rounds are recorded. Docs only, pushed to main on the user's "push" (still 4.5.0). `CLAUDE.md` checked, no change needed.
+
 ## 2026-12-13 (Opus) — 12 Dec recording analysed, plan 9bt (4.5.0) reviewed, test build published
 - Analysed the 12 Dec recording (two games, 4.4.0; hands replayed exactly, positions fed to the AI): the slap trap (Schemer led 5♥ eleven times into the next player, who was known to be out of hearts, because every suit was a known slap and the 12al guard switched off; Hard's look-ahead scores the 2-card pick-up as cheap), 19 leads into suits obvious by elimination (the AI knew every time), joker waste, and the low card after a joker lead in the last two. Players matched by habits; the new player became **The Crafty One** (user named it). Plan `CODE.md` 9bt / `PROJECT.md` 12ao, approved by the user ("start coding it"); Schemer early jokers 0 (Opus's pick, the user did not choose).
 - Corrected an example given to the user: the escape from the trap was the 5♠ (P1's only spade was the J♠), not the 2♦.

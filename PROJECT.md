@@ -1295,6 +1295,19 @@ Answer these in any order. Each one unblocks part of the build.
 
 ---
 
+### 12ap. Play styles re-tuned from every recording; computers give up a hopeless last two sooner (PLAN, user 2026-12-14; build guide `CODE.md` 9bu; target **4.6.0**; ON HOLD, user 2026-12-14: no coding until more rounds are recorded)
+- **User (2026-12-14):** re-tune the styles from all the recordings "only if it doesn't make them worse". Also: "there's times when they're bottom two and just keep getting slapped and have 0 way of winning but wait until the last card or so to forfeit."
+- **Who's who (user 2026-12-14):** six people so far: the Schemer (the user), the Speedster, the Wildcard, the Tortoise, the Crafty One and the Chosen One (one game, 29 Nov; too few rounds for a style). Tags matched to people stay in the claude.ai Project, not the repo.
+- **Found (Opus):**
+  - Most style numbers still fit. The gaps: the three regulars refuse watch requests much more often than their styles do; real players vote yes to Deal again 40 to 70% of the time (the styles use the worst quarter of hands, 25%); the Wildcard almost never calls Deal again (1 call in 143 rounds); several lead and slap rates moved with more data.
+  - **Speed:** the user always picks Fast. Fast halves every think time and follows have a 0.9 s minimum, so on Fast the styles look alike. Not a bug.
+  - **Hopeless last two:** a computer only forfeits once it can prove the round lost, and that needs the other player's exact hand, which it rarely knows until a few cards are left. A forfeit is last place like a loss, so giving up sooner never costs places; it stops the dragging.
+- **Plan:**
+  1. Style numbers re-tuned from all the data (Schemer, Speedster, Wildcard, Tortoise; the Crafty One unchanged). Kept only if the arena shows no style getting worse. First arena run (600 games): Speedster, Wildcard and Tortoise better; the Schemer's riskier "go over the top" change made it slightly worse, so it is left out. Head to head (old and new version of each style at the same table, 600 games each): every new version finished ahead of or level with its old one (Schemer and Wildcard clearly, Speedster probably, Tortoise level).
+  2. Computers (Normal and Hard, every type) give up a last two when it is lost in every one of 24 imagined hands of the other player, not only when proven with the exact hand. They still play on whenever any imagined hand has a winning line. Checked in the arena against the real hands: at most 2% of give-ups may be rounds that could still have been won.
+- **Answered (user 2026-12-14):** 1. Deal again stays as it is (computers vote yes only on the worst quarter of hands). 2. New shown lines OK: Schemer "Saves high cards for late, slaps from short suits, guards its hand." Wildcard "Big leads early, then plays it safe. Never calls Deal again."
+- **Status:** plan written 2026-12-14; **on hold** (user: "Keep it in the plan for now, no coding. I want to get more rounds in before I change anything"). When more recordings come in, Opus re-runs the per-person numbers and the head-to-head arena, updates 9bu, and asks again before any build.
+
 ## Recording games for AI tuning (user 2026-11-22 09:27; build `CODE.md` 9au, 3.2.3)
 
 - An off-by-default switch in Settings, "Record games for AI tuning".
