@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-14 (Opus) — 14 Dec game added as a recording, checked against the styles (docs and data only)
+- Added the latest game (14 Dec, 23:37, online, 4.5.0, 11 regular rounds, four people and the Speedster AI) as `testbed/recordings/2026-12-14.json`. Only that game; the same upload also has the 12 and 13 Dec games, already covered or not added. No code changed, version still 4.5.0.
+- Checked it against the 4.5.0 values in `playstyles.ts`: the Tortoise and the Speedster AI are close on lead and follow timing and on low- and high-lead shares. No style change is indicated by one game of 11 rounds. Plan 9bu stays on hold (`CODE.md` 9bu data line, `PROJECT.md` 12ap status, `TODO.md`).
+- `CLAUDE.md` checked, no change needed. Doc-only, so no test build.
+
 ## 2026-12-14 (Opus) — all recordings analysed per person, styles compared with the data, plan 9bu (4.6.0) written
 - Analysed every tagged recording (29 Nov to 13 Dec, six games) per person, with every hand replayed (132 of 132 round-end checks match, jokers aside). Write-ups in the claude.ai Project (`claude/pubby-recordings-analysis-2026-12-14.md`, `claude/pubby-play-styles-profile-2026-12-14.md`, `claude/pubby-play-styles-vs-data-2026-12-14.md`).
 - Found: on Fast every style's timing is halved and follows have a 0.9 s floor, so styles look alike (not a bug). Computers wait to forfeit a hopeless last two because `provenLost` needs the other player's exact hand.

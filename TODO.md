@@ -885,6 +885,7 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 ## Plan 9bu (4.6.0): styles re-tuned from every recording; hopeless last two (`CODE.md` 9bu, `PROJECT.md` 12ap; ON HOLD until more rounds are recorded)
 - [x] Opus: all six tagged recordings analysed per person; styles compared with the data; first 600-game arena run with the new numbers (2026-12-14).
 - [x] User answered 12ap (2026-12-14): Deal again unchanged; new Schemer and Wildcard lines OK. No coding yet.
+- [x] 14 Dec game added as `testbed/recordings/2026-12-14.json` and checked against the current (4.5.0) style numbers (2026-12-14, DEVLOG): no change indicated by this one game.
 - [ ] More recorded games; then Opus re-runs the numbers and head-to-head arena and updates 9bu.
 - [ ] User: approve the build.
 - [ ] Haiku helper builds 9bu (A to E).
