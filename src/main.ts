@@ -4,12 +4,20 @@ import { blockZoom } from './ui/nozoom.ts';
 import { registerSamples } from './audio/engine.ts';
 import { SAMPLE_FILES } from './audio/samplefiles.ts';
 import { applyTheme } from './ui/theme.ts';
+import { initStage } from './ui/fx/stage.ts';
+import { startSplash } from './ui/fx/splash.ts';
+import { initCover } from './ui/fx/cover.ts';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('Pubby: #app element missing');
 
 registerSamples(SAMPLE_FILES);
 applyTheme();
+initStage();
+initCover();
+// 9bw.C: the splash runs on the first load. #lobby= and #room= links are short (startApp clears the hash).
+const short = location.hash.startsWith('#lobby=') || location.hash.startsWith('#room=');
+startSplash({ short });
 startApp(target);
 registerOffline();
 blockZoom();

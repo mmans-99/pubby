@@ -2,6 +2,19 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-15 (Haiku) — build 1 of plan 9bw (5.0.0): effects layer, raised logo, splash, menu motion, style wipe, card sweep, shuffle and deal
+- Built `CODE.md` 9bw.A to C and 9bw.K to O (build 1). New modules in `src/ui/fx/`: `styles.ts`, `draw.ts`, `sprites.ts`, `stage.ts`, `logo.ts`, `splash.ts`, `ghost.ts`, `pages.ts` (K), `restyle.ts` (L), `cover.ts` (M), `deal.ts` (N). Copied from `design/animations` (splash, menus), not redesigned. Bangers font copied to `src/ui/fonts/` and added to `build.mjs`.
+- Logo: one canvas per style, 320 × 196 units, the tagline, mini-cards and the per-theme dot and case values removed. The word stays as a screen-reader heading.
+- Splash on every start. A join link (`#lobby=` or `#room=`) gets the short version: the word lands, then it fades. The splash is skipped under automated checks unless `?splash=1`.
+- Card sweep: single-player Start and Carry on, and network starts and leaving a game. Shuffle 1250 ms (twenty backs). Deal: each card flies from the deck in a 24 px arc, 140 ms between cards. Old single-card flight in `game.ts` removed.
+- Style wipe, page change and sheet rise / drop for the menu sheets (Settings, Quick rules, exit, CSV); their CSS keyframes are off. Settings header gap fixed (`.sound-sheet .sheet-head` top -16 px).
+- `package.json` 4.5.0 → 5.0.0. Major change: a 5.x phone and a 4.x phone will not play together online.
+- Checks: `npm run check` pass. `npm test` 952 tests, 939 pass, 0 fail, 13 skipped (4 new in `tests/ui/fx-styles.test.ts`). New `testbed/fx_check.py` 15 of 15 pass (added to `run_checks.py`). `sound_check.py` 44 of 44 after it waits for the covered shuffle (it expected the shuffle at 100 ms). `solo_check.py` 40 of 40. `netgame_check.py` 96 of 97; the one fail (2-player pop-up counts) is the same on the untouched 4.5.0 build. `theme_check.py` now only the Classic contrast items (Yes, No, haha burst, readable on table), which are on the untouched build too (TODO 873).
+- Deviations and open items: Bangers' OFL licence text is not in `design/animations/fonts` (only the font), so the licence file is not yet in `src/ui/fonts/`; Carry on does not shuffle (the existing game does not reshuffle on Carry on; plan 9bw.M says it should); "Show all pop-ups" scene buttons not added (later build); the splash skips under automated checks, but the card sweep does not (9bw.M asks for both).
+- Test build 5.0.0 (`PUBBY_TEST=1`) published at the test link: https://claude.ai/artifact/7Tav5upNRyZpK1Q2Je9tar (only index.html, sw.js, the manifest and the icons changed; the card and music files were already there). Phone checklist: `CODE.md` 9bw.J.
+- User's phone test (14:29): the menu flashed before the opening, and the Settings and Quick rules buttons showed throughout; Deal all's sound ended long before the cards. Fixed: the opening's cover shows from the first frame, the menu and corner buttons wait under it and rise in with the menu; Deal all repeats the deal sound every 100 ms while the cards fly and your hand turns over. `fx_check.py` 15 of 15. Test build republished. Multiplayer not yet tested by the user.
+- User: "It's fine now. Push it to main" (14:52). Committed and pushed to main as 5.0.0.
+
 ## 2026-12-15 (Opus) — splash, raised logos and game animations: concepts and plan 9bw (docs and design only)
 - The user sent a short clip of an opening (fan, SLAP!, burst, gold logo) and asked for something like it. Two playable concept pages made, in all six styles: the opening sliding into the menu, and game moments (normal card, slap, joker, Ultimate Round, winner, last place).
 - User's choices: all logos read "Pubby", no tagline, 3.8 s, silent; first slap and joker of a round full, then short; no tap on a short slap; the slapping card must stay readable (the burst hid it, so the card now sits in front).

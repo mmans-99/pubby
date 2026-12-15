@@ -26,6 +26,10 @@ import { h } from './dom.ts';
 import { pauseLayer } from './between.ts';
 import { afterRender, gameScreen, hideMessageBar, popupLayer, reactionsLayer, shuffling, startShuffle, trickAnimating } from './game.ts';
 import { previewLayer } from './previewpops.ts';
+// 9bw (5.0.0): the menu's motion (fx/), the logo picture, the card cover.
+import { afterPaint, beforePaint } from './fx/pages.ts';
+import { coverAndChange, coverHold } from './fx/cover.ts';
+import { logoArtElement } from './fx/logo.ts';
 import { csvSheetLayer, pastGamesScreen, profileDetails } from './history.ts';
 import { renderMarkdown } from './markdown.ts';
 import { endSavedHost, joinLobbyFromLink, joinRoomFromLink, netLobbyScreen, resumeHost, resumeJoin, stopNetLobby } from './netlobby.ts';
@@ -244,8 +248,11 @@ function paint(): void {
   root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((el) => kept.set(el.dataset.scroll!, { top: el.scrollTop, left: el.scrollLeft }));
   const pageKey = screenKey(st);
   const pageY = window.scrollY;
+  // 9bw.K/L/M: the page change, the sheets and the style wipe read the page as it is before the redraw.
+  const fx = beforePaint(root, parts);
   root.replaceChildren(...parts.filter((p): p is HTMLElement => p !== null));
   endLayers();
+  afterPaint(root, fx);
   root.querySelectorAll<HTMLElement>('[data-scroll]').forEach((el) => {
     const place = kept.get(el.dataset.scroll!);
     if (place) { el.scrollTop = place.top; el.scrollLeft = place.left; }
@@ -360,14 +367,10 @@ function savedOnlineCard(): HTMLElement | null {
 function homeScreen(): HTMLElement {
   const g = getState().game;
   return h('main', { class: 'screen home' },
+    // 9bw.B (5.0.0): the logo is one picture (the canvas), with the word kept for screen readers.
     h('div', { class: 'logo' },
-      h('div', { class: 'logo-cards', 'aria-hidden': 'true' },
-        h('span', { class: 'mini-card' }, 'A♠'),
-        h('span', { class: 'mini-card red' }, 'K♥'),
-        h('span', { class: 'mini-card' }, '★'),
-      ),
-      h('h1', null, 'Pubby'),
-      h('p', { class: 'tagline' }, 'Get rid of your cards. Don’t be last.'),
+      logoArtElement(),
+      h('h1', { class: 'sr-only' }, 'Pubby'),
     ),
     h('div', { class: 'stack' },
       savedOnlineCard(),
@@ -415,7 +418,8 @@ function missingText(missing: string[]): string {
 function carryOn(): void {
   const missing = missingProfiles();
   if (missing.length) { say(missingText(missing)); return; }
-  update({ screen: 'game' });
+  // 9bw.M: the cover comes first, the screen changes behind it, then it uncovers.
+  coverAndChange(() => update({ screen: 'game' }));
 }
 
 /** After Exit, when the phone didn't let Pubby close itself. */
@@ -702,8 +706,11 @@ function startGame(): void {
       pauseTimeLimitSec: s.pauseLimit,
       seating: effectiveSeating(s.seating, players.length), // 9bd.B.2
     }, rng);
-    startShuffle();
-    update({ game: { session, stage: 'table', holder: session.hostId, trickLog: [], lastTrick: null }, screen: 'game', menuOpen: false, armed: null, popups: [] });
+    // 9bw.M: the shuffle starts behind the cover (430 ms in), so the cards are off the screen when it begins.
+    coverAndChange(() => {
+      startShuffle(coverHold());
+      update({ game: { session, stage: 'table', holder: session.hostId, trickLog: [], lastTrick: null }, screen: 'game', menuOpen: false, armed: null, popups: [] });
+    });
   } catch (e) {
     say(e instanceof Error ? e.message : 'Could not start the game.');
   }

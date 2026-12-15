@@ -134,7 +134,8 @@ def theme_attr(page):
 
 
 def logo_family(page):
-    return page.evaluate("getComputedStyle(document.querySelector('.logo h1')).fontFamily")
+    # 9bw.B (5.0.0): the logo is a picture; the canvas records the style's logo font.
+    return page.evaluate("document.querySelector('.logo-art')?.dataset.font || ''")
 
 
 def fonts_ok(page, family):
@@ -146,7 +147,7 @@ def fonts_ok(page, family):
 
 def open_sheet(page):
     page.locator('.sound-btn').first.click()
-    page.wait_for_selector('.theme-row')
+    page.wait_for_selector('#app .theme-row')
 
 
 def slug(text):
@@ -389,8 +390,8 @@ def contrast_run(p, key, label, rounds_limit=6000):
             elif not visits['settings']:
                 def visit_settings():
                     page.locator('.sound-btn').first.click()
-                    page.wait_for_selector('.sound-sheet')
-                    page.evaluate("() => { const b = document.querySelector('.sound-sheet [data-scroll]') || document.querySelector('.sound-sheet'); b.scrollTop = b.scrollHeight; }")
+                    page.wait_for_selector('#app .sound-sheet')
+                    page.evaluate("() => { const b = document.querySelector('#app .sound-sheet [data-scroll]') || document.querySelector('#app .sound-sheet'); b.scrollTop = b.scrollHeight; }")
                     page.wait_for_timeout(120)
                     con.scan(page, 'settings bottom')
                     page.get_by_role('button', name='Close').first.click()
@@ -539,19 +540,19 @@ def main():
                 check(f'{label}: body font loads offline', fonts_ok(page, body) is True, body)
 
         open_sheet(page)
-        choices = page.locator('.theme-row .style-choice')
+        choices = page.locator('#app .theme-row .style-choice')
         check('Settings shows six table styles', choices.count() == 6, str(choices.count()))
-        check('each style has a card-back preview', page.locator('.theme-row [data-theme-preview] .card-back').count() == 6)
+        check('each style has a card-back preview', page.locator('#app .theme-row [data-theme-preview] .card-back').count() == 6)
 
         for key, (label, head, body) in THEMES.items():
-            page.locator(f'.theme-row .style-choice:has-text("{label}")').click()
+            page.locator(f'#app .theme-row .style-choice:has-text("{label}")').click()
             page.wait_for_timeout(250)
             check(f'{label}: the whole app switches at once', theme_attr(page) == key, theme_attr(page))
-            check(f'{label}: the chosen one is marked', page.locator(f'.theme-row .style-choice.on:has-text("{label}")').count() == 1)
-            check(f'{label}: the line under the title names it', f'Chosen: {label}' in page.locator('.theme-row').inner_text())
-            check(f'{label}: Settings is still open (no pop-up, no reload)', page.locator('.sound-sheet').count() == 1)
+            check(f'{label}: the chosen one is marked', page.locator(f'#app .theme-row .style-choice.on:has-text("{label}")').count() == 1)
+            check(f'{label}: the line under the title names it', f'Chosen: {label}' in page.locator('#app .theme-row').inner_text())
+            check(f'{label}: Settings is still open (no pop-up, no reload)', page.locator('#app .sound-sheet').count() == 1)
 
-        page.locator('.sound-sheet .ghost:has-text("Close")').first.click()
+        page.locator('#app .sound-sheet .ghost:has-text("Close")').first.click()
         page.wait_for_timeout(200)
         page.evaluate("localStorage.setItem('pubby.theme.v1', 'deco')")
         page.reload()

@@ -897,7 +897,8 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] Opus: plan written 2026-12-15.
 - [x] User approved the plan and the two picks in `PROJECT.md` 12aq (2026-12-15).
 - [x] Menu and deal concept approved by the user 2026-12-15 13:26; added to the plan as 9bw.K to O.
-- [ ] Build 1 (5.0.0), slice 1: effects layer, raised logos, splash (9bw.A to C).
-- [ ] Build 1 (5.0.0), slice 2: menu transitions, style wipe, card sweep, shuffle and deal, Settings header gap (9bw.K to O).
+- [x] Build 1 (5.0.0), slice 1: effects layer, raised logos, splash (9bw.A to C). Built 2026-12-15 (Haiku), checks in DEVLOG.
+- [x] Build 1 (5.0.0), slice 2: menu transitions, style wipe, card sweep, shuffle and deal, Settings header gap (9bw.K to O). Built 2026-12-15; phone-tested by the user (fixes: splash flash, Deal all sound) and pushed as 5.0.0. Multiplayer not yet tested on phones.
+- [ ] 9bw open: Bangers licence file (OFL) to copy into `src/ui/fonts/`; Carry on shuffle (plan says it should, the game does not reshuffle); "Show all pop-ups" scene buttons (later build); multiplayer phone test of 5.0.0 (two phones: shuffle and deal in step, join link short opening, sweep on leaving).
 - [ ] Build 2 (5.1.0): normal card, slap, joker.
 - [ ] Build 3 (5.2.0): Ultimate Round, winner, last place.

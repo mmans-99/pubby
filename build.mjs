@@ -55,6 +55,8 @@ const FONTS = [
   ['Outfit', 'outfit-latin-wght-normal.woff2', '100 900', 'normal'],
   ['Archivo Black', 'archivo-black-latin-400-normal.woff2', '400', 'normal'],
   ['Space Grotesk', 'space-grotesk-latin-wght-normal.woff2', '300 700', 'normal'],
+  // 9bw.A.3 (5.0.0): the classic logo and the slap words (a subset of Bangers, OFL).
+  ['Bangers', 'bangers-subset.woff2', '400', 'normal'],
 ];
 const fontRules = FONTS.map(([family, file, weight, style]) => {
   const b64 = readFileSync(join(root, 'src/ui/fonts', file)).toString('base64');

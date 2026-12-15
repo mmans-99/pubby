@@ -128,11 +128,16 @@ with sync_playwright() as p:
         page.get_by_label('New player name').fill(name)
         page.get_by_role('button', name='Add', exact=True).click()
     page.get_by_role('button', name='Start game · 3 players').click()
-    page.wait_for_timeout(100)
+    # 9bw.M (5.0.0): the screen changes behind a card cover first, then the shuffle starts (430 ms in). Wait for it.
+    page.wait_for_selector('.deck.shuffling', timeout=3000)
     check(page.locator('.deck.shuffling').count() == 1, 'shuffle animation before the deal')
     check(page.get_by_text('Amy shuffles').count() == 1 or page.locator('h2', has_text='shuffles').count() == 1, 'dealer shown shuffling')
+    for _ in range(60):
+        if 'shuffle' in log(page):
+            break
+        page.wait_for_timeout(50)
     check('shuffle' in log(page), 'shuffle sound with the shuffle animation')
-    page.wait_for_timeout(1900)
+    page.wait_for_selector('#deck', timeout=5000)
     check(page.locator('.deck.shuffling').count() == 0 and page.locator('#deck').count() == 1, 'deal screen after the shuffle')
     check(track(page) == 'play', 'play music once the game starts')
     open_sheet(page, 'dealing')

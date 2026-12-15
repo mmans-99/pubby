@@ -19,6 +19,7 @@ import { removeAllowed } from '../session/session.ts';
 import { eventFor, logFor, phoneActions, redactSession, stampHostTime, type GameUpdate, type NetInfo } from '../net/netgame.ts';
 import type { ToJoiner } from '../net/lobby.ts';
 import { getState, say, update } from './store.ts';
+import { netHold } from './fx/cover.ts';
 import { phoneBusyNow, receive, runActions, showMessage, showReaction, startShuffle } from './game.ts';
 import { sfx } from '../audio/sfx.ts';
 import { clearSwapReveal } from './roundstart.ts';
@@ -82,7 +83,7 @@ export function hostStart(session: Session, links: Record<PlayerId, string>, me:
   sentLog.clear();
   const g: SavedGame = { session, stage: 'hand', holder: me, trickLog: [], lastTrick: null, notes: {}, net: { role: 'host', me }, ...(bots ? { bots } : {}) };
   // Shuffle first, so the first screen drawn already shows it (2.4 fix).
-  startShuffle();
+  startShuffle(netHold());
   update({ game: g, screen: 'game', popups: [], selected: null, armed: null, menuOpen: false });
   for (const p of Object.keys(linkOf)) sendUpdate(p, session, [], true);
 }
@@ -279,7 +280,7 @@ export function joinGotGame(m: GameUpdate): void {
   if (!have) {
     // First message: the game starts on this phone.
     const fresh: SavedGame = { session, stage: 'hand', holder: m.me, trickLog: [], lastTrick: null, notes: {}, net: { role: 'join', me: m.me } };
-    startShuffle();
+    startShuffle(netHold());
     update({ game: fresh, screen: 'game', popups: [], selected: null, armed: null, menuOpen: false, rulesOpen: false });
     return;
   }

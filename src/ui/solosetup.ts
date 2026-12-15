@@ -20,6 +20,7 @@ import { seatingSwitches } from './seating.ts';
 import type { PlayerId } from '../session/types.ts';
 import { h } from './dom.ts';
 import { startShuffle } from './game.ts';
+import { coverAndChange, coverHold } from './fx/cover.ts';
 import { icon } from './icons.ts';
 import { addProfile, findProfile, saveProfiles, type BotInfo } from './storage.ts';
 import { getState, say, update, type SetupBot, type SoloSetup } from './store.ts';
@@ -296,13 +297,16 @@ export function startSoloGame(): void {
       const play = resolvePlayStyle(b.play, rng);
       seats[id] = { level: playStyle(play).base, personality: 'counter', play, style: 'people' };
     });
-    startShuffle();
-    update({
-      game: {
-        session, stage: 'hand', holder: 'p1', trickLog: [], lastTrick: null,
-        bots: { seats, speed: solo.speed, reactions: solo.reactions, me: 'p1', style: 'styles' },
-      },
-      screen: 'game', menuOpen: false, armed: null, popups: [],
+    // 9bw.M: the cover comes first; the shuffle starts 430 ms in, behind it.
+    coverAndChange(() => {
+      startShuffle(coverHold());
+      update({
+        game: {
+          session, stage: 'hand', holder: 'p1', trickLog: [], lastTrick: null,
+          bots: { seats, speed: solo.speed, reactions: solo.reactions, me: 'p1', style: 'styles' },
+        },
+        screen: 'game', menuOpen: false, armed: null, popups: [],
+      });
     });
   } catch (e) {
     say(e instanceof Error ? e.message : 'Could not start the game.');

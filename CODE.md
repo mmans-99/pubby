@@ -7121,6 +7121,8 @@ The header of Settings sticks 16 px too low and the list shows through above it 
 - Test builds: "Show all pop-ups" (`previewpops.ts`) gets buttons for each scene.
 
 #### 9bw.J Builds and phone checklist
+*Build 1 status (2026-12-15): built as 5.0.0, phone-tested and pushed. Deviations: Carry on does not shuffle (game does not reshuffle); Bangers licence file not yet in `src/ui/fonts/`; Show-all-pop-ups scene buttons not added; the sweep does not skip under automated checks (only the splash does). See DEVLOG for the check results.*
+
 Build 1 = A, B, C, then K, L, M, N, O (**5.0.0**; give the Haiku helper two slices, A to C and K to O, one after the other). Build 2 = D, E, F, G (**5.1.0**). Build 3 = H (**5.2.0**). A playable test build, then the user's OK, before each push.
 1. Build 1: open the app in each style: right splash, smooth into the menu, no jump. Tap skips. Join by link: short version. Flight mode: still plays.
    Menus: open and close every page and sheet, change tabs; change style both ways, the cards leave with no pause; start a game, the cards clear and the whole shuffle shows; deal by Auto, Manual and Deal all; Settings scrolled has no gap at the top. Two phones: both see the shuffle and the same deal.

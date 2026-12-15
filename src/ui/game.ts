@@ -16,6 +16,7 @@
  * the hidden swap and Reaction Tap.
  */
 
+import { dealAfterPaint, shuffleSoon, SHUFFLE_FX_MS } from './fx/deal.ts';
 import { layer } from './layers.ts';
 import { removeSheet } from './removesheet.ts';
 import catchPhrasesMd from '../content/catch-phrases.md';
@@ -65,7 +66,7 @@ import { viewSize } from './viewsize.ts';
 import { noteLeft, noteStep } from './recorder.ts';
 
 const rng = defaultRng();
-const AUTO_DEAL_MS = 150;
+const AUTO_DEAL_MS = 140; // 9bw.N: 150 → 140 ms (5.0.0)
 
 // 3.0.6 (CODE.md 9ar.1 I): the phrase file has two lists. "Everyone" is the 😂 sheet (and the computers' list too);
 // "Computer players only" is said by the computers. A reaction index runs over both, Everyone first, so the
@@ -133,7 +134,7 @@ function trickMs(ms: number): number {
   return fastForwardOn() ? ms / 2 : ms;
 }
 /** Shuffle animation before the deal: one riffle (9bp.E, 4.2.0). */
-const SHUFFLE_MS = 900; // one riffle (9bp.E): 0.85 s plus the card stagger
+const SHUFFLE_MS = SHUFFLE_FX_MS; // 9bw.N (5.0.0): 900 → 1250 ms, twenty backs (deal.ts)
 
 /**
  * End-of-trick animation (user, 2026-11-08): the finished trick stays on the
@@ -169,10 +170,12 @@ export function trickAnimating(): boolean {
 let shuffleUntil = 0;
 
 /** Shuffle animation and sound before the deal (game start, new round, after a reshuffle vote). */
-export function startShuffle(): void {
-  shuffleUntil = Date.now() + SHUFFLE_MS;
-  sfx('shuffle');
-  window.setTimeout(() => { if (getState().screen === 'game') update({}); else afterRender(); }, SHUFFLE_MS + 30);
+export function startShuffle(hold = 0): void {
+  // 9bw.M: a hold lets the shuffle start under a card cover (a single-player start: 430 ms; a network start: 900 ms).
+  shuffleUntil = Date.now() + hold + SHUFFLE_MS;
+  window.setTimeout(() => sfx('shuffle'), hold);
+  shuffleSoon(hold);
+  window.setTimeout(() => { if (getState().screen === 'game') update({}); else afterRender(); }, hold + SHUFFLE_MS + 30);
 }
 
 export function shuffling(): boolean {
@@ -263,9 +266,6 @@ let shownTrickCount = 0;
 // ---------------------------------------------------------------------------
 // Sending actions
 // ---------------------------------------------------------------------------
-
-/** For the deal animation: the seat that should receive a flying card after the next draw. */
-let pendingFly: PlayerId | null = null;
 
 /**
  * Run actions through the session layer. All or nothing: if one is not
@@ -420,7 +420,7 @@ function logWhatHappened(s: Session, fresh: readonly Popup[], made: readonly Not
   addLogLines(lines, Date.now());
 }
 
-/** Seat that just got one card dealt (for the flying card), from the hand counts. */
+/** Whether any card was dealt since the last draw, from the hand counts (the deal sound). */
 function dealtTo(before: Session, after: Session): { seat: PlayerId | null; any: boolean } {
   if (before.phase !== 'dealing') return { seat: null, any: false };
   const up = after.order.filter((p) => handOf(after, p).length > handOf(before, p).length);
@@ -447,7 +447,6 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   // 9an.5 (E-f): pop-ups already open before these moves means a catch-up: calm sounds, a fade after.
   if (getState().popups.length > 0) { catchingUp = true; setCalm(true); }
   const dealt = dealtTo(g.session, session);
-  if (dealt.seat && !pendingFly) pendingFly = dealt.seat;
 
   // Last trick record.
   let trickLog = g.trickLog.slice();
@@ -1394,7 +1393,7 @@ export function dealingStage(g: SavedGame): Child {
   const tap = watching ? undefined : notStarted
     ? (id: PlayerId) => send([{ type: 'autoDealStart', by: dealer, firstSeat: id }])
     : manual
-      ? (id: PlayerId) => { pendingFly = id; send([{ type: 'manualDealCard', by: dealer, seat: id }]); }
+      ? (id: PlayerId) => send([{ type: 'manualDealCard', by: dealer, seat: id }])
       : undefined;
   // 2.31 (CODE.md 9aa Part C item 4): the jokers and hidden-deck chips moved to the top bar (dealChips),
   // so the deal bar holds two rows: the hint and the deal buttons. Portrait: 76 px (was 92 with the chips).
@@ -2286,10 +2285,8 @@ export function afterRender(): void {
     window.clearTimeout(slapTimer.id);
     slapTimer = null;
   }
-  if (pendingFly) {
-    flyCard(pendingFly);
-    pendingFly = null;
-  }
+  // 9bw.N: the cards dealt since the last draw fly from the deck to their seats (deal.ts).
+  dealAfterPaint();
   const st = getState();
   const s = st.game?.session;
   // 9ai.3 (2.36): this phone reports whether a pop-up of its own is up (not while Fast forward or Skip runs).
@@ -2312,7 +2309,6 @@ export function afterRender(): void {
       dealTimer = null;
       const cur = getState().game?.session;
       if (!cur || cur.paused || cur.phase !== 'dealing' || cur.deal?.mode !== 'auto' || !cur.deal.nextSeat) { afterRender(); return; }
-      pendingFly = cur.deal.nextSeat;
       send([{ type: 'autoDealStep', by: cur.dealer }]);
     }, AUTO_DEAL_MS);
   }
@@ -2320,26 +2316,3 @@ export function afterRender(): void {
   botsTick();
 }
 
-function flyCard(seat: PlayerId): void {
-  const from = document.getElementById('deck');
-  const to = document.querySelector(`[data-seat="${seat}"]`);
-  if (!from || !to || !('animate' in HTMLElement.prototype)) return;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-  const a = from.getBoundingClientRect();
-  const b = to.getBoundingClientRect();
-  const el = document.createElement('div');
-  el.className = 'card-back flying';
-  el.style.left = `${a.left + a.width / 2 - 18}px`;
-  el.style.top = `${a.top + a.height / 2 - 25}px`;
-  document.body.appendChild(el);
-  const dx = b.left + b.width / 2 - (a.left + a.width / 2);
-  const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-  const anim = el.animate(
-    [
-      { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
-      { transform: `translate(${dx}px, ${dy}px) rotate(${dx > 0 ? 200 : -200}deg) scale(0.6)`, opacity: 0.2 },
-    ],
-    { duration: 320, easing: 'cubic-bezier(.2,.7,.3,1)' },
-  );
-  anim.onfinish = () => el.remove();
-}

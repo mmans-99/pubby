@@ -74,6 +74,8 @@ ALL_ORDER = [
     'music_check.py',
     # 9bs.F.1 (4.4.0): the picture cards: all 324 pictures, each style's hand and card back, the text fallback
     'card_check.py',
+    # 9bw.I (5.0.0): the menu motion: the opening, the skip tap, the logo picture, the sheets, the cover, no errors
+    'fx_check.py',
 ]
 ALL = set(ALL_ORDER)
 PASS_LINE = re.compile(r'checks? (passed|pass)\b')
@@ -107,6 +109,8 @@ def scripts_for(path):
         return {'offline_check.py'}, 'offline / service worker'
     if path in ('src/ui/theme.ts', 'src/ui/styles.css') or path.startswith('src/ui/fonts/'):
         return {'theme_check.py', 'card_check.py', 'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'table style and look (every screen)'
+    if path.startswith('src/ui/fx/') or path == 'src/main.ts':
+        return {'fx_check.py', 'theme_check.py', 'solo_check.py'}, 'menu motion (9bw)'
     if path.startswith('src/ui/'):
         return {'solo_check.py', 'playthrough.py', 'drawer_check.py', 'back_check.py', 'flash_check.py'}, 'other screens'
     if path == 'testbed/relay_server.ts':

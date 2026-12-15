@@ -29,7 +29,7 @@
   --t-bg: #133d18; --t-bg-art: radial-gradient(120% 80% at 50% 0%, #1a4f20, #133d18 45%, #0c2b10); --t-text: #fbf6e9; --t-accent: #f2c14e; --t-on-accent: #1d1d1b;
   --t-btn-radius: 14px; --t-btn-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   --t-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-head-weight: 800;
-  --t-logo-ink: #f2c14e; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 900;
+  --t-logo-ink: #f2c14e; --t-logo-ls: 0.04em; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 900;
   --t-sheet: #fbf6e9; --t-sheet-ink: #1d1d1b; --t-sheet-muted: #5d5646; --t-sheet-radius: 18px; --t-sheet-frame: 0 0 #0000;
   --t-rail: #5d3a1a; --t-rail-edge: 0 0 #0000; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
   --t-stitch: rgba(251, 246, 233, 0.28); --t-felt: radial-gradient(100% 120% at 50% 0%, #2e7d32, #1b5e20); --t-felt-art: none; --t-felt-shade: inset 0 0 26px rgba(0, 0, 0, 0.55);
@@ -58,7 +58,7 @@ html[data-theme="pub"], [data-theme-preview="pub"] {
   --t-bg: #14110e; --t-bg-art: none; --t-text: #f3ead8; --t-accent: #d4a85a; --t-on-accent: #1b140c;
   --t-btn-radius: 14px; --t-btn-font: 'Figtree', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   --t-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: 'Fraunces', Georgia, serif; --t-head-weight: 800;
-  --t-logo-ink: #d4a85a; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 800;
+  --t-logo-ink: #d4a85a; --t-logo-ls: 0.04em; --t-logo-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); --t-logo-weight: 800;
   --t-sheet: #fbf6ea; --t-sheet-ink: #1b1916; --t-sheet-muted: #6e6352; --t-sheet-radius: 18px; --t-sheet-frame: 0 0 #0000;
   --t-rail: #4a2a18; --t-rail-edge: 0 0 0 1px #d4a85a; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
   --t-stitch: rgba(212, 168, 90, 0.35); --t-felt: #1d4a36; --t-felt-art: none; --t-felt-shade: inset 0 0 40px rgba(0, 0, 0, 0.35);
@@ -87,7 +87,7 @@ html[data-theme="modern"], [data-theme-preview="modern"] {
   --t-bg: #0c1214; --t-bg-art: none; --t-text: #e9efee; --t-accent: #ffb547; --t-on-accent: #1a1204;
   --t-btn-radius: 16px; --t-btn-font: 'Bricolage Grotesque', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0; --t-btn-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
   --t-font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --t-font-head: 'Bricolage Grotesque', system-ui, sans-serif; --t-head-weight: 800;
-  --t-logo-ink: #ffffff; --t-logo-dot: '.'; --t-logo-ls: -0.04em; --t-logo-case: none; --t-logo-shadow: none; --t-logo-weight: 800;
+  --t-logo-ink: #ffffff; --t-logo-ls: -0.04em; --t-logo-shadow: none; --t-logo-weight: 800;
   --t-sheet: #162124; --t-sheet-ink: #e9efee; --t-sheet-muted: #93a3a2; --t-sheet-radius: 20px; --t-sheet-frame: 0 0 0 1px #24363a;
   --t-rail: #0a2624; --t-rail-edge: 0 0 0 1px #1d3d3a; --t-rail-inner: inset 0 2px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 8px rgba(0, 0, 0, 0.6);
   --t-stitch: rgba(255, 255, 255, 0.08); --t-felt: #14514d; --t-felt-art: none; --t-felt-shade: inset 0 0 #0000;
@@ -116,7 +116,7 @@ html[data-theme="deco"], [data-theme-preview="deco"] {
   --t-bg: #0b0b0c; --t-bg-art: repeating-linear-gradient(90deg, rgba(216, 182, 92, 0.06) 0 1px, transparent 1px 40px); --t-text: #f1e7cf; --t-accent: #d8b65c; --t-on-accent: #0b0b0c;
   --t-btn-radius: 0; --t-btn-font: 'Josefin Sans', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.1em; --t-btn-shadow: none;
   --t-font-body: 'Josefin Sans', system-ui, sans-serif; --t-font-head: 'Limelight', Georgia, serif; --t-head-weight: 400;
-  --t-logo-ink: #d8b65c; --t-logo-dot: none; --t-logo-ls: 0.08em; --t-logo-case: uppercase; --t-logo-shadow: none; --t-logo-weight: 400;
+  --t-logo-ink: #d8b65c; --t-logo-ls: 0.08em; --t-logo-shadow: none; --t-logo-weight: 400;
   --t-sheet: #121212; --t-sheet-ink: #f1e7cf; --t-sheet-muted: #b7a985; --t-sheet-radius: 0; --t-sheet-frame: 0 0 0 1px #d8b65c, 0 0 0 5px #121212, 0 0 0 6px #d8b65c;
   --t-rail: #141414; --t-rail-edge: 0 0 0 1px #d8b65c; --t-rail-inner: inset 0 0 0 4px #141414, inset 0 0 0 5px #d8b65c;
   --t-stitch: rgba(216, 182, 92, 0.45); --t-felt: #0f3d33; --t-felt-art: repeating-conic-gradient(from 270deg at 50% 100%, rgba(216, 182, 92, 0.07) 0 6deg, transparent 6deg 18deg); --t-felt-shade: inset 0 0 #0000;
@@ -147,7 +147,7 @@ html[data-theme="neon"], [data-theme-preview="neon"] {
   --t-bg: #160b2e; --t-bg-art: linear-gradient(180deg, #160b2e 55%, #2a0f45); --t-text: #f7ecff; --t-accent: #ff4fa8; --t-on-accent: #1a0614;
   --t-btn-radius: 12px; --t-btn-font: 'Righteous', system-ui, sans-serif; --t-btn-case: none; --t-btn-ls: 0.02em; --t-btn-shadow: 0 0 18px rgba(255, 79, 168, 0.45);
   --t-font-body: 'Outfit', system-ui, sans-serif; --t-font-head: 'Righteous', system-ui, sans-serif; --t-head-weight: 400;
-  --t-logo-ink: #ff4fa8; --t-logo-dot: none; --t-logo-ls: 0.04em; --t-logo-case: none; --t-logo-shadow: 0 0 12px rgba(255, 79, 168, 0.8), 3px 3px 0 #3ee6ff; --t-logo-weight: 400;
+  --t-logo-ink: #ff4fa8; --t-logo-ls: 0.04em; --t-logo-shadow: 0 0 12px rgba(255, 79, 168, 0.8), 3px 3px 0 #3ee6ff; --t-logo-weight: 400;
   --t-sheet: #221142; --t-sheet-ink: #f7ecff; --t-sheet-muted: #c3b2e0; --t-sheet-radius: 16px; --t-sheet-frame: 0 0 0 1px #ff4fa8;
   --t-rail: #0d0620; --t-rail-edge: 0 0 0 1px #3ee6ff, 0 0 14px rgba(62, 230, 255, 0.45); --t-rail-inner: inset 0 0 0 1px rgba(62, 230, 255, 0.25);
   --t-stitch: rgba(62, 230, 255, 0.4); --t-felt: #2b1458; --t-felt-art: repeating-linear-gradient(0deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px), repeating-linear-gradient(90deg, rgba(255, 79, 168, 0.12) 0 1px, transparent 1px 22px); --t-felt-shade: inset 0 0 30px rgba(0, 0, 0, 0.45);
@@ -176,7 +176,7 @@ html[data-theme="warehouse"], [data-theme-preview="warehouse"] {
   --t-bg: #111213; --t-bg-art: none; --t-text: #ececec; --t-accent: #19d3ff; --t-on-accent: #04161c;
   --t-btn-radius: 4px; --t-btn-font: 'Archivo Black', system-ui, sans-serif; --t-btn-case: uppercase; --t-btn-ls: 0.04em; --t-btn-shadow: none;
   --t-font-body: 'Space Grotesk', system-ui, sans-serif; --t-font-head: 'Archivo Black', system-ui, sans-serif; --t-head-weight: 400;
-  --t-logo-ink: #ececec; --t-logo-dot: '_'; --t-logo-ls: -0.02em; --t-logo-case: uppercase; --t-logo-shadow: none; --t-logo-weight: 400;
+  --t-logo-ink: #ececec; --t-logo-ls: -0.02em; --t-logo-shadow: none; --t-logo-weight: 400;
   --t-sheet: #1b1c1e; --t-sheet-ink: #ececec; --t-sheet-muted: #a2a6ab; --t-sheet-radius: 6px; --t-sheet-frame: 0 0 0 1px #2c2e31;
   --t-rail: #0a0a0a; --t-rail-edge: 0 0 0 1px #2c2e31; --t-rail-inner: inset 0 0 0 1px rgba(25, 211, 255, 0.18);
   --t-stitch: rgba(25, 211, 255, 0.3); --t-felt: #262a2e; --t-felt-art: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px); --t-felt-shade: inset 0 0 40px rgba(0, 0, 0, 0.5);
@@ -378,23 +378,10 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
 /* ----- Home ----- */
 
 .home { min-height: 100vh; justify-content: center; gap: 28px; }
-.logo { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.logo h1 { font-size: 3.6rem; font-weight: var(--t-logo-weight); font-family: var(--t-font-head); letter-spacing: var(--t-logo-ls); text-transform: var(--t-logo-case); color: var(--t-logo-ink); text-shadow: var(--t-logo-shadow); }
-.logo h1::after { content: var(--t-logo-dot); color: var(--t-accent); }
-.tagline { color: var(--muted); }
-.logo-cards { display: flex; margin-bottom: 4px; }
-.mini-card {
-  width: 54px; height: 76px;
-  display: grid; place-items: center;
-  border-radius: 8px;
-  background: var(--t-card); color: var(--t-card-ink);
-  font-weight: 800; font-size: 1.2rem;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
-  margin: 0 -6px;
-}
-.mini-card:nth-child(1) { transform: rotate(-12deg) translateY(6px); }
-.mini-card:nth-child(3) { transform: rotate(12deg) translateY(6px); }
-.mini-card.red { color: var(--t-card-red-ink); z-index: 1; }
+.logo { text-align: center; display: flex; flex-direction: column; align-items: center; }
+/* 9bw.B (5.0.0): the logo is one picture: 320 x 196 units, width min(86vw, 340px); landscape at most 34vh tall. */
+.logo-art { display: block; width: min(86vw, 340px); height: auto; aspect-ratio: 320 / 196; }
+@media (orientation: landscape) and (max-height: 600px) { .logo-art { width: auto; height: 34vh; } }
 
 /* ----- Game ----- */
 
@@ -1943,7 +1930,7 @@ html[data-theme="deco"] button.secondary { text-transform: none; letter-spacing:
 /* G.2.4: Speakeasy: the main action button at the bottom of the table fits at 320 px. */
 html[data-theme="deco"] .action-row > button, html[data-theme="deco"] .action-main > button { letter-spacing: 0.06em; }
 /* G.2.13: the Settings title row stays put while the rest of the sheet scrolls. */
-.sound-sheet .sheet-head { position: sticky; top: 0; z-index: 1; margin: -16px -18px 0; padding: 16px 18px 8px; background: var(--t-sheet); border-bottom: 1px solid var(--t-row-line); }
+.sound-sheet .sheet-head { position: sticky; top: -16px; z-index: 1; margin: -16px -18px 0; padding: 16px 18px 8px; background: var(--t-sheet); border-bottom: 1px solid var(--t-row-line); }
 
 /* ===== 9bl.H (4.0.0, CODE.md 9bl.H.1, H.2): Speakeasy fixes ===== */
 /* H.1: Speakeasy's SLAP!, PATHETIC!!!, HAHAHA! and Badboy words: gold letters on the black box, no dark stroke
@@ -1984,3 +1971,35 @@ html[data-theme="classic"] .pill.yes { background: #2e7d32; }
 html[data-theme="classic"] .pill.no { background: #c62828; }
 html[data-theme="classic"] .rdisc:not(.on) .vote-disc { background: rgba(251, 246, 233, 0.15); color: var(--t-text); }
 html[data-theme="classic"] .rdisc.on .vote-disc { background: #fbf6e9; color: #1d1d1b; }
+
+/* ---- 9bw (5.0.0): the menu motion (src/ui/fx/). Every layer is removed when its motion ends. ---- */
+/* The menu sheets (Settings, Quick rules, exit, CSV) rise and slide by fx/pages.ts, so their CSS keyframes are off. */
+:is([data-layer="rules"], [data-layer="sound"], [data-layer="exit"], [data-layer="csv"]),
+:is([data-layer="rules"], [data-layer="sound"], [data-layer="exit"], [data-layer="csv"]) .sheet { animation: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* The opening (splash) and the card layers. The stage sits under the sheets (z 30) and pop-ups (z 35). */
+.fx-stage { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 25; display: none; }
+.fx-stage.on { display: block; }
+.fx-splash-bg { background: var(--t-bg-art), var(--t-bg); }
+html[data-splash] .logo { visibility: hidden; }
+html[data-splash] main.home > *, html[data-splash] main.home .stack > * { position: relative; z-index: 26; }
+/* The opening covers the page from the first frame, before its pictures are ready (user 2026-12-15: the menu flashed). */
+html[data-splash] .fx-stage { display: block; }
+/* The menu's buttons, text and the corner buttons wait under the opening; the opening fades them in (inline opacity wins). */
+html[data-splash] main.home > button, html[data-splash] main.home > p, html[data-splash] main.home .stack > *,
+html[data-splash] #app > .sound-btn, html[data-splash] #app > .rules-btn { opacity: 0; }
+html[data-splash] #app > .sound-btn, html[data-splash] #app > .rules-btn { z-index: 26; }
+.fxg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+.fxg.low { z-index: 40; }
+.fxcard { position: absolute; top: 0; left: 0; width: var(--w); aspect-ratio: 5 / 7; border-radius: 6% / 4.3%; background: var(--t-back-img) center / 100% 100% no-repeat, var(--t-back); border: 2px solid var(--t-back-edge); box-sizing: border-box; will-change: transform; }
+.fxcard.flat { border-width: 1px; }
+.fxcover { position: absolute; inset: 0; border-radius: inherit; background: var(--t-back-img) center / 100% 100% no-repeat, var(--t-back); opacity: 0; }
+.fxmv { position: relative; }
+.fxpill { position: absolute; z-index: 0; pointer-events: none; }
+.fxmv > * { position: relative; z-index: 1; }
+.fxmv > .fxpill { position: absolute; }
+/* The deck's own shuffle is drawn by the riffle layer (deal.ts); the deck's cards stay still under it. */
+.deck.shuffling .card-back { animation: none !important; }
+/* While cards are dealt, quiet seats do not dim and the turn glow waits (9bw.N.6). */
+body.fxdeal .not-turn { opacity: 1; }
+body.fxdeal .seat-chip.turn { animation: none; }
