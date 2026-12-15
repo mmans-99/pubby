@@ -1317,6 +1317,7 @@ Answer these in any order. Each one unblocks part of the build.
 - **Short slap:** no tap, the game carries on by itself. The full slap waits as it does now.
 - **The slapping card stays large and readable during the slap** (user: "no one can really see what card is the player slapping with").
 - **Ultimate Round intro, winner, last place:** always full; a tap skips them.
+- **Menus and the deal (concept approved by the user 2026-12-15 13:26, https://claude.ai/artifact/U2EKkYFoE5pQsvXJkaveJb; `CODE.md` 9bw.K to O, in build 1):** pages deal in and out; sheets rise and drop; tab highlights slide; a strip of cards wipes in a new table style and goes fully off the screen; rows of cards cover the screen into and out of a game, and the shuffle starts only once they are gone; a fuller shuffle (1.25 s); solid cards dealt into each fan; your cards build up face down, then turn over; seats don't flicker. The gap above the Settings header is a bug and gets fixed.
 - **Opus's picks, confirmed by the user 2026-12-15 ("Yes they're fine now"):**
   1. Computer speed Fast does **not** force the short versions. The user always plays on Fast, so otherwise they would never see the full ones.
   2. PATHETIC!!! now shows for everyone who comes last, not only after a forfeit. A round that ends on a slap shows SLAP!, and one that ends on a lower last card shows HAHAHA!, as now.

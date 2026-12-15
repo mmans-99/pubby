@@ -896,6 +896,8 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [x] Concepts made and approved by the user 2026-12-15 (`design/animations/`).
 - [x] Opus: plan written 2026-12-15.
 - [x] User approved the plan and the two picks in `PROJECT.md` 12aq (2026-12-15).
-- [ ] Build 1 (5.0.0): effects layer, raised logos, splash.
+- [x] Menu and deal concept approved by the user 2026-12-15 13:26; added to the plan as 9bw.K to O.
+- [ ] Build 1 (5.0.0), slice 1: effects layer, raised logos, splash (9bw.A to C).
+- [ ] Build 1 (5.0.0), slice 2: menu transitions, style wipe, card sweep, shuffle and deal, Settings header gap (9bw.K to O).
 - [ ] Build 2 (5.1.0): normal card, slap, joker.
 - [ ] Build 3 (5.2.0): Ultimate Round, winner, last place.

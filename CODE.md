@@ -7082,15 +7082,48 @@ New pure module `src/ui/fx/pace.ts` with a test:
 - **Last place:** the `roundEnd` pop-up with head `over`, `pathetic` or `haha`: colour drains, cards rain (`SC.last`), the word stamps in, and the pop-up is see-through (`fx-last`) with only its text lines, the hint or countdown. Word: `PATHETIC!!!` for `over` and `pathetic`, `HAHAHA!` for `haha`. Head `slap`: the full slap only, no card rain. "Both out on jokers" and any Skip: today's pop-up, no scene. When the pop-up closes the scene fades in 250 ms.
 - Where the `saturation` blend mode is not supported, only darken.
 
+#### 9bw.K Menu pages, sheets and tabs (build 1; concept approved by the user 2026-12-15 13:26)
+Port from `design/animations/menus.js` (timings and easings as written there). New `src/ui/fx/pages.ts`, called from `paint()` in `app.ts` around `root.replaceChildren`. All of it uses the elements' own `animate()` on **transform and opacity only**, never layout or `clip-path`. Anything that outlives a redraw sits in a fixed layer on `document.body` with `pointer-events: none`, so a new screen can be tapped at once.
+1. **Page changes** (`enter`, `leave`): when `screenKey` changes between menu screens, a copy of the old page slides out (130 ms) and the new page's sections deal in (240 ms, 110 ms after, 20 ms apart, the tenth and later together). Back goes the other way. Redraws during it re-attach the animation at the right time (the concept's `cur`), never restart it. Copies lose their `id`s and are `aria-hidden`.
+2. **Sheets** (`sheetIn`, `sheetOut`): Settings, Quick rules, the exit question and the CSV sheet rise with a small spring (320 ms) and slide down on close (190 ms, a copy, because the real one is gone). Replaces their `slide-up` / `fade` rules. Works with `layer()`: entrance only without `seen`. In-game pop-ups are not touched.
+3. **Highlights** (`pills`): in `.seg`, `.results-tabs`, `.style-choices` and one-choice `.chips`, the filled background slides from the old choice to the new one (240 ms). Results tabs also slide their content 46 px in the direction of the tab.
+4. **Open profile or past game:** its details drop in (230 ms).
+5. Reduced motion: none of it.
+
+#### 9bw.L Style wipe (build 1)
+`restyle` in `menus.js`: a copy of the old look (with `data-theme-preview="<old>"`) under one strip of the new style's card backs. The strip starts and ends **fully off the screen** and speeds up as it leaves (600 ms, `cubic-bezier(.42,0,.75,.72)`); no fade at the end (user: "there's a little pause at the end"). The old look is cut by a moving window with a counter-moving child, not `clip-path`. Put the copy up before the new look is painted, start moving two frames later. Keep the sheet's scroll place in the copy.
+
+#### 9bw.M Card sweep into and out of a game (build 1)
+`cover()` in `menus.js`: rows of card backs slide in from alternate sides (340 ms, 15 ms apart), each row **one** element, cover the screen, then slide on out the other side (360 ms, 14 ms apart).
+1. **Single player, Carry on:** cover first; start the game **behind** the full cover; two frames later uncover. The shuffle (and its sound) starts 430 ms after that, when the cards are off the screen (user: "it misses the shuffle"). `startShuffle(holdMs = 0)`: `shuffleUntil` includes the hold, the sound waits for it.
+2. **Network game:** the host's start is sent at once, with no wait. Every phone, the host's too, covers a copy of the old screen, then uncovers; `startShuffle(900)` on all of them, so phones stay in step and the host's deal waits for its own `shuffling()`.
+3. **Leaving a game:** cover a copy of the table, uncover the menu.
+4. A second tap while covering does nothing. `cancel` on resize or when the page is hidden: remove the layer, show the real screen.
+5. Decode the current style's card back when the app starts.
+
+#### 9bw.N Shuffle and deal (build 1)
+`shuffle`, `dealing`, `launch`, `pile`, `flip` in `menus.js`. New `src/ui/fx/deal.ts`.
+1. **Shuffle:** `SHUFFLE_MS` 900 → 1250. Twenty backs: cut, riffle one by one, bridge, square up. Replaces `riffle-l` / `riffle-r`. Runs in the body layer, so a redraw doesn't restart it.
+2. **Deal:** each card stays solid, leaves the deck in a 24 px arc with one turn, and lands in its exact place in the seat's fan (340 ms). That seat's newest back is hidden until its card lands. Replaces `flyCard` (it faded cards to 20%). `AUTO_DEAL_MS` 150 → 140. Manual deal uses the same flight. Cards come from the count changes in each seat's public view, on every phone; nothing about faces or hidden decks is drawn.
+3. **Your own cards** build up face down above your name (the dealer's seat at the bottom on a one-phone game), at most 18 drawn.
+4. **End of the deal:** where your hand appears next, the pile turns over card by card into the hand, from where the pile was (430 ms, 22 ms apart). Replaces `deal-in` there. One-phone games: the pile slides off instead, no faces.
+5. **Deal all:** up to 24 cards spray out (11 ms apart), then the hand turns over.
+6. **Calm seats:** while dealing, seats don't dim (`.not-turn`), and the fan glow and seat animations are off; the next seat's disc and name still show whose card is next.
+7. The deck's thickness follows the cards left (one 1 px edge per 7 cards).
+
+#### 9bw.O Settings header gap (build 1, bug)
+The header of Settings sticks 16 px too low and the list shows through above it (`.sound-sheet .sheet-head` has `top: 0` inside a sheet with 16 px padding). Set `top: -16px`. Check that the first row is no longer tucked under the header, and look at every other sheet with a sticky header.
+
 #### 9bw.I Checks
 - Unit: `pace.test.ts` (first, later, new round, round-ending, quick, joker counted apart from slaps), `fx-styles.test.ts` (every theme has every field; every logo is "Pubby"), a flight-map test (a redraw keeps the start time).
-- New `testbed/fx_check.py` (add to `run_checks.py` for `src/ui/fx/`): `?splash=1` ends with the menu visible and `data-splash` gone; tap skips and presses nothing; blocked pictures show the menu within 2 s; `#room=` uses the short one; after every scene the canvas is empty and `trickAnimating()` is false; a forced slap with each suit leaves the corner visible (screenshot); no page errors at 390×844, 360×640, 740×360, 1024×768.
-- `theme_check.py`: the logo-font checks now read the theme's recipe, not `h1`'s computed font. `flash_check.py`, `popups_check.py`, `lasttrick_check.py`, `solo_check.py` must pass; where one looks for the SLAP! word in the page, look for `.fx-slap` instead.
+- New `testbed/fx_check.py` (add to `run_checks.py` for `src/ui/fx/`): `?splash=1` ends with the menu visible and `data-splash` gone; tap skips and presses nothing; blocked pictures show the menu within 2 s; `#room=` uses the short one; after every scene the canvas is empty and `trickAnimating()` is false; a forced slap with each suit leaves the corner visible (screenshot); page changes, sheets, the style wipe and the sweep leave no layer behind (`.fx-layer` count 0) and the new screen can be tapped during them; after a deal no seat card stays hidden; Settings scrolled shows nothing above its header; no page errors at 390×844, 360×640, 740×360, 1024×768.
+- `theme_check.py`: the logo-font checks now read the theme's recipe, not `h1`'s computed font. `flash_check.py`, `popups_check.py`, `lasttrick_check.py`, `solo_check.py` must pass; where one looks for the SLAP! word in the page, look for `.fx-slap` instead. The sweep, like the splash, is skipped under `navigator.webdriver` unless `?fx=1`, and the longer shuffle is allowed for in `sound_check.py`.
 - Test builds: "Show all pop-ups" (`previewpops.ts`) gets buttons for each scene.
 
 #### 9bw.J Builds and phone checklist
-Build 1 = A, B, C (**5.0.0**). Build 2 = D, E, F, G (**5.1.0**). Build 3 = H (**5.2.0**). A playable test build, then the user's OK, before each push.
+Build 1 = A, B, C, then K, L, M, N, O (**5.0.0**; give the Haiku helper two slices, A to C and K to O, one after the other). Build 2 = D, E, F, G (**5.1.0**). Build 3 = H (**5.2.0**). A playable test build, then the user's OK, before each push.
 1. Build 1: open the app in each style: right splash, smooth into the menu, no jump. Tap skips. Join by link: short version. Flight mode: still plays.
+   Menus: open and close every page and sheet, change tabs; change style both ways, the cards leave with no pause; start a game, the cards clear and the whole shuffle shows; deal by Auto, Manual and Deal all; Settings scrolled has no gap at the top. Two phones: both see the shuffle and the same deal.
 2. Build 2: normal cards come from the right player. First slap of a round is full and waits; the next is short and carries on alone; the slapping card can always be read. First joker full, then short. Two phones show the same version together.
 3. Build 3: Ultimate Round intro then the deal; winner; last place, with a forfeit and without.
 4. Every build: no stutter, nothing flashes.
