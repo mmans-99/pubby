@@ -7017,3 +7017,80 @@ Change only these fields. Crafty One unchanged (built from the same games). Keep
   2. A last two the computer can still win: it plays on.
   3. Ask a Schemer computer to watch its hand several rounds running: it says no more often than yes.
   4. Settings speed Normal: styles lead at different speeds (Fast halves every think time, and follows have a 0.9 s minimum, so on Fast they look alike).
+
+### 9bw Splash, raised logos and game animations (PLAN, Opus 2026-12-15; `PROJECT.md` 12aq; three builds **5.0.0**, **5.1.0**, **5.2.0**; written for a Haiku helper; concepts and plan APPROVED by the user 2026-12-15 12:59)
+
+**Source to port:** `design/animations/` (read its README). Copy the drawing code, numbers and timings from there; don't redesign. Look only: no rule, AI, recording or network change. Plan 9bu (4.6.0) stays on hold and is not part of this. Nothing here makes a sound that isn't in the game now; the splash is silent.
+
+**User answers (2026-12-15):** every logo reads "Pubby" (capital P only, no full stop, no underscore); no tagline; splash 3.8 s, silent, in the style saved on the phone (Classic for a new visitor); first slap and first joker of a round full, later ones short; a short slap needs no tap; the slapping card stays in view during the slap.
+
+#### 9bw.A Shared effects layer (build 1)
+New folder `src/ui/fx/`:
+- `styles.ts`: the table `T` (logo, slap, comet, glow, corner radius per theme) typed by `Theme`. Use the version in `splash.src.html`.
+- `draw.ts`: pure drawing helpers taking a `CanvasRenderingContext2D`: `cardSprite`, `logoSprite(recipe)` (with the `max` and `cw` options that `build_moments.py` patches in), `slapBurst(g, t, hit, boom, mid?)`, `puff`, `star`, `spikes`, `comet`, `ring`, `rays`, `confetti`, `plate`, `tumble`, easings, `rnd`.
+- `stage.ts`: one `<canvas class="fx-stage">` appended to `document.body`, **outside `#app`**, because `paint()` rebuilds `#app` on every change. `position:fixed; inset:0; pointer-events:none`; above the table and hand, below sheets, the pause layer and the pop-up text (give `.fx-stage` a z-index and check it against `.popup-overlay`). API: `play(scene): Promise<void>` (one at a time; a new one finishes the old), `finish()` (jump to the end and clear), `active(): boolean`. Runs on `requestAnimationFrame` with the 50 ms step cap from the concept, then clears the canvas and stops. Device pixel ratio capped at 2. `finish()` on `visibilitychange` to hidden and on resize.
+- `sprites.ts`: loads the few pictures a scene needs for the current theme with `cardPicturePath`, decodes them, caches sprites per theme, drops other themes' sprites when the theme changes. If a picture is not ready when a scene starts, use the drawn back for that card; never wait.
+- Scenes are pure functions of time and a plain data object (names, card ids, rectangles), so they can be tested without a game.
+- **Reduced motion** (`prefers-reduced-motion`): no scene plays; every caller does what the game does today.
+- Add Bangers to `build.mjs`'s font list as `Bangers` (copy `bangers-subset.woff2` to `src/ui/fonts/`); in `T` replace the font name `Slap` with `Bangers`.
+
+#### 9bw.B Raised logo on the menu (build 1)
+- `homeScreen()` (`app.ts`): replace the `.logo` contents with `<h1 class="sr-only">Pubby</h1>` and one `<canvas class="logo-art" aria-hidden="true">` showing the finished logo block (A♠, K♥ and joker pictures of the theme above the raised word: the `logo()` function at rest). Remove the tagline and the `mini-card` markup and styles, and `--t-logo-dot` / `--t-logo-case` in all six themes.
+- Keep **one** logo canvas element per theme and width and put the same element back on each redraw, so the menu never flickers. Size: block 320 × 196 units, width `min(86vw, 340px)`; in landscape under 500 px tall, height at most 34vh. Redraw on theme change and resize.
+- Until its pictures are ready the word is drawn alone; redraw once when they arrive.
+
+#### 9bw.C Splash (build 1)
+- New `src/ui/fx/splash.ts`, called from `main.ts` after `applyTheme()` and `startApp()`. The home screen is already built underneath, with `html[data-splash]` hiding `.home` buttons and the logo canvas (opacity 0). Scene and timings exactly as `splash.src.html`: `HIT 1.0, BOOM 1.5, LOGO 1.92, SLIDE 2.78, END 3.8`.
+- Where the logo lands = the real `.logo-art` rectangle, measured when the slide starts (so it is right with a "Carry on" button, the saved-online card, landscape and iPad). Buttons: each child of `.home` after the logo rises 70 px and fades in, 60 ms apart, with the concept's `back` easing. At the end remove `data-splash` and clear the canvas in the same frame: the canvas logo and the page logo are the same drawing, so nothing jumps.
+- Background: the splash paints the page's own `--t-bg` colours and fades from black.
+- **Loading:** wait at most 1500 ms for the theme's five pictures (`spades-14`, `hearts-13`, `joker`, `clubs-2`, `back`) and fonts, on a plain themed background. Not ready: no splash, show the menu.
+- **When:** every start. Not when the app returns from the background, and not on "Back to home". Opened by `#lobby=` or `#room=`: the short version (only `LOGO` to 0.9 s later: the word lands, then a 200 ms fade into the joining screen).
+- **Skip:** a tap after 0.3 s jumps to `SLIDE`. That tap must not press a menu button (swallow the `click` while `data-splash` is set).
+- **Checks:** skipped when `navigator.webdriver` is true unless the address has `?splash=1`, so no existing browser check waits for it.
+
+#### 9bw.D Full or short (build 2)
+New pure module `src/ui/fx/pace.ts` with a test:
+- `slapPace(log, quick)` and `jokerPace(log, quick)` → `'full' | 'short'`. Count `slapped` / `jokerPlayed` events in `session.log` since the last `roundStarted`, including the one being shown: 1 → full, more → short. `quick` (Fast forward or Skip, `quickMode()`) → always short. A slap that ends the round (`popup.over` set) → always full.
+- The log is already sent to every phone, so all phones choose the same; no message changes.
+- **Computer speed "Fast" does not change this** (see `PROJECT.md` 12aq).
+
+#### 9bw.E A normal card (build 2)
+- Today: `.trick-play.new` with `drop-in`, the same for everyone. New: the card travels 300 ms from where it was played.
+- Own card: from its place in the hand. Add `data-card="<id>"` to hand cards in `handBlock` and read the rectangle in `absorb` **before** `update()` (the old page is still there). Anyone else: from the middle of their `[data-seat]`, as a card back that turns over half way (squash to 0 and back, swapping a temporary `.card-back` cover for the face). One-phone games: own-card path for the player holding the phone.
+- Use the element's own `animate()` (no canvas), ease-out, 18 px arc, small settle as in `SC.card`. `rotate` and `translate` are set by `roundTable` on the element: animate `transform` only.
+- A redraw rebuilds the element. Keep `{ key: round:trickNumber:index, from, startedAt }` in a small map; in `afterRender()` re-attach a running flight with `currentTime = now - startedAt`, so a redraw never restarts or cuts it. Remove the `drop-in` rule's use here.
+- No wait is added: the next player may play while a card travels. Not while `quickMode()` (cards just appear).
+
+#### 9bw.F Slap (build 2)
+`TrickAnim` gets `pace: 'full' | 'short' | null` (null: no slap, or reduced motion → today's path, unchanged).
+1. **Slam** starts when the trick ends, in place of the 700 ms hold: the slapping card flies from the hand or seat (9bw.E's rectangles; another player's card turns over in the first half) to the middle: 300 ms full, 220 ms short. The trick's own last card is hidden (`.fx-hide`) while the canvas draws it. `sfx('slap', …)` plays on the hit, with the same clip rules as now.
+2. **Burst** behind the slapping card, the card large and in front, the word across its bottom edge: `SC.slap` / `SC.slap2`. **The card's corner number and suit must never be covered.** Any card can be the slapping card: take it from the last of `a.plays`.
+3. **Full:** the `slap` pop-up (or `roundEnd` with head `slap`) stays in the queue exactly as now (tap in single player; 3.5 s or everyone tapped in multiplayer; who's-done row; countdown). For it `popupLayer()` draws a see-through pop-up, class `fx-slap`: no box, no word, only the "X slapped Y" plate, the small line and the hint or countdown, placed under the burst. The scene holds at its last pre-`BOOM` moment until the pop-up closes, then plays from `BOOM`.
+4. **Short:** no pop-up. In `absorb` drop the `slap` pop-up (never a `roundEnd` one) from `fresh` **before** `stampPopups`, so queue times stay the same on every phone. "X slapped Y" is on the canvas plate. Total 1.35 s, no tap. Still add its line to "What happened" (`logWhatHappened` gets the list before the drop).
+5. **Cards to the slapped player:** the canvas flies every card of the trick to that seat (any number of cards, 60 ms apart, at most 240 ms spread), the seat rocks (`.seat-hit`, 250 ms CSS), then `trickAnim = null` as `flyTrick`'s callback does now. `flyTrick` stays for tricks without a slap.
+6. `trickAnimating()` stays true for the whole scene, so computers wait as they do today.
+7. The last trick corner, voice, reactions and the Street Fighter egg are unchanged.
+
+#### 9bw.G Joker (build 2)
+- On `jokerPlayed`: `SC.joker` (full, 2.0 s) or `SC.joker2` (short, 1.0 s) from the player's hand or seat to the joker's place in the trick. The trick's own joker card is hidden until it lands. Keep the joker notice and sound as now.
+- Full only: computers wait for it (`bots.ts`: add `fxHolding()` beside `trickAnimating()` on both lines that use it). People never wait: a tap anywhere or the next card ends it early (a capture `pointerdown` listener that does **not** swallow the tap).
+- A joker that ends the trick: the scene finishes first, then the normal end of trick.
+
+#### 9bw.H Ultimate Round, winner, last place (build 3)
+- **Ultimate Round:** on `roundStarted` with `ultimate: true`: play `SC.ult` (3.1 s), then `startShuffle()`. `shuffling()` must be true the whole time (set `shuffleUntil` to cover both), so the deal and the computers wait. A tap skips it on that phone only; the deal still starts when the host's is over.
+- **Winner:** on a live `sessionEnded` (never when reopening a finished game), once the last pop-up is closed: `SC.win` (3.9 s) over the game-over screen, then it fades out (300 ms) to show the standings. One winner: their name (shrunk to fit 270 units, cut with "…" after 14 letters) and "wins the game!"; on their own phone the name is "You" and the line "win the game!". Shared win: the word "Draw!" and the names on the plate. A tap ends it. The current fanfare sound plays as now, once.
+- **Last place:** the `roundEnd` pop-up with head `over`, `pathetic` or `haha`: colour drains, cards rain (`SC.last`), the word stamps in, and the pop-up is see-through (`fx-last`) with only its text lines, the hint or countdown. Word: `PATHETIC!!!` for `over` and `pathetic`, `HAHAHA!` for `haha`. Head `slap`: the full slap only, no card rain. "Both out on jokers" and any Skip: today's pop-up, no scene. When the pop-up closes the scene fades in 250 ms.
+- Where the `saturation` blend mode is not supported, only darken.
+
+#### 9bw.I Checks
+- Unit: `pace.test.ts` (first, later, new round, round-ending, quick, joker counted apart from slaps), `fx-styles.test.ts` (every theme has every field; every logo is "Pubby"), a flight-map test (a redraw keeps the start time).
+- New `testbed/fx_check.py` (add to `run_checks.py` for `src/ui/fx/`): `?splash=1` ends with the menu visible and `data-splash` gone; tap skips and presses nothing; blocked pictures show the menu within 2 s; `#room=` uses the short one; after every scene the canvas is empty and `trickAnimating()` is false; a forced slap with each suit leaves the corner visible (screenshot); no page errors at 390×844, 360×640, 740×360, 1024×768.
+- `theme_check.py`: the logo-font checks now read the theme's recipe, not `h1`'s computed font. `flash_check.py`, `popups_check.py`, `lasttrick_check.py`, `solo_check.py` must pass; where one looks for the SLAP! word in the page, look for `.fx-slap` instead.
+- Test builds: "Show all pop-ups" (`previewpops.ts`) gets buttons for each scene.
+
+#### 9bw.J Builds and phone checklist
+Build 1 = A, B, C (**5.0.0**). Build 2 = D, E, F, G (**5.1.0**). Build 3 = H (**5.2.0**). A playable test build, then the user's OK, before each push.
+1. Build 1: open the app in each style: right splash, smooth into the menu, no jump. Tap skips. Join by link: short version. Flight mode: still plays.
+2. Build 2: normal cards come from the right player. First slap of a round is full and waits; the next is short and carries on alone; the slapping card can always be read. First joker full, then short. Two phones show the same version together.
+3. Build 3: Ultimate Round intro then the deal; winner; last place, with a forfeit and without.
+4. Every build: no stutter, nothing flashes.

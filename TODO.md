@@ -872,7 +872,7 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [ ] After the 4.4.0 push: one online start, then flight mode, check every style's cards and music.
 - [ ] Classic contrast in theme_check (Yes, No, haha burst: 3 fails, the same on 4.3.0): separate fix if wanted.
 - [ ] sound_check "menu music on the setup screen" is late with 4.4.0 (card and music downloads start together); netvotes_check page-error check saw failed loads. Look into both.
-- [ ] LATER (user idea 2026-12-12, no plan yet): a splash screen at start that fades in and out before the menu; while it shows, the menu music, the current style's cards (and anything else needed) load, so the menu music can start straight away instead of after silence. User answered 1, 2, 3 and 5 on 2026-12-12 (deck shuffles then reveals the logo, 2 to 3 s, every start, logo only when joining by link); sound and two small points still open, see `PROJECT.md` 12b "Splash screen".
+- [x] Planned 2026-12-15 as `CODE.md` 9bw. Was: LATER (user idea 2026-12-12): a splash screen at start that fades in and out before the menu; while it shows, the menu music, the current style's cards (and anything else needed) load, so the menu music can start straight away instead of after silence. User answered 1, 2, 3 and 5 on 2026-12-12 (deck shuffles then reveals the logo, 2 to 3 s, every start, logo only when joining by link); sound and two small points still open, see `PROJECT.md` 12b "Splash screen".
 
 ## Plan 9bt (4.5.0): the slap trap, smarter jokers, The Crafty One (`CODE.md` 9bt, `PROJECT.md` 12ao; APPROVED 2026-12-13)
 - [x] Opus: 12 Dec recording analysed (slap trap, obvious missing suits, jokers, players); plan written.
@@ -891,3 +891,11 @@ Sound board saved in `design/music-board/` (open `index.html` through a local we
 - [ ] Haiku helper builds 9bu (A to E).
 - [ ] Opus review, arena gates (9bu.D.3), full checks, test build 4.6.0.
 - [ ] User phone test, then push.
+
+## Plan 9bw (5.0.0 to 5.2.0): splash, raised logos, game animations (`CODE.md` 9bw, `PROJECT.md` 12aq)
+- [x] Concepts made and approved by the user 2026-12-15 (`design/animations/`).
+- [x] Opus: plan written 2026-12-15.
+- [x] User approved the plan and the two picks in `PROJECT.md` 12aq (2026-12-15).
+- [ ] Build 1 (5.0.0): effects layer, raised logos, splash.
+- [ ] Build 2 (5.1.0): normal card, slap, joker.
+- [ ] Build 3 (5.2.0): Ultimate Round, winner, last place.

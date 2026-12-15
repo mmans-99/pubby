@@ -2,6 +2,11 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-15 (Opus) — splash, raised logos and game animations: concepts and plan 9bw (docs and design only)
+- The user sent a short clip of an opening (fan, SLAP!, burst, gold logo) and asked for something like it. Two playable concept pages made, in all six styles: the opening sliding into the menu, and game moments (normal card, slap, joker, Ultimate Round, winner, last place).
+- User's choices: all logos read "Pubby", no tagline, 3.8 s, silent; first slap and joker of a round full, then short; no tap on a short slap; the slapping card must stay readable (the burst hid it, so the card now sits in front).
+- Plan `CODE.md` 9bw / `PROJECT.md` 12aq written: three builds, 5.0.0, 5.1.0, 5.2.0. The user confirmed two picks (Fast speed keeps the full versions; PATHETIC!!! for everyone who comes last) and the push. No app code changed, version still 4.5.0. `CLAUDE.md` checked, no change needed.
+
 ## 2026-12-14 (Opus) — 14 Dec game added as a recording, checked against the styles (docs and data only)
 - Added the latest game (14 Dec, 23:37, online, 4.5.0, 11 regular rounds, four people and the Speedster AI) as `testbed/recordings/2026-12-14.json`. Only that game; the same upload also has the 12 and 13 Dec games, already covered or not added. No code changed, version still 4.5.0.
 - Checked it against the 4.5.0 values in `playstyles.ts`: the Tortoise and the Speedster AI are close on lead and follow timing and on low- and high-lead shares. No style change is indicated by one game of 11 rounds. Plan 9bu stays on hold (`CODE.md` 9bu data line, `PROJECT.md` 12ap status, `TODO.md`).

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="classic"><head><meta charset="utf-8"><title>Pubby game animations</title>
+<meta name="claude:search" content="Animation concepts for moments in the card game Pubby, played on a mock card table: a normal card, a slap, a joker, the Ultimate Round intro, winning the game and coming last. Pick a moment and one of six table styles, then replay it at full or slow speed.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@FONTS@
+@THEMES@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{display:flex;flex-direction:column}
+#stage{flex:1 1 0;min-height:0;min-width:0;position:relative}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bar{flex:none;background:#101112;color:#fff;padding:8px 8px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font:600 14px system-ui,sans-serif}
+.row{display:flex;justify-content:center;align-items:center;gap:6px}
+#bar button{border:0;font:inherit;color:#fff;background:none;min-height:42px;border-radius:10px;padding:0}
+#moments{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:560px;width:100%;justify-self:center}
+#moments button{min-width:0;white-space:nowrap;background:#26282b;font-size:clamp(11.5px,3.2vw,14px)}
+#moments [aria-pressed=true]{background:#fff;color:#111}
+#styles{gap:clamp(0px,1vw,6px)}#styles button{min-width:36px;height:48px;display:grid;place-items:center}
+#styles img{width:28px;height:39px;border-radius:3px;display:block}
+#styles [aria-pressed=true] img{outline:3px solid #fff;outline-offset:2px}
+#styles .t{padding:0 5px}
+#bar button:focus-visible{outline:3px solid #f2c14e;outline-offset:1px}
+@media(orientation:landscape) and (max-height:560px){body{flex-direction:row}#bar{width:196px;align-content:center}.row{flex-wrap:wrap}#moments{grid-template-columns:repeat(2,minmax(0,1fr))}#moments button{min-height:40px}#styles button{min-width:54px}}
+</style></head><body>
+<div id="stage"><canvas id="c" role="img" aria-label="Pubby table with the chosen animation"></canvas></div>
+<div id="bar"><div class="row" id="moments" role="group" aria-label="Moment"></div><div class="row" id="styles" role="group" aria-label="Table style"></div></div>
+<script>{

@@ -465,7 +465,7 @@ Chosen from a sample page the user listens to on their phone: **Pubby sound samp
 - Every other effect and all the music stay as they are.
 - Some files are not Pubby's own (KPatience card sounds, two downloaded clips, and Capcom's Street Fighter clips). Their licences must be checked, and the Street Fighter clips cleared with Capcom or removed, before Pubby is published anywhere public (`CODE.md` 9bj.H).
 
-**Splash screen (user idea 2026-12-12, for later, no plan yet):** when the app starts, a splash shows, then the menu appears. While it shows, the app loads what the first screens need: the menu music of the current set and the current style's cards. Aim: the menu music starts straight away, with no silent start.
+**Splash screen (user idea 2026-12-12; planned 2026-12-15, see 12aq, which replaces the answers below):** when the app starts, a splash shows, then the menu appears. While it shows, the app loads what the first screens need: the menu music of the current set and the current style's cards. Aim: the menu music starts straight away, with no silent start.
 User answers (2026-12-12):
 1. **Look:** the Pubby logo. A deck of cards (in the current style) shuffles, then moves out of the way to reveal the logo.
 2. **Length:** 2 to 3 seconds, enough to load what the menu needs.
@@ -1307,6 +1307,19 @@ Answer these in any order. Each one unblocks part of the build.
   2. Computers (Normal and Hard, every type) give up a last two when it is lost in every one of 24 imagined hands of the other player, not only when proven with the exact hand. They still play on whenever any imagined hand has a winning line. Checked in the arena against the real hands: at most 2% of give-ups may be rounds that could still have been won.
 - **Answered (user 2026-12-14):** 1. Deal again stays as it is (computers vote yes only on the worst quarter of hands). 2. New shown lines OK: Schemer "Saves high cards for late, slaps from short suits, guards its hand." Wildcard "Big leads early, then plays it safe. Never calls Deal again."
 - **Status:** plan written 2026-12-14; **on hold** (user: "Keep it in the plan for now, no coding. I want to get more rounds in before I change anything"). 2026-12-14: one more game recorded (`testbed/recordings/2026-12-14.json`, 11 rounds). Checked against the 4.5.0 numbers in `playstyles.ts`: the Tortoise and the Speedster AI are close on timing and on the share of low leads (the AI's low-lead share 58% against 52%); no change is indicated by this game alone. When more recordings come in, Opus re-runs the per-person numbers and the head-to-head arena, updates 9bu, and asks again before any build.
+
+### 12aq. Splash screen, raised logos and game animations (PLAN, user 2026-12-15; build guide `CODE.md` 9bw; targets **5.0.0**, **5.1.0**, **5.2.0**; APPROVED by the user 2026-12-15 12:59)
+- **Concepts (playable):** opening https://claude.ai/artifact/WMi1DXYEQtxaZcNH6pMRur, game moments https://claude.ai/artifact/17yArHmxcVCAyzAkHibntC. Source in `design/animations/`.
+- **Splash (replaces the 2026-12-12 idea in 12b):** fades in, cards fan out, a slap scatters the deck, the logo lands with the A♠, K♥ and joker above it, then slides to the top as the menu buttons rise. 3.8 s, silent, every start, in the style saved on the phone (Classic for a new visitor). A tap skips to the menu. Joining by link or QR code: the logo only.
+- **Logos:** one raised logo per table style; all read "Pubby". No tagline.
+- **Normal card:** travels from the player's hand or seat to the trick (0.3 s); other players' cards turn over on the way.
+- **Slap and joker:** full for the first of each round, short after that. A slap that ends the round is always full. Fast forward and Skip: always short.
+- **Short slap:** no tap, the game carries on by itself. The full slap waits as it does now.
+- **The slapping card stays large and readable during the slap** (user: "no one can really see what card is the player slapping with").
+- **Ultimate Round intro, winner, last place:** always full; a tap skips them.
+- **Opus's picks, confirmed by the user 2026-12-15 ("Yes they're fine now"):**
+  1. Computer speed Fast does **not** force the short versions. The user always plays on Fast, so otherwise they would never see the full ones.
+  2. PATHETIC!!! now shows for everyone who comes last, not only after a forfeit. A round that ends on a slap shows SLAP!, and one that ends on a lower last card shows HAHAHA!, as now.
 
 ## Recording games for AI tuning (user 2026-11-22 09:27; build `CODE.md` 9au, 3.2.3)
 

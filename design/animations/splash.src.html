@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="classic"><head><meta charset="utf-8"><title>Pubby opening animation</title>
+<meta name="claude:search" content="A concept for how the card game Pubby opens. The screen fades in, cards fan out, a SLAP! burst scatters the deck, a raised Pubby logo lands with three cards above it, then slides to the top as the main menu buttons rise in. Six table styles can be switched, with replay and slow motion.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@FONTS@
+@THEMES@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--t-text);font:16px/1.4 var(--t-font-body);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+main{position:fixed;inset:0 0 72px;max-width:520px;margin:auto;padding:12px 16px 4px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+#slot{flex:1 1 0;min-height:120px;max-height:290px}
+.stack{display:flex;flex-direction:column;gap:clamp(7px,1.5dvh,12px)}
+.big{white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:clamp(40px,7.6dvh,56px);border:0;padding:0 16px;font-weight:700;font-size:1.1rem;border-radius:var(--t-btn-radius);font-family:var(--t-btn-font);text-transform:var(--t-btn-case);letter-spacing:var(--t-btn-ls);background:var(--t-tile);color:var(--t-tile-ink);box-shadow:inset 0 0 0 1px var(--t-tile-line);opacity:0;will-change:transform}
+html[data-theme=warehouse] .big{font-size:min(.98rem,3.7vw);letter-spacing:.01em;padding:0 10px}
+html[data-theme=deco] .big{text-transform:none;letter-spacing:.04em}
+.big svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bar{position:fixed;left:0;right:0;bottom:0;height:68px;display:flex;align-items:center;justify-content:center;gap:clamp(0px,1vw,4px);background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+#bar.on{opacity:1;pointer-events:auto}
+#bar button{border:0;background:none;padding:0;min-width:38px;height:52px;color:#fff;display:grid;place-items:center;border-radius:8px}
+#bar img{width:28px;height:39px;border-radius:3px;display:block}
+#bar [aria-pressed=true] img{outline:3px solid #fff;outline-offset:2px}
+#bar .t{font:600 14px system-ui,sans-serif;padding:0 6px}
+button:focus-visible{outline:3px solid var(--t-accent);outline-offset:2px}
+@media(orientation:landscape) and (max-height:560px){main{max-width:900px;flex-direction:row;align-items:center;gap:24px}#slot{align-self:stretch;max-height:none}.stack{flex:1 1 0}.big{height:clamp(38px,13dvh,52px)}}
+</style></head><body>
+<canvas id="c" role="img" aria-label="Pubby"></canvas>
+<main><div id="slot"></div><div class="stack" id="menu">
+<button class="big"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M9.5 16.5h5"/></svg>Play against the computer</button>
+<button class="big"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Multiplayer</button>
+<button class="big">Profiles (4)</button><button class="big">Past games (12)</button><button class="big">Exit Pubby</button></div></main>
+<div id="bar" role="group" aria-label="Concept controls"></div>
+<script>{
+// Per style: page colours, slap colours, logo recipe
+const T={
+classic:{name:'Classic',bg:['#1a4f20','#133d18','#0c2b10'],glow:'52,140,62',r:.07,comet:[255,190,70],
+ slap:{f:'Slap',w:400,s:104,out:'#1d1d1b',edge:'#ffb300',in:['#fffbd0','#ffeb3b','#ffd21f'],txt:['#ff5a4d','#e53935','#b71c1c'],st:'#1d1d1b'},
+ logo:{t:'Pubby',f:'Alfa Slab One',w:400,s:92,ls:1,face:['#fff3b8','#f7cf5c','#eeb02f','#c97f14'],hi:'#fffbe6',lo:'#8f5208',side:['#a31717','#5c0909'],rim:'#2a0c04',d:11}},
+pub:{name:'Modern pub',bg:['#241d16','#14110e','#0c0a08'],glow:'96,66,36',r:.07,comet:[230,180,95],
+ slap:{f:'Alfa Slab One',w:400,s:78,out:'#14110e',edge:'#8f2420',in:['#e0675e','#c43a33','#b8322c'],txt:['#ffffff','#fbf6ea','#e6d5b0'],st:'#14110e'},
+ logo:{t:'Pubby',f:'Fraunces',w:900,s:100,ls:1,face:['#fbe6b4','#e0b667','#c08f40','#8d6224'],hi:'#fff6da',lo:'#5f3d10',side:['#2c6b4f','#0f2d20'],rim:'#070503',d:10}},
+modern:{name:'Clean modern',bg:['#142023','#0c1214','#080c0e'],glow:'30,105,100',r:.1,comet:[255,181,71],
+ slap:{f:'Bricolage Grotesque',w:800,s:88,out:'#0c1214',edge:'#b32f34',in:['#ff8b8d','#f05a5f','#e5484d'],txt:['#ffffff','#ffffff','#ffe9d0'],st:'#0c1214'},
+ logo:{t:'Pubby',f:'Bricolage Grotesque',w:800,s:104,ls:-3,face:['#ffffff','#ffffff','#eef3f2','#cfdad8'],hi:'#ffffff',lo:'#a9b8b6',side:['#ffb547','#b86f0c'],rim:'#080c0e',d:9}},
+deco:{name:'Speakeasy',bg:['#171614','#0b0b0c','#060606'],glow:'110,88,36',r:.07,comet:[240,205,110],
+ slap:{f:'Limelight',w:400,s:82,out:'#d8b65c',edge:'#121212',in:['#3a3018','#1c180e','#121212'],txt:['#fff3c8','#d8b65c','#a37e2c'],st:'#0b0b0c'},
+ logo:{t:'Pubby',f:'Limelight',w:400,s:104,ls:3,face:['#fff6d2','#ecd080','#cfa544','#8f6a1e'],hi:'#fffdf0',lo:'#5e4310',side:['#6b5420','#221a08'],rim:'#000000',d:9,line:'#d8b65c'}},
+neon:{name:'Neon 80s',bg:['#1c0f3a','#160b2e','#2a0f45'],glow:'150,40,150',r:.08,comet:[255,120,200],
+ slap:{f:'Righteous',w:400,s:88,out:'#3ee6ff',edge:'#7d0f52',in:['#ff8fd0','#e0479a','#c2187a'],txt:['#ffffff','#ffffff','#bff6ff'],st:'#160b2e'},
+ logo:{t:'Pubby',f:'Righteous',w:400,s:104,ls:2,face:['#ffe3f3','#ff8fcb','#ff4fa8','#c81a86'],hi:'#ffffff',lo:'#8a0b62',side:['#3ee6ff','#1465a8'],rim:'#0d0620',d:9,glow:'#ff4fa8'}},
+warehouse:{name:'Warehouse',bg:['#1b1d1f','#111213','#0a0a0b'],glow:'30,90,105',r:.06,comet:[90,220,255],
+ slap:{f:'Archivo Black',w:400,s:78,out:'#0a0a0a',edge:'#8f1219',in:['#ff6a70','#e0323a','#d81f28'],txt:['#ffffff','#ffffff','#dfe3e6'],st:'#0a0a0a'},
+ logo:{t:'Pubby',f:'Archivo Black',w:400,s:92,ls:-1,face:['#ffffff','#d9dde0','#9aa1a7','#e3e6e8'],hi:'#ffffff',lo:'#5a6065',side:['#19d3ff','#075a73'],rim:'#050506',d:9}}};
+const KEYS={A:'spades-14',K:'hearts-13',J:'joker',C:'clubs-2',B:'back'};
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d'),bar=$('bar'),btns=[...document.querySelectorAll('.big')];
+const HIT=1.0,BOOM=1.5,LOGO=1.92,SLIDE=2.78,END=3.8,TAU=Math.PI*2,CW=104;
+let W,H,D,u,far,dock,th='classic',S=null;const cache={};
+const cl=x=>x<0?0:x>1?1:x,seg=(t,a,b)=>cl((t-a)/(b-a)),mix=(a,b,k)=>a+(b-a)*k;
+const out=x=>1-(1-x)**3,io=x=>x<.5?4*x**3:1-(2-2*x)**3/2,back=(x,s=1.7)=>1+(s+1)*(x-1)**3+s*(x-1)**2;
+const rnd=i=>{const x=Math.sin(i*127.1+11.7)*43758.5453;return x-Math.floor(x)};
+function size(){D=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;u=Math.min(W/360,H/400,2.2);far=Math.hypot(W,H)/2/u+110;
+ const r=$('slot').getBoundingClientRect();dock={x:r.left+r.width/2,y:r.top+r.height/2,s:Math.min(r.width/320,r.height/196,1.5)}}
+function cardSprite(im,r){const c=document.createElement('canvas'),p=30,m=document.createElement('canvas');m.width=400;m.height=560;let x=m.getContext('2d');x.beginPath();x.roundRect(1,1,398,558,400*r);x.clip();x.drawImage(im,0,0,400,560);
+ c.width=460;c.height=620;x=c.getContext('2d');x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=22;x.shadowOffsetY=9;x.drawImage(m,p,p);return c}
+// Raised logo: rim, stacked side layers, then a face with a lit top edge and shaded bottom edge
+function logoSprite(L){const q=4,w=420,h=170,c=document.createElement('canvas');c.width=w*q;c.height=h*q;const x=c.getContext('2d');
+ const set=(x,s)=>{x.font=`${L.w} ${s}px "${L.f}"`;x.letterSpacing=L.ls+'px';x.textBaseline='alphabetic';x.lineJoin='round'};
+ set(x,L.s);const full=L.t+(L.dot||'');const fs=L.s*Math.min(1,292/x.measureText(full).width);
+ x.scale(q,q);set(x,fs);const tw=x.measureText(L.t).width,fw=x.measureText(full).width,m=x.measureText('P'),cap=m.actualBoundingBoxAscent,X=w/2-fw/2,Y=h/2+cap/2-4;
+ const put=(x,f,dx,dy,st)=>{const a=st?'strokeText':'fillText';x[a](full,X+dx,Y+dy);};
+ x.save();x.shadowColor=L.glow||'rgba(0,0,0,.6)';x.shadowBlur=(L.glow?22:16)*q;x.shadowOffsetY=(L.glow?0:8)*q;x.lineWidth=8;x.strokeStyle=x.fillStyle=L.rim;put(x,0,0,L.d,1);x.restore();
+ x.lineWidth=8;x.strokeStyle=L.rim;for(let i=L.d;i>=0;i--)put(x,0,0,i,1);
+ if(L.line){x.lineWidth=10.5;x.globalCompositeOperation='destination-over';x.strokeStyle=L.line;for(let i=L.d;i>=0;i--)put(x,0,0,i,1);x.globalCompositeOperation='source-over'}
+ const hex=(a,b,k)=>'rgb('+[1,3,5].map(i=>Math.round(mix(parseInt(a.substr(i,2),16),parseInt(b.substr(i,2),16),k)))+')';
+ for(let i=L.d*2;i>0;i--){x.fillStyle=hex(L.side[0],L.side[1],i/(L.d*2));put(x,0,0,i/2)}
+ const f=document.createElement('canvas');f.width=c.width;f.height=c.height;const y=f.getContext('2d');y.scale(q,q);set(y,fs);
+ y.fillStyle='#fff';put(y,0,0,0);y.globalCompositeOperation='source-atop';y.fillStyle=L.hi;y.fillRect(0,0,w,h);
+ // shaded lower edge, then the face inset from both
+ const layer=(fill,dx,dy)=>{const n=document.createElement('canvas');n.width=c.width;n.height=c.height;const z=n.getContext('2d');z.scale(q,q);set(z,fs);z.fillStyle=fill;z.fillText(full,X+dx,Y+dy);y.save();y.setTransform(1,0,0,1,0,0);y.drawImage(n,0,0);y.restore()};
+ layer(L.lo,1.1,1.5);
+ const n=document.createElement('canvas');n.width=c.width;n.height=c.height;const z=n.getContext('2d');z.scale(q,q);set(z,fs);const gr=z.createLinearGradient(0,Y-cap,0,Y+cap*.22);[0,.42,.56,1].forEach((s,i)=>gr.addColorStop(s,L.face[i]));z.fillStyle=gr;z.fillText(full,X,Y);
+ if(L.dot){z.globalCompositeOperation='source-atop';z.fillStyle=L.dotc||'#ffb547';z.fillRect(X+tw-L.ls,0,w,h);z.globalCompositeOperation='source-over'}
+ z.globalCompositeOperation='destination-in';z.fillText(full,X+.9,Y+1.3);z.fillText(full,X-.3,Y-1.1);y.drawImage(n,0,0,w,h);
+ y.globalCompositeOperation='source-over';x.drawImage(f,0,0,w,h);
+ return{c,f,w,h}}
+async function load(k){if(cache[k])return cache[k];const t=T[k],o={t};await Promise.all([...Object.entries(KEYS).map(async([a,n])=>{const i=new Image;i.src=`cards/${k}/${n}.webp`;await i.decode();o[a]=cardSprite(i,t.r)}),
+ document.fonts.load(`${t.logo.w} 90px "${t.logo.f}"`,'Pubby'),document.fonts.load(`${t.slap.w} 90px "${t.slap.f}"`,'SLAP!')]);o.logo=logoSprite(t.logo);return cache[k]=o}
+const tmp=document.createElement('canvas');
+function card(k,x,y,r,s=1,a=1,flip=1){if(a<=0)return;g.save();g.globalAlpha*=a;g.translate(x,y);g.rotate(r);g.scale(s*flip,s);const q=CW/400;g.drawImage(S[k],-230*q,-310*q,460*q,620*q);g.restore()}
+function bg(t){const c=S.t.bg,r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,c[0]);r.addColorStop(.45,c[1]);r.addColorStop(1,c[2]);g.fillStyle=c[2];g.fillRect(0,0,W,H);g.save();g.translate(W/2,0);g.scale(W*1.2,H*(th=='classic'?.8:1.1));g.fillStyle=r;g.fillRect(-1,0,2,2);g.restore();
+ const a=1-seg(t,SLIDE,END-.2);if(a>0){const q=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.55);q.addColorStop(0,`rgba(${S.t.glow},${.5*a})`);q.addColorStop(1,`rgba(${S.t.glow},0)`);g.fillStyle=q;g.fillRect(0,0,W,H)}}
+function star(x,y,R,r,rot){g.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5,d=i%2?r:R;g.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}g.closePath()}
+function spikes(R){g.beginPath();const n=17;for(let i=0;i<n*2;i++){const a=i/n*Math.PI-.1,d=i%2?R*(.62+.06*rnd(i+4)):R*(.88+.24*rnd(i*3+4));g.lineTo(Math.cos(a)*d*1.16,Math.sin(a)*d*.86)}g.closePath()}
+function puff(x,y,s){g.save();g.translate(x,y);g.scale(s,s);const b=[[0,0,15],[-14,5,11],[14,4,12],[-6,-10,11],[8,-9,10],[2,9,11]];
+ for(const[c,e]of[[S.t.slap.out=='#d8b65c'||S.t.slap.out=='#3ee6ff'?S.t.slap.out:'#1d1d1b',2],['#fff',0]]){g.fillStyle=c;for(const[p,q,r]of b){g.beginPath();g.arc(p,q,r+e,0,TAU);g.fill()}}g.fillStyle='#dfe4e0';g.beginPath();g.arc(5,9,7,0,TAU);g.fill();g.restore()}
+function slap(t){const inn=seg(t,HIT,HIT+.17),gone=seg(t,BOOM+.06,BOOM+.32);if(!inn||gone>=1)return;const c=S.t.slap;
+ const s=Math.max(.001,.88*back(inn,2.6)*(1+.025*Math.sin((t-HIT)*34)*(1-gone))*(1-gone**2));
+ for(let i=0;i<6;i++){const a=[-2.45,-.75,.62,2.5,-.2,3.3][i],d=mix(60,i>3?150:138,out(seg(t,HIT,HIT+.35))),z=mix(.3,[1.25,1.05,1.2,1.05,.6,.6][i],out(seg(t,HIT,HIT+.22)))*(1-seg(t,BOOM,BOOM+.24)**2);if(z>.02)puff(Math.cos(a)*d*1.02,Math.sin(a)*d*.8-8*seg(t,HIT,BOOM),z)}
+ g.save();g.scale(s,s);g.rotate(-.05);g.lineJoin='round';g.save();g.translate(5,7);spikes(140);g.fillStyle='rgba(0,0,0,.35)';g.fill();g.restore();
+ spikes(140);g.fillStyle=c.edge;g.fill();g.lineWidth=6;g.strokeStyle=c.out;g.stroke();spikes(114);const q=g.createRadialGradient(0,0,10,0,0,120);c.in.forEach((k,i)=>q.addColorStop([0,.55,1][i],k));g.fillStyle=q;g.fill();
+ g.rotate(-.1);g.font=`${c.w} ${c.s}px "${c.f}"`;g.letterSpacing='0px';const m=g.measureText('SLAP!').width,z=Math.min(1,196/m);g.scale(z,z);g.textAlign='center';g.textBaseline='middle';g.lineWidth=17;g.strokeStyle=c.st;g.strokeText('SLAP!',4,9);g.strokeText('SLAP!',0,3);
+ const f=g.createLinearGradient(0,-38,0,42);c.txt.forEach((k,i)=>f.addColorStop(i/2,k));g.fillStyle=f;g.fillText('SLAP!',0,3);g.restore()}
+const path=p=>{const a=.75+p*TAU*1.02,R=mix(170,160,p);return[Math.cos(a)*R,Math.sin(a)*R*.95]};
+function comet(t){const A=1.78,B=2.6;if(t<A||t>3.2)return;const p=seg(t,A,B),e=x=>x*x*(3-2*x),c=S.t.comet,col=(k,a)=>`rgba(${c.map(v=>mix(v,255,k*k*.6)|0)},${a})`;
+ if(t<B+.15){const fade=1-seg(t,B-.1,B+.15);for(let i=0;i<34;i++){const q=e(p)-i*.0075;if(q<0)break;const[x,y]=path(q),[x2,y2]=path(q+.0085),k=1-i/34;g.strokeStyle=col(k,k**1.5*fade);g.lineWidth=6.5*k+.4;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke()}
+  const[x,y]=path(e(p)),q=g.createRadialGradient(x,y,0,x,y,22);q.addColorStop(0,col(1,fade));q.addColorStop(.3,col(.4,.5*fade));q.addColorStop(1,col(0,0));g.fillStyle=q;g.fillRect(x-22,y-22,44,44)}
+ for(let i=0;i<70;i++){const b=A+(B-A)*i/70,age=t-b,L=.3+.35*rnd(i);if(age<0||age>L)continue;const[x,y]=path(e(i/70)),k=1-age/L;g.fillStyle=col(rnd(i+9),k);g.beginPath();g.arc(x+(rnd(i+3)-.5)*100*age,y+(rnd(i+5)-.5)*100*age+26*age*age,(.8+1.8*rnd(i+7))*k,0,TAU);g.fill()}}
+// The finished logo block: the A, K and joker sail back in and land above the raised word. One object, so it slides as one piece.
+function logo(t){const p=seg(t,LOGO,LOGO+.4);if(!p)return;const k=io(seg(t,SLIDE,SLIDE+.6)),s0=u*1.04;
+ g.save();g.translate(mix(W/2,dock.x,k),mix(H/2,dock.y,k));const z=mix(s0,dock.s,k);g.scale(z,z);
+ const land=(key,x,y,r,d,fx,fy,spin)=>{const q=seg(t,d,d+.42);if(!q)return;const e=out(q),b=back(q,1.2),far2=far*1.05;card(key,mix(fx*far2,x,e),mix(fy*far2,y,b),mix(spin,r,e),mix(1.15,.74,e))};
+ const tilt=Math.sin(seg(t,SLIDE,SLIDE+.75)*Math.PI)*.05;
+ land('A',-56,-31,-.24-tilt,2.14,-1,-.35,-5);land('J',56,-31,.24+tilt,2.22,1,-.35,5);land('K',0,-41,0,2.3,.1,-1.1,3.6);
+ const L=S.logo,s=mix(.1,1,back(p,2));g.translate(0,50);g.scale(s,s);g.globalAlpha=seg(t,LOGO,LOGO+.1);g.drawImage(L.c,-L.w/2,-L.h/2,L.w,L.h);g.globalAlpha=1;
+ const w=seg(t,2.36,2.82);if(w>0&&w<1){tmp.width=L.w*2;tmp.height=L.h*2;const x=tmp.getContext('2d');x.drawImage(L.f,0,0,tmp.width,tmp.height);x.globalCompositeOperation='source-in';const X=mix(20,L.w*2-20,w),f=x.createLinearGradient(X-60,0,X+60,40);f.addColorStop(0,'rgba(255,255,255,0)');f.addColorStop(.5,'rgba(255,255,255,.95)');f.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=f;x.fillRect(0,0,tmp.width,tmp.height);g.drawImage(tmp,-L.w/2,-L.h/2,L.w,L.h)}
+ g.restore()}
+function draw(t){g.setTransform(D,0,0,D,0,0);g.imageSmoothingQuality='high';bg(t);
+ btns.forEach((b,i)=>{const q=seg(t,SLIDE+.4+i*.06,SLIDE+.75+i*.06);b.style.opacity=seg(q,0,.7);b.style.transform=q<1?`translateY(${(1-back(q,1.3))*70}px)`:''});
+ let k=t>=HIT?Math.exp(-(t-HIT)*11):0;if(t>=BOOM)k+=.6*Math.exp(-(t-BOOM)*12);if(t>LOGO)k=0;
+ g.save();g.translate(W/2+Math.sin(t*95)*9*k*u,H/2+Math.cos(t*83)*11*k*u);g.scale(u*(1+.03*k),u*(1+.03*k));
+ const ft=seg(t,BOOM,BOOM+.75),fly=out(ft);
+ if(t>=BOOM&&ft<1)for(let i=0;i<14;i++){const a=i/14*TAU+.22+(rnd(i)-.5)*.3,d=mix(20,far,ft**.75)*(.85+.3*rnd(i+4)),f=Math.cos(rnd(i+21)*3+ft*(4+5*rnd(i+8)));card('B',Math.cos(a)*d,Math.sin(a)*d,a+ft*(rnd(i+2)-.5)*9,mix(.55,.95,ft),1,Math.max(Math.abs(f),.08))}
+ const c=S.t.comet;if(t>=BOOM&&t<BOOM+.6){const p=seg(t,BOOM,BOOM+.6);g.lineCap='round';for(let i=0;i<30;i++){const a=i/30*TAU+rnd(i)*.2,d=mix(50,far*.95,out(p))*(.6+.5*rnd(i+1)),l=mix(46,6,p);g.strokeStyle=i%2?`rgba(${c},${1-p})`:`rgba(251,246,233,${.8*(1-p)})`;g.lineWidth=2.4*(1-p)+.4;g.beginPath();g.moveTo(Math.cos(a)*d,Math.sin(a)*d);g.lineTo(Math.cos(a)*(d+l),Math.sin(a)*(d+l));g.stroke()}
+  for(let i=0;i<9;i++){const a=i/9*TAU+.5,d=mix(40,230+90*rnd(i),out(p));star(Math.cos(a)*d,Math.sin(a)*d,11,5,p*7+i);g.globalAlpha=1-p*p;g.fillStyle=`rgb(${c})`;g.fill();g.lineWidth=2;g.strokeStyle='#1d1d1b';g.stroke();g.globalAlpha=1}g.lineCap='butt'}
+ const o=seg(t,.12,.52),f=back(o,2.1),s=mix(.45,1,back(o,1.5)),al=seg(t,.1,.2),sq=t>=HIT?Math.exp(-(t-HIT)*9):0,br=Math.sin(t*5)*.012;
+ if(ft<1){const v=far*fly*1.1;card('A',-70*f-v*.95,10*f+v*.12,-.25*f-sq*.14-fly*4+br,s,al);card('J',70*f+v*.95,10*f+v*.16,.25*f+sq*.14+fly*4-br,s,al);card('K',0,-6*f-v*1.05,fly*3,s*(1-.05*sq),al)}
+ const q=seg(t,.75,HIT);if(q>0&&ft<1){const e=q**2.6,at=(z,a)=>card('C',mix(34,2,z),mix(-far-20,4,z),mix(.55,.07,z),mix(1.75,1.04,z)*(1+.06*sq),a);if(q<1)for(let i=4;i>0;i--)at(Math.max(0,e-i*.045),.13);if(!ft)at(e,1);else card('C',2+far*.2*fly,4+far*1.2*fly,.07-fly*5,1.04)}
+ const r=seg(t,HIT,HIT+.4);if(r>0&&r<1){g.strokeStyle=`rgba(251,246,233,${.7*(1-r)})`;g.lineWidth=10*(1-r);g.beginPath();g.arc(0,0,mix(40,240,out(r)),0,TAU);g.stroke()}
+ slap(t);comet(t);g.restore();logo(t);
+ const fl=t>=HIT?.35*(1-seg(t,HIT,HIT+.09)):0;if(fl>0){g.fillStyle=`rgba(255,250,220,${fl})`;g.fillRect(0,0,W,H)}
+ const dk=1-seg(t,0,.4);if(dk>0){g.fillStyle=`rgba(0,0,0,${dk})`;g.fillRect(0,0,W,H)}}
+let raf=0,now=END,rate=1;
+function play(r){cancelAnimationFrame(raf);rate=r;bar.classList.remove('on');let last=0;now=0;draw(0);const f=ts=>{if(last)now+=Math.min((ts-last)/1000,.05)*rate;last=ts;draw(Math.min(now,END));if(now<END)raf=requestAnimationFrame(f);else bar.classList.add('on')};raf=requestAnimationFrame(f)}
+const still=matchMedia('(prefers-reduced-motion:reduce)');
+async function pick(k,r=1){const o=await load(k);th=k;S=o;document.documentElement.dataset.theme=k;document.querySelectorAll('#bar [data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));size();if(still.matches){now=END;draw(END);bar.classList.add('on')}else play(r)}
+bar.innerHTML=Object.entries(T).map(([k,t])=>`<button data-k="${k}" aria-label="${t.name}" title="${t.name}"><img src="cards/${k}/back.webp" alt=""></button>`).join('')+'<button class="t" id="r">Replay</button><button class="t" id="s">Slow</button>';
+bar.onclick=e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.k)pick(b.dataset.k);else play(b.id=='s'?.3:1)};
+// Tap during the opening skips to the logo sliding into the menu
+addEventListener('pointerdown',()=>{if(now<SLIDE&&now>.3){now=SLIDE;rate=1}});
+addEventListener('resize',()=>{if(S){size();draw(Math.min(now,END))}});
+window.frame=async(k,t)=>{cancelAnimationFrame(raf);S=await load(k);th=k;document.documentElement.dataset.theme=k;cancelAnimationFrame(raf);size();now=t;draw(t)};
+pick('classic').then(()=>Object.keys(T).reduce((p,k)=>p.then(()=>load(k)),Promise.resolve()));
+}</script></body></html>
