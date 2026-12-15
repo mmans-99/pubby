@@ -221,8 +221,9 @@ export function puffDark(s: SlapStyle): string {
 /**
  * The SLAP! burst: it bangs in at `hit`, puffs out, and fades after `boom`. Everything is a function of t (seconds).
  * (The concept's slap(t); `c` is the style's slap block.)
+ * 9bw.F (5.1.0): `word: false` draws the burst alone (the slap scene draws the word on top of the card, 9bw.F.2).
  */
-export function slapBurst(g: CanvasRenderingContext2D, t: number, c: SlapStyle, hit: number, boom: number): void {
+export function slapBurst(g: CanvasRenderingContext2D, t: number, c: SlapStyle, hit: number, boom: number, word = true): void {
   const inn = seg(t, hit, hit + 0.17);
   const gone = seg(t, boom + 0.06, boom + 0.32);
   if (!inn || gone >= 1) return;
@@ -256,6 +257,10 @@ export function slapBurst(g: CanvasRenderingContext2D, t: number, c: SlapStyle, 
   g.fillStyle = q;
   g.fill();
   g.rotate(-0.1);
+  if (!word) {
+    g.restore();
+    return;
+  }
   g.font = `${c.w} ${c.s}px "${c.f}"`;
   g.letterSpacing = '0px';
   const m = g.measureText('SLAP!').width;

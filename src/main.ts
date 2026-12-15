@@ -7,6 +7,7 @@ import { applyTheme } from './ui/theme.ts';
 import { initStage } from './ui/fx/stage.ts';
 import { startSplash } from './ui/fx/splash.ts';
 import { initCover } from './ui/fx/cover.ts';
+import { installFxTestHook } from './ui/fx/testhook.ts';
 
 const target = document.getElementById('app');
 if (!target) throw new Error('Pubby: #app element missing');
@@ -19,5 +20,7 @@ initCover();
 const short = location.hash.startsWith('#lobby=') || location.hash.startsWith('#room=');
 startSplash({ short });
 startApp(target);
+// 9bw.P.6 (5.1.1): the test hook (PUBBY_TEST builds with ?fx=1 only; nothing in the real app).
+installFxTestHook();
 registerOffline();
 blockZoom();

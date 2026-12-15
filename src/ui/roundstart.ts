@@ -419,7 +419,10 @@ function hostDecidesStage(g: SavedGame): Child {
   const me = ownSeat(g);
   const decide = (yes: boolean): void => { send([{ type: 'hostDecides', by: s.hostId, yes }]); };
   const [yesWords, noWords] = hostButtonWords(s, v);
+  // 9bw.P.5 (5.1.1): the host's own cards come first, as on the voting screen (voteStage), so a tie vote on a redeal
+  // keeps them on screen. A one-phone game with no own seat keeps the vote alone (it is secret there).
   return h('div', { class: 'stack' },
+    v.kind === 'reshuffle' && me && !handHidden(s) ? handBlock(s, playerView(s, me), null) : null,
     voteCard(s, me, !!me, voteWho(s, v, !!me, me), [
       tieBand(s, v, !!me),
       h('div', { class: 'vote-buttons' },

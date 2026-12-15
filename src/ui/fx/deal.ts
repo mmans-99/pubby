@@ -65,7 +65,7 @@ function riffle(): void {
   if (!d) return;
   document.body.classList.add('fxon');
   const q = d.getBoundingClientRect();
-  const G = ghost(true);
+  const G = ghost(true, 28);
   const N = 20;
   const m = (N - 1) / 2;
   const k = 1.5;
@@ -233,7 +233,7 @@ export function dealAfterPaint(): void {
       before = null;
       pending = {};
       dealLayer?.remove();
-      dealLayer = ghost(true);
+      dealLayer = ghost(true, 28);
     }
     const was = before?.c ?? {};
     before = { c, left, from, P: pileAt() };

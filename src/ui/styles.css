@@ -583,7 +583,7 @@ button.seat-chip .seat-host { color: var(--t-accent); }
   border: 0;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
-.card-back.flying { position: fixed; width: 36px; height: 50px; border-width: 2px; z-index: 50; pointer-events: none; }
+.card-back.flying { position: fixed; width: 36px; height: 50px; border-width: 2px; z-index: 28; pointer-events: none; }
 
 /* The felt: current trick */
 .felt {
@@ -2026,3 +2026,21 @@ html[data-splash] #app > .sound-btn, html[data-splash] #app > .rules-btn { z-ind
 /* While cards are dealt, quiet seats do not dim and the turn glow waits (9bw.N.6). */
 body.fxdeal .not-turn { opacity: 1; }
 body.fxdeal .seat-chip.turn { animation: none; }
+
+/* 9bw.E-G (5.1.0): the card scenes over the table (moments.ts, flights.ts). */
+/* A card whose place a scene is drawing is hidden on the page until the scene lets it show. */
+.fx-hide { visibility: hidden !important; }
+/* The card back that covers a card while it turns over (flights.ts): it fills the card's place. */
+.card-back.fx-cover { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+/* The seat a slapped card lands on rocks for 250 ms (moments.ts: onRock). Scale only, so the seat's own position stays. */
+.seat-hit { animation: seat-rock 250ms ease-out; }
+@keyframes seat-rock { 0% { scale: 1; } 35% { scale: 1.06; } 100% { scale: 1; } }
+/* 9bw.Q.4 (5.1.2): the Stats sheet keeps one size on every tab (its body does not take the tab's height). */
+.stats-sheet .stats-body { height: min(44vh, 340px); overflow-y: auto; }
+/* 9bw.F.3 (5.1.0): a full slap's pop-up is see-through over the burst: no dim, no box, no word. */
+.popup-overlay.fx-slap { background: none; display: block; padding: 0; }
+/* 9bw.Q.2 (5.1.2): the words sit just under the burst (--fx-plate-y, set by game.ts startSlapScene), not over the hand. */
+.popup.fx-slap { position: fixed; left: 50%; top: var(--fx-plate-y, 58vh); translate: -50% 0; width: min(92vw, 420px); background: none; border: 0; box-shadow: none; }
+.popup.fx-slap .small, .popup.fx-slap .tap-hint { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.fx-slap .slap-word { display: none; }
+@media (prefers-reduced-motion: reduce) { .seat-hit { animation: none; } }

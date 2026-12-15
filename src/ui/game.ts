@@ -17,6 +17,11 @@
  */
 
 import { dealAfterPaint, shuffleSoon, SHUFFLE_FX_MS } from './fx/deal.ts';
+import { jokerPace, slapPace, trickNumberOf, type Pace } from './fx/pace.ts';
+import { attachFlights, cardKey, cardRectOf, noteFlight, rectOf, startOf, type Rect } from './fx/flights.ts';
+import { cardGeo, jokerRunning, landJoker, placeOf, playJoker, playSlap, SLAP_SCALE, type Piece, type Place } from './fx/moments.ts';
+import { motionOn } from './fx/ghost.ts';
+import { theme as currentTheme } from './theme.ts';
 import { layer } from './layers.ts';
 import { removeSheet } from './removesheet.ts';
 import catchPhrasesMd from '../content/catch-phrases.md';
@@ -115,6 +120,8 @@ function needsAnswer(p: Popup): boolean {
 function popupMs(p: Popup): number | null {
   const quick = quickMode();
   if (needsAnswer(p)) return quick ? POPUP_SHOW_MS / 2 : POPUP_SHOW_MS;
+  // 9bw.P.2 (5.1.1, user picked B): a full slap's pop-up closes by itself on one phone too (a tap still closes it sooner).
+  if (!getState().game?.net && trickAnim?.pace === 'full' && trickAnim.slapPopup === p) return quick ? POPUP_QUICK_ONE_PHONE_MS / 2 : POPUP_QUICK_ONE_PHONE_MS;
   if (!getState().game?.net) return quick ? POPUP_QUICK_ONE_PHONE_MS : null;
   return quick ? POPUP_QUICK_NET_MS : POPUP_NET_MS;
 }
@@ -146,7 +153,8 @@ interface TrickAnim {
   plays: TrickPlay[];
   slapped: PlayerId | null;
   slapPopup: Popup | null;
-  step: 'hold' | 'wait' | 'fly';
+  /** 'slam': a slap's scene is running (9bw.F); 'wait': it holds for its pop-up. */
+  step: 'hold' | 'wait' | 'fly' | 'slam';
   timer: number | null;
   flying: boolean;
   /** Events of the move that ended the trick: their sounds play when the animation is done. */
@@ -159,8 +167,45 @@ interface TrickAnim {
   slapClip: SampleName | null;
   /** 9bk.D (3.12.0): the egg context for the round-end sounds played after the animation. */
   egg: EggContext;
+  /** 9bw.F (5.1.0): a slap's pace (full or short), or null: no slap, or reduced motion (the old animation). */
+  pace: Pace | null;
+  /** 9bw.F: the slapping player and where the slapping card starts (its hand, or the middle of the seat). */
+  slapper: PlayerId | null;
+  slapFrom: (Rect & { seat: boolean }) | null;
+  /** 9bw.F: the scene has started (it runs once). */
+  started: boolean;
+  /** 9bw.F: the host-clock time (ms) the trick ended: a phone that is late starts the scene part-way, so all match. */
+  at: number;
+  /** 9bw.E: the card keys of this trick on the felt are `base:index`. */
+  base: string;
 }
 let trickAnim: TrickAnim | null = null;
+
+/** 9bw.G (5.1.0): the joker card that was played in the move being shown: it flies once the page is drawn. */
+interface PendingJoker {
+  readonly key: string;
+  readonly from: (Rect & { seat: boolean }) | null;
+  readonly pace: Pace;
+  readonly at: number;
+}
+let pendingJoker: PendingJoker | null = null;
+/** 9bw.E/F/G: the cards the page must keep hidden while a scene plays (by key; redrawn with the page). */
+const fxHidden = new Set<string>();
+
+function fxHide(key: string): void {
+  fxHidden.add(key);
+  document.querySelector(`[data-fx-key="${key}"]`)?.classList.add('fx-hide');
+}
+
+function fxShow(key: string): void {
+  fxHidden.delete(key);
+  document.querySelector(`[data-fx-key="${key}"]`)?.classList.remove('fx-hide');
+}
+
+/** After a redraw: the cards that are hidden for a scene stay hidden. */
+function applyFxHidden(): void {
+  for (const key of fxHidden) document.querySelector(`[data-fx-key="${key}"]`)?.classList.add('fx-hide');
+}
 
 /** True while a finished trick is still being shown or moved. */
 export function trickAnimating(): boolean {
@@ -453,10 +498,18 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   let lastTrick: LastTrick | null = g.lastTrick;
   let slap: LastTrick['slap'] = null;
   let finished: { plays: TrickPlay[]; slapped: PlayerId | null; slapper: PlayerId | null } | null = null;
+  // 9bw.E/G (5.1.0): each card played in this move, with its place in the trick (its key on the felt).
+  const played: Array<{ idx: number; player: PlayerId; id: string | null }> = [];
   for (const e of events) {
     if (e.type === 'roundStarted') { trickLog = []; lastTrick = null; }
-    if (e.type === 'cardPlayed') trickLog.push({ player: e.player, card: e.card.id, label: shortLabel(e.card) });
-    if (e.type === 'jokerPlayed') trickLog.push({ player: e.player, card: 'joker', label: 'Joker' });
+    if (e.type === 'cardPlayed') {
+      trickLog.push({ player: e.player, card: e.card.id, label: shortLabel(e.card) });
+      played.push({ idx: trickLog.length - 1, player: e.player, id: e.card.id });
+    }
+    if (e.type === 'jokerPlayed') {
+      trickLog.push({ player: e.player, card: 'joker', label: 'Joker' });
+      played.push({ idx: trickLog.length - 1, player: e.player, id: null });
+    }
     if (e.type === 'slapped') slap = { slapper: e.slapper, slapped: e.slapped };
     if (e.type === 'trickResolved') {
       if (trickLog.length) {
@@ -543,13 +596,22 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   // 3.0.6 (9ar.1 A): a joining phone is quiet too while the host skips (hostIsSkipping).
   const quiet = skipping() || instantSkipping() || hostIsSkipping();
   const made: NoticeDraft[] = [];
-  const fresh = popupsFor(session, events, seat ?? null, made)
+  const fresh0 = popupsFor(session, events, seat ?? null, made)
     // 9ai.4: the asker doesn't get the vote alert (they already said YES).
     .filter((p) => !(p.kind === 'voteAlert' && p.by === seat))
     .filter((p) => !quiet || p.kind === 'lastTwo' || p.kind === 'roundEnd' || (p.kind === 'slap' && p.over !== undefined))
     .map((p) => (quiet && p.kind === 'lastTwo' && !p.shared ? { ...p, winner: p.order[0] } : p))
     // 9aq.1 (2.39): the round-end pop-up names the winner in Fast forward and Skip, the same as the last-two one.
     .map((p) => (quiet && p.kind === 'roundEnd' && !p.end.shared ? { ...p, end: { ...p.end, winner: p.end.order[0] } } : p));
+  // 9bw.D/F (5.1.0): a slap's pace comes from the log (every phone agrees). A short slap has no pop-up: it is dropped
+  // here, before the queue is stamped, so the queue's times stay the same on every phone. Its line still goes to
+  // "What happened" (logWhatHappened gets the list before the drop).
+  const slapPop = fresh0.find((p) => p.kind === 'slap' || (p.kind === 'roundEnd' && p.slap !== undefined));
+  const slapOver = slapPop ? slapPop.kind === 'roundEnd' || (slapPop.kind === 'slap' && slapPop.over !== undefined) : roundOver;
+  const finishedSlap = finished as { slapped: PlayerId | null; slapper: PlayerId | null; plays: TrickPlay[] } | null;
+  const trickPace: Pace | null = finishedSlap?.slapped && motionOn() && !instantSkipping() ? slapPace(session.log, quickMode(), slapOver) : null;
+  const shortSlap = trickPace === 'short' && !!slapPop && slapPop.kind === 'slap' && slapPop.over === undefined;
+  const fresh = fresh0.filter((p) => !(shortSlap && p === slapPop));
   const popups = stampPopups(getState().popups, fresh, opts.hostAt ?? hostClock());
 
   // Sound effects and animations for what just happened (PROJECT.md 12b). 2.32.1: none for an instant Skip.
@@ -564,6 +626,7 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
     }
     if (finished) {
       if (trickAnim?.timer) window.clearTimeout(trickAnim.timer);
+      const lastPlay = finished.plays[finished.plays.length - 1];
       trickAnim = {
         plays: finished.plays, slapped: finished.slapped, step: 'hold', timer: null, flying: false, after: events,
         // 9aq.1 (2.39): a round-ending slap is the round-end pop-up (its head is SLAP! unless a forfeit came first).
@@ -575,6 +638,13 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
           : null,
         // 9bk.D (3.12.0): the round-end egg (Perfect, You Lose) at the end of the trick animation.
         egg: eggContext,
+        // 9bw.F (5.1.0): the slapping card is the trick's last card; it starts from its hand, or the seat it came from.
+        pace: trickPace,
+        slapper: finished.slapper,
+        slapFrom: trickPace && finished.slapped && lastPlay ? startOf(lastPlay.player as PlayerId, lastPlay.card === 'joker' ? null : lastPlay.card) : null,
+        started: false,
+        at: opts.hostAt ?? hostClock(),
+        base: `${session.round}:${trickNumberOf(session.log)}`,
       };
     } else {
       eventSounds(events, true, seat ?? undefined, eggContext);
@@ -590,9 +660,25 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   const keep = !!seat && !opts.mine;
   // 9aq.3 (2.39): the notices made by this batch, and the round note's "What happened" lines (9aq.4).
   const notices = made.length ? noticesWith(getState().notices, made) : getState().notices;
-  logWhatHappened(session, fresh, made, events);
+  logWhatHappened(session, fresh0, made, events);
   // 3.2.3 (9au): record for AI tuning, if the switch is on. Nothing here changes play.
   noteStep(session, { seat: g.net?.role === 'join', me: seat ?? undefined, net: !!g.net }, Date.now(), g.bots);
+  // 9bw.E/G (5.1.0): where each card of this move starts. Read now, while the page still shows the old hand and seats.
+  // The keys come from the final trick log, so the redraw finds the same cards.
+  const tn = trickNumberOf(session.log);
+  const at = opts.hostAt ?? hostClock();
+  const cardsNow = !instantSkipping() && motionOn();
+  for (const p of played) {
+    if (p.id === null || !cardsNow) continue;
+    noteFlight(cardKey(session.round, tn, p.idx), startOf(p.player, p.id), at, quickMode());
+  }
+  // 9bw.G: a card played in this move ends a joker scene still running (the next card ends it early).
+  // 9bw.P.3 (5.1.1): the joker still lands (landJoker) instead of vanishing; a tap still ends it at once.
+  if (jokerRunning() && played.some((p) => p.id !== null)) landJoker();
+  const jokerNow = played.find((p) => p.id === null);
+  pendingJoker = jokerNow && cardsNow && !quickMode()
+    ? { key: cardKey(session.round, tn, jokerNow.idx), from: startOf(jokerNow.player, seat === jokerNow.player ? 'joker' : null), pace: jokerPace(session.log, false), at }
+    : null;
   update({
     game: {
       session, stage, holder, trickLog, lastTrick, notes, recordId,
@@ -1173,7 +1259,8 @@ function trickFinishStage(g: SavedGame, a: TrickAnim): Child {
     box: lay.box,
   });
   // 2.34.6 (CODE.md 9ah.1): the round's last trick stays until tapped; the whole table is the button.
-  const tapToGo = a.step === 'hold' && waitsForTap(a) && a.timer === null;
+  // 9bw.Q.1 (5.1.2): a slap's trick shows the tap once its scene has reached the burst and its pop-up is closed.
+  const tapToGo = a.pace && a.slapped ? waitsForTap(a) && a.started && !slapPopupOpen(a) : a.step === 'hold' && waitsForTap(a) && a.timer === null;
   // 9as.1 (3.2.2): out of the round, Watch, Stats, Fast forward / Skip and their sheets stay up during the animation.
   const out = outOfRoundParts(g, s, pv, lay);
   const action: Child = out.eye || out.stats ? h('div', { class: 'action-row' }, out.eye, out.stats) : null;
@@ -1227,17 +1314,122 @@ function waitsForTap(a: TrickAnim): boolean {
   return a.final && !a.tapped && !(fastForwardOn() || skipping() || instantSkipping());
 }
 
-/** The player taps the round's last trick away: its cards move, then the round-over pop-up and the results. */
+/** 9bw.Q.1 (5.1.2): the slapped player's pop-up is in the state (on screen, or waiting its turn) for this trick. */
+function slapPopupOpen(a: TrickAnim): boolean {
+  return !!a.slapPopup && getState().popups.includes(a.slapPopup);
+}
+
+/**
+ * The player taps the round's last trick away: its cards move, then the round-over pop-up and the results.
+ * 9bw.Q.1 (5.1.2): a slap's trick has its scene running, which holds for this tap (waitWhile), so the tap only
+ * lets the scene on; the scene then sends the cards to the slapped seat.
+ */
 function tapFinalTrick(a: TrickAnim): void {
   if (trickAnim !== a || a.tapped) return;
   a.tapped = true;
-  if (a.step === 'hold' && a.timer === null) a.step = 'fly';
+  if (a.step === 'hold' && a.timer === null && !(a.pace && a.slapped)) a.step = 'fly';
   update({});
+}
+
+/** 9bw.F (5.1.0): the slapped player's pop-up keeps the slap's scene on hold until it closes (the scene's own wait). */
+function slapHeld(a: TrickAnim): boolean {
+  const open = slapPopupOpen(a);
+  if (!open && a.step === 'wait' && trickAnim === a) {
+    a.step = 'slam';
+    window.setTimeout(() => { if (trickAnim === a) update({}); }, 0);
+  }
+  return open;
+}
+
+/**
+ * 9bw.F (5.1.0): the slap scene of a trick. The slapping card (the trick's last) flies from its hand or seat to the
+ * middle, the burst goes off, and every card of the trick goes to the slapped seat, which rocks. A full slap holds
+ * at its last moment until its pop-up closes. Every phone starts the scene at the host's time (a.at).
+ * If the page has no place to draw from, the trick uses the old animation instead.
+ */
+function startSlapScene(a: TrickAnim): void {
+  const felt = document.querySelector<HTMLElement>('.round-table');
+  const keys = a.plays.map((_, i) => `${a.base}:${i}`);
+  const els = keys.map((k) => document.querySelector<HTMLElement>(`[data-fx-key="${k}"]`));
+  const lastRect = els.length ? cardRectOf(els[els.length - 1] ?? null) : null;
+  const slapped = a.slapped;
+  const target = slapped ? rectOf(document.querySelector(`[data-seat="${slapped}"]`)) : null;
+  if (!felt || !lastRect || !target || !a.slapFrom || !a.slapper || !slapped) {
+    a.pace = null;
+    a.step = a.tapped ? 'fly' : 'hold';
+    return;
+  }
+  const feltRect = felt.getBoundingClientRect();
+  const geo = cardGeo(feltRect, lastRect.w);
+  // 9bw.Q.2 (5.1.2): the full slap's words sit just under its burst, not over the hand (.popup.fx-slap in styles.css).
+  document.documentElement.style.setProperty('--fx-plate-y', `${Math.round(geo.cy + 108 * SLAP_SCALE.full.z * geo.k)}px`);
+  const turn = (el: HTMLElement | null): number => (parseFloat(el ? getComputedStyle(el).getPropertyValue('rotate') : '') || 0) * (Math.PI / 180);
+  const pieces: Piece[] = a.plays.map((p, i) => {
+    const el = els[i] ?? null;
+    const r = cardRectOf(el);
+    const place: Place = r ? placeOf(r, geo, turn(el)) : { x: 0, y: 0, r: 0, s: 0.62 };
+    return { id: p.card === 'joker' ? 'joker' : p.card, ...place };
+  });
+  const s = getState().game?.session;
+  const names = (id: PlayerId): string => (s ? nameOf(s, id) : '');
+  const slapOpts: SfxOpts | undefined = a.slapClip ? { clip: a.slapClip } : undefined;
+  const last = keys.length - 1;
+  fxHide(keys[last]!);
+  a.started = true;
+  a.step = 'slam';
+  const rate = quickMode() ? 2 : 1;
+  const elapsed = Math.max(0, (hostClock() - a.at) / 1000);
+  playSlap({
+    theme: currentTheme(),
+    pace: a.pace!,
+    geo,
+    trick: pieces,
+    from: { ...placeOf(a.slapFrom, geo, 0), seat: a.slapFrom.seat },
+    target: placeOf(target, geo, 0),
+    plate: `${names(a.slapper)} slapped ${names(slapped)}`,
+    font: getComputedStyle(document.documentElement).getPropertyValue('--t-font-body') || 'sans-serif',
+    // 9bw.Q.1 (5.1.2): the scene holds while the slap's pop-up is open, and on the round's last trick until the tap.
+    waitWhile: () => slapHeld(a) || waitsForTap(a),
+    onHold: () => {
+      // Only a trick whose pop-up is on screen waits for it (popupLayer shows pop-ups only in the 'wait' step).
+      if (trickAnim !== a || !slapPopupOpen(a)) return;
+      a.step = 'wait';
+      window.setTimeout(() => { if (trickAnim === a) update({}); }, 0);
+    },
+    onHit: () => { if (trickAnim === a) sfx('slap', 0, slapOpts); },
+    onFly: () => {
+      if (trickAnim !== a) return;
+      for (let i = 0; i < last; i++) fxHide(keys[i]!);
+      sfx('pickUp');
+    },
+    onRock: () => { document.querySelector(`[data-seat="${slapped}"]`)?.classList.add('seat-hit'); },
+    onEnd: () => {
+      // Deferred a tick: a scene can end inside another draw or a tap, and the page is redrawn after it.
+      window.setTimeout(() => {
+        keys.forEach((k) => fxShow(k));
+        if (trickAnim !== a) return;
+        trickAnim = null;
+        shownTrickCount = 0;
+        const g0 = getState().game;
+        eventSounds(a.after, false, (g0 && ownSeat(g0)) || undefined, a.egg);
+        update({});
+      }, 0);
+    },
+  }, rate, elapsed * rate);
 }
 
 function driveTrickAnim(): void {
   const a = trickAnim;
   if (!a) return;
+  // 9bw.G (5.1.0): a joker's scene plays first, and the trick's end waits for it.
+  if (jokerRunning()) return;
+  // 9bw.F (5.1.0): a slap with a pace plays as one scene. A final trick waits for its tap first.
+  if (a.pace && a.slapped) {
+    if (a.started) return;
+    startSlapScene(a);
+    if (a.started) return;
+    // No place to draw from: the old animation below takes over.
+  }
   // A final trick waits on the felt; a round-ending slap still shows its SLAP! pop-up first (hold, then wait).
   const slapStillDue = !!(a.slapped && a.slapPopup && getState().popups.includes(a.slapPopup));
   if (a.step === 'hold' && a.timer === null && waitsForTap(a) && !slapStillDue) return;
@@ -1665,6 +1857,8 @@ export function handBlock(
       ? h('div', { class: fresh ? 'hand fan fresh' : 'hand fan', style: `--card-w:${fan.cardW.toFixed(1)}px;--fan-h:${fan.height.toFixed(1)}px` }, fanCards(hand, fan.spots, (c) => {
         const playable = onTap !== null && legal.has(c.id);
         const el = cardFace(c, [onTap && !playable ? 'dim' : '', aside.has(c.id) ? 'dim locked' : '', raised(c.id) ? 'selected' : '', playable ? 'playable' : '', opts.mark && opts.picked?.has(c.id) ? 'new-card' : ''].join(' '));
+        // 9bw.E (5.1.0): a card played from this hand flies from here (flights.ts reads data-card before the redraw).
+        el.dataset.card = c.id;
         if (onTap && !playable) el.addEventListener('click', () => sfx('notAllowed'));
         if (playable) {
           el.setAttribute('role', 'button');
@@ -1940,6 +2134,11 @@ export function popupParts(s: Session, p: Popup, me: PlayerId | null, firstShow:
   return { cls, body };
 }
 
+/** 9bw.Q.5b (5.1.2): a sheet (Stats, Watch, Target...) is in this paint's pop-up stack. (The page is not drawn yet, so the stack is read.) */
+function sheetOpenNow(): boolean {
+  return framePopups.flat(4).some((c) => c instanceof HTMLElement && c.classList.contains('overlay') && !c.classList.contains('popup-overlay'));
+}
+
 export function popupLayer(): HTMLElement | null {
   const st = getState();
   const p = st.popups[0];
@@ -1959,6 +2158,10 @@ export function popupLayer(): HTMLElement | null {
   const tapToClose = !needsAnswer(p);
   const parts = popupParts(s, p, ownSeat(g), firstShow, next);
   cls += parts.cls;
+  // 9bw.F.3 (5.1.0): a full slap's pop-up is see-through over the scene: no box, no word (the burst is the word).
+  // 9bw.Q.5b (5.1.2): with a sheet open (Stats, Watch...) the slap is the boxed pop-up over it, not loose words.
+  const fxSlap = !!trickAnim && trickAnim.pace === 'full' && trickAnim.slapPopup === p && !sheetOpenNow();
+  if (fxSlap) cls += ' fx-slap';
   const body = parts.body;
   shownPopups.add(p);
   // 9aq.2 (2.39): a no-choice pop-up closes on a tap anywhere (and by its timer on a network game); the vote alert keeps
@@ -1969,7 +2172,7 @@ export function popupLayer(): HTMLElement | null {
   // ("Tap anywhere"); a network game shows the countdown bar and who is done instead (no words, less text).
   const hint = tapToClose && !g.net ? h('div', { class: 'tap-hint small' }, 'Tap anywhere') : null;
   const done = tapToClose && g.net ? doneRow(s, p, ownSeat(g)) : null;
-  return h('div', { class: 'overlay popup-overlay', 'data-skip': 'true', ...(tapToClose ? { onclick: () => closePopup(p) } : {}) },
+  return h('div', { class: fxSlap ? 'overlay popup-overlay fx-slap' : 'overlay popup-overlay', 'data-skip': 'true', ...(tapToClose ? { onclick: () => closePopup(p) } : {}) },
     h('div', { class: cls, role: 'alert' }, body, hint, popupTimer(p), done),
     fastForwardOn()
       ? h('button', { class: 'secondary big ff-stop', onclick: (e: Event) => { e.stopPropagation(); stopFastForward(); } }, 'Stop fast forward')
@@ -2262,8 +2465,43 @@ let dealTimer: number | null = null;
 
 let slapTimer: { popup: Popup; id: number } | null = null;
 
+/**
+ * 9bw.G (5.1.0): the joker of the move being shown flies from its hand or seat to its place in the trick, once the
+ * page has drawn it. The place stays hidden until the joker lands (or a tap, or the next card, ends it).
+ * A joker holds the computer players (fxHolding), full or short (9bw.P.3).
+ */
+function startPendingJoker(): void {
+  const pj = pendingJoker;
+  if (!pj) return;
+  pendingJoker = null;
+  const felt = document.querySelector<HTMLElement>('.round-table');
+  const el = document.querySelector<HTMLElement>(`[data-fx-key="${pj.key}"]`);
+  const r = cardRectOf(el);
+  if (!felt || !el || !r || !pj.from || !motionOn()) return;
+  const geo = cardGeo(felt.getBoundingClientRect(), r.w);
+  const turnDeg = parseFloat(getComputedStyle(el).getPropertyValue('rotate')) || 0;
+  fxHide(pj.key);
+  const elapsed = Math.max(0, (hostClock() - pj.at) / 1000);
+  playJoker({
+    theme: currentTheme(),
+    pace: pj.pace,
+    geo,
+    from: { ...placeOf(pj.from, geo, 0), seat: pj.from.seat },
+    target: placeOf(r, geo, (turnDeg * Math.PI) / 180),
+    onEnd: () => {
+      // 9bw.R (5.1.3): the real joker shows at once (no gap after the scene clears the canvas). Only the redraw waits:
+      // a tap that ends the joker early must still reach the page before it is redrawn.
+      fxShow(pj.key);
+      window.setTimeout(() => { update({}); }, 160);
+    },
+  }, 1, elapsed);
+}
+
 export function afterRender(): void {
   pauseTick();
+  applyFxHidden();
+  attachFlights(document, hostClock());
+  startPendingJoker();
   driveTrickAnim();
   const top = trickAnim && trickAnim.step !== 'wait' ? undefined : getState().popups[0];
   // 9ap.G (2.38.2), 9aq.2 (2.39): a network pop-up closes by itself at its start + its time on the host's clock, so every phone closes it

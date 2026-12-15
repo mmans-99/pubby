@@ -8,7 +8,7 @@
  * for a scene: a picture that cannot load leaves its card out (the splash then shows the menu, 9bw.C).
  */
 
-import { cardPicturePath } from '../cardfiles.ts';
+import { cardPicturePath, cardPictureName } from '../cardfiles.ts';
 import type { Theme } from '../theme.ts';
 import { cardSprite, logoSprite, type LogoSprite } from './draw.ts';
 import { FX_STYLES, SCENE_CARDS, styleFonts, type SceneCard } from './styles.ts';
@@ -96,4 +96,36 @@ function loadPicture(theme: Theme, name: string): Promise<HTMLImageElement | nul
 export function resetSprites(): void {
   state = null;
   loading = null;
+  faces.clear();
+  facePending.clear();
+  facesTheme = null;
+}
+
+// 9bw.F/G (5.1.0): the trick's own cards can be any card, so the scenes ask for faces by card id. One style at a
+// time, as the logo and the five pictures above.
+const faces = new Map<string, HTMLCanvasElement>();
+const facePending = new Set<string>();
+let facesTheme: Theme | null = null;
+
+/**
+ * The face of one card (its id, e.g. "hearts-5", "joker-1", or "back"), or null until its picture has loaded.
+ * Never waits: a scene draws the drawn back while a face is null (9bw.F, 9bw.G).
+ */
+export function faceFor(theme: Theme, id: string): HTMLCanvasElement | null {
+  if (facesTheme !== theme) {
+    faces.clear();
+    facePending.clear();
+    facesTheme = theme;
+  }
+  const have = faces.get(id);
+  if (have) return have;
+  const name = id === 'back' ? 'back' : cardPictureName(id);
+  if (!facePending.has(id)) {
+    facePending.add(id);
+    void loadPicture(theme, name).then((img) => {
+      facePending.delete(id);
+      if (img && facesTheme === theme) faces.set(id, cardSprite(img, FX_STYLES[theme].r));
+    });
+  }
+  return null;
 }

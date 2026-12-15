@@ -2,6 +2,75 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-15 (Haiku) — build of plan 9bw.R (5.1.3)
+- User (17:44): phone-tested 5.1.3, "Works fine. Push it". Committed and pushed to main as 5.1.3 (plans 9bw build 2, P, Q, R) by Opus.
+
+- Built `CODE.md` 9bw.R items 1 to 3 as 5.1.3, not pushed, not published. `package.json` 5.1.3 (`package-lock.json` untouched). dist/ is a `PUBBY_TEST=1` build. The 5.1.1 and 5.1.2 working-tree work is kept.
+- `src/ui/game.ts` `startPendingJoker`: `onEnd` shows the real joker at once; only `update({})` waits 160 ms. `startSlapScene` and `startPendingJoker` measure trick cards with `cardRectOf`.
+- `src/ui/fx/flights.ts`: new `cardRectOf(el)` (centre from the page, size from `offsetWidth` / `offsetHeight`, null when no size). Unit test added in `tests/ui/fx-moments.test.ts`.
+- Checks: `npm run check` passed. `npm test` 961 pass, 0 fail, 13 skipped. `testbed/fx_check.py` 48 of 48. `testbed/solo_check.py` 40 of 40. `testbed/flash_check.py` passed on 2 of 3 runs; the failed run hit a Playwright click blocked by a pop-up overlay and did not come back on rerun.
+- Open: the phone checklist (9bw.R item 4) is not done; the browser checks do not measure the joker's landing size or the flash.
+
+## 2026-12-15 (Opus) — review of 9bw.Q (5.1.2) and plan 9bw.R (5.1.3) (docs only)
+- Reviewed the Haiku build of 9bw.Q: its three deviations (keeps the 5.1.1 release step, sheet check from the paint's pop-up stack, burst scale as a unit test) are sound. Watched a real game: on the last trick the slap plays first, then "Tap to see the results". Published 5.1.2 to the test link.
+- User (17:24): the joker flashes for a split second at the end of its animation; everything else looks good.
+- Causes: a 160 ms gap between the canvas clearing and the real joker showing; trick cards measured by their turned outline (up to 30% too wide), so the joker lands too big and snaps. Plan `CODE.md` 9bw.R (5.1.3). No code changed.
+
+## 2026-12-15 (Haiku) — build of plan 9bw.Q (5.1.2)
+
+- Built `CODE.md` 9bw.Q items 1 to 6 as 5.1.2, not pushed, not published. `package.json` 5.1.2 (`package-lock.json` untouched). dist/ is a `PUBBY_TEST=1` build. The 5.1.1 working-tree work is kept.
+- Item 1, last trick: the slap comes first (`src/ui/game.ts`, `driveTrickAnim` no longer returns for a waiting final trick). `SlapOpts.popupOpen` is now `waitWhile` (`src/ui/fx/moments.ts`): the scene holds at boom − 0.02 for both paces while it is true. `tapToGo` for a slap's trick needs the scene started and its pop-up closed; `tapFinalTrick` only sets `tapped` and redraws for a slap's trick.
+- Item 2, full slap words under the burst: `startSlapScene` sets `--fx-plate-y` (geo.cy + 108 × 1.15 × k); `styles.css` `.popup-overlay.fx-slap` no longer sits at the bottom; `.popup.fx-slap` is fixed under the burst, its small line and hint are white with a shadow.
+- Item 3 and 3b, slap sizes: the ring, burst and boom stars are drawn at the scene scale Z; Z 1.15 full and 0.9 short (was 1 and 0.78), card 1.24 and 0.99 (was 1.08 and 0.86). Constants in `SLAP_SCALE`; the test hook reads them.
+- Item 4, Stats: `.stats-sheet .stats-body` has a fixed height, min(44vh, 340px), and scrolls.
+- Item 5, shuffle and deal: both `ghost(true)` calls in `deal.ts` are `ghost(true, 28)`; `.card-back.flying` z 28.
+- Item 5b, slap over a sheet: `fxSlap` is false while a sheet is in the pop-up stack for this paint, so a sheet shows the boxed SLAP! pop-up.
+- Deviations (detail in `CODE.md` 9bw.Q status): the plan's DOM check for an open sheet replaced by the pop-up stack of this paint (the page is replaced after the pop-up layer is read); the scene's wait keeps the 5.1.1 release step; a 'wait' step only with the pop-up in the state.
+- Unit tests: `tests/ui/fx-moments.test.ts` 14 (was 11): two short-slap hold tests with and without `waitWhile` (9bw.Q.1), and the burst scale Z per pace (9bw.Q.3).
+- Checks: `npm run check` pass. `npm test` 973 run, 960 pass, 0 fail, 13 skipped. `fx_check.py` 48/48 (the per-suit corner checks pass at the bigger size; new: shuffle layer under the pop-up overlay, slap stage under an open sheet, full slap words under the burst centre). `solo_check.py` 40/40. `popups_check.py` RESULT PASS, 10 pass, 0 fail, 4 "not reached in this run" (take-cards, take sheet, Fast forward, tie vote; random game flow). It does not check the final-trick order. `flash_check.py` pass. `netgame_check.py` 96/97 (the known one: "2 players: pop-ups shown on every phone"). `sound_check.py` 44/44.
+- Screenshots: `testbed/out/slap-full-words.png` (full slap burst with the words under it; the pop-up is a stand-in, since the hook plays no trick), `testbed/out/slap-spades-short.png` (short slap with the plate under the burst), and the per-suit `testbed/out/slap-<suit>-<pace>.png`.
+- Not checked in a browser: the final-trick order (slap, then "Tap to see the results"), the real full-slap pop-up over a sheet, and the Stats sheet size across tabs. Needs the phone checklist (9bw.Q item 7).
+- Observation, not changed: the game-start card cover (`cover.ts`, `ghost(true, 55)`) is above the pop-up overlay (35) for its short run; the plan leaves it unchanged.
+
+## 2026-12-15 (Opus) — review of 9bw.P (5.1.1) and plan 9bw.Q (5.1.2) (docs only)
+- Reviewed the Haiku build of 9bw.P against the plan: OK. Item 2 limited to one-phone games, as meant (network keeps 3.5 s). Published the 5.1.1 test build to the test link.
+- User's phone test of 5.1.1 (16:42): slap after "Tap to see the results" on the last trick; full slap words down by the hand; slap sizes; Stats sheet size changes by tab; animations over pop-ups.
+- Causes: the slap path waits for the final-trick tap before starting; `.popup-overlay.fx-slap` sits at the bottom; the short slap's burst is not scaled by the concept's Z (0.78); `.stats-body` has no fixed height; the deal layer (z 40) is above pop-ups (35), seen in a watched browser game on the "Deal again?" pop-up. Own slaps are not bigger: the first slap of a round (full) has the bigger card by the concept.
+- User (16:52): the slap showed over the Stats sheet. Checked in a browser: the burst is under the sheet; the full slap's see-through pop-up (z 35) puts its words on the sheet. Added 9bw.Q.5b: the boxed pop-up while a sheet is open.
+- User (16:55): "Every slap to be slightly bigger. Then you can tell haiku to code it": added 9bw.Q.3b (card and burst 15% bigger, full and short). Plan approved.
+- Plan written as `CODE.md` 9bw.Q (5.1.2). No code changed by Opus.
+
+## 2026-12-15 (Haiku) — build of plan 9bw.P (5.1.1)
+
+- Built `CODE.md` 9bw.P items 1 to 6 as 5.1.1, not pushed, not published. `package.json` 5.1.1. dist/ is a `PUBBY_TEST=1` build.
+- Item 1, slap card in front of the burst (`src/ui/fx/moments.ts`, `slapScene`): the burst and boom stars are drawn before the slapping card. Unit test in `tests/ui/fx-moments.test.ts` (full and short: the card's last fill comes after the burst's).
+- Item 2, full slap closes itself on one phone (`src/ui/game.ts`, `popupMs`): after `POPUP_QUICK_ONE_PHONE_MS` (2.5 s; half under Fast forward or Skip). A tap still closes it sooner. Only on one phone (see deviations).
+- Item 3, short joker not cut off: `fxHolding()` is true for a full or short joker (`moments.ts`); a card played during a joker calls the new `landJoker()` (seeks the scene to its travel part, 1.55 s full or 0.82 s short) instead of `finishScene()`, so the joker still lands. A tap still ends it at once.
+- Item 4, normal card like the concept (`src/ui/fx/flights.ts`): `flightFrames()` (pure) samples the concept's `SC.card` at 10 steps over 300 ms (arc 18 px, 16% bump, turn from the start angle, seat cards flip edge-on at a third and their cover goes then), then a 120 ms settle (60 ms and 120 ms keyframes). Offsets are turned by −rot, because the transform sits inside the card's own `rotate`. `startOf()` now returns `turn` and the unrotated width. Flights keep 420 ms (`FLIGHT_MS`).
+- Item 5, tie vote keeps the host's cards (`src/ui/roundstart.ts`, `hostDecidesStage`): the host's hand comes first above the vote card, as on the voting screen (not shown when the hand is hidden or on a one-phone game with no seat).
+- Item 6, test hook (`src/ui/fx/testhook.ts`, called from `src/main.ts`): `window.__pubbyFx` with `slap(suit, pace, rate)`, `joker(pace, rate)`, `seek(t)`, `active()`. Compiled only into PUBBY_TEST builds (`__PUBBY_TEST__`), active only with `?fx=1`; plays made-up tricks and changes no game state. `testbed/fx_check.py` gets the build-2 checks: per suit and pace a screenshot at hit + 0.3 in `testbed/out/slap-<suit>-<pace>.png`, the slapping card's top-left 20% checked for burst colour, canvas off and no `.fx-hide` after each scene; a full and a short joker.
+- Checks: `npm run check` pass; `npm test` 970 run, 957 pass, 0 fail, 13 skipped (was 966 / 953 / 0 / 13). `fx_check.py` 44/44. `solo_check.py` 40/40. `popups_check.py` pass. `flash_check.py` pass. `netgame_check.py` 96/97 (the known one: "2 players: pop-ups shown on every phone"). `sound_check.py` 44/44.
+- Deviations and open points:
+  - Item 2 applies on one phone only. The plan's literal line sits before the one-phone `null`, so it would also have shortened network full slaps from 3.5 s to 2.5 s. Left as the one-phone rule the plan states; a network slap keeps 3.5 s. A one-phone full slap now also shows its countdown bar (the timer runs on one phone for that pop-up only).
+  - Item 4 keeps `FLY_MS` at 300 and adds `FLIGHT_MS` (420) and `SETTLE_MS` (120). Opacity is not animated (the concept has no fade).
+  - Item 6: the check reads the canvas, `.fx-hide` and page errors after each scene, but not `trickAnimating()` (the hook's scenes are not a real trick).
+  - Not checked in a browser or on a phone: the joker landing with a card right after it, the tie-vote host cards, the 2.5 s auto-close on one phone, and the look of a normal card flight. Needs the phone test (the phone checklist in 9bw.P item 7).
+  - The test build is not published (the user's instruction for this run); the playable link is for Opus to publish after review.
+
+## 2026-12-15 (Opus) — plan 9bw.P: fixes for build 2 (5.1.1), from the user's phone test (docs only)
+- User's phone test of the 5.1.0 test build (16:08): slap card behind the burst; first slap needs a tap; short joker cut off by the next card; normal card not like the concept; host loses the cards on a redeal tie vote.
+- Causes: the burst is drawn after the slapping card; the tap is what 9bw.F.3 said; computers only wait for a full joker and the next card finishes the scene; the flight is a straight slide (no arc, bump, turn or settle) and its start offset is turned by the card's own rotate; `hostDecidesStage` never had the hand (older than 5.1.0).
+- Plan written as `CODE.md` 9bw.P (5.1.1), also the 9bw.I forced-slap check. Approved by the user 16:12 ("Yes that's fine"), with B: the full slap closes by itself after 2.5 s on one phone. No code changed.
+
+## 2026-12-15 (Haiku) — build 2 of plan 9bw (5.1.0): full or short, normal cards, slap, joker
+
+- Built `CODE.md` 9bw.D to G (build 2), not pushed. New: `src/ui/fx/pace.ts` (`slapPace`, `jokerPace`, `trickNumberOf`: first slap of a round full, later short, over-round slap full, joker first full then short), `src/ui/fx/flights.ts` (normal cards fly from the hand or seat to the trick; flights keep their start time over redraws), `src/ui/fx/moments.ts` (slap and joker scenes, copied from `design/animations/moments.tail.js`). Changed: `stage.ts` (scene `hold`, play rate), `draw.ts` (`slapBurst` word optional), `sprites.ts` (per-theme face cache), `game.ts` (wiring: slap holds until the pop-up closes, joker plays once per joker, flights and fx-hide), `table.ts` (keys `round:trick:index`), `bots.ts` (bots wait while the joker plays), `styles.css` (fx-slap, fx-hide, seat-hit).
+- Tests: `tests/ui/pace.test.ts` (7) and `tests/ui/fx-moments.test.ts` (7), all pass. `npm test` 966 run, 953 pass, 0 fail, 13 skipped (baseline 952 / 939 / 0 / 13). `npm run check` and `tsc` pass.
+- Browser checks on the build (`npm run build`): `fx_check.py` 16/16 (build 1 checks), `popups_check.py` pass, `solo_check.py` 40/40, `sound_check.py` 44/44, `flash_check.py` exit 0 with no failures, `netgame_check.py` 96/97. The one failure is "2 players: pop-ups shown on every phone", which also fails on 4.5.0 (known, not ours). `theme_check.py` not run (its Classic contrast items fail on 4.5.0 too).
+- Not done: the build-2 checks in `fx_check.py` (9bw.I), including "forced slap per suit" with a screenshot. That needs a test-only hook to force a slap; not written. The slap and joker scenes have only unit tests and the regression checks above, not a browser check of their look or timing. Not tested on phones.
+- Deviations from the plan: joker has no scene under Fast forward or Skip (cards just appear); a slap under quick play runs at double speed; an over-round slap is full even under quick play; the short slap is 1.35 s only for a 3-card trick (the stagger is capped, so the total varies with card count); the full joker ring is cut at 2.0 s (the concept's landing 1.82 s plus a 0.35 s ring would be 2.17 s); the word is narrowed to 0.6× the card width so the corner indices stay readable (not in the concept).
+- Version 5.1.0 (`package.json`). Test build: `PUBBY_TEST=1 npm run build` and publish to the test link, phone checklist `CODE.md` 9bw.J (build 2). Nothing committed or pushed; `package-lock.json` (created by `npm install`) is untracked and not to be committed.
+
 ## 2026-12-15 (Opus) — 5.0.1: logo whole, main menu on one screen, new menu buttons, logo vanishing fix (pushed)
 - User (14:59, screenshot, Neon 80s): the menu logo was cut off: the glow had hard edges at the sides and the "y" tail and glow were cut at the bottom.
 - Cause: the logo box (320 × 196 units, `CODE.md` 9bw.B) was smaller than what is drawn. Measured in all six styles: x -170 to 169, y -98 to 134. Box now 344 × 236 (`BLOCK_W`, `BLOCK_H` in `draw.ts`, `aspect-ratio` in `styles.css`), `BLOCK_DY` 3 → -18 to centre it. The opening applies the centring only as the logo docks, so its landing in the middle is as before.

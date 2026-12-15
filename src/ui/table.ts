@@ -24,6 +24,7 @@ import type { PlayerView } from '../session/view.ts';
 import type { Suit } from '../rules/cards.ts';
 import { discVoice, openSeatCard, seatTapsVoice } from './voicetable.ts';
 import { viewSize } from './viewsize.ts';
+import { trickNumberOf } from './fx/pace.ts';
 
 export interface TableOpts {
   /** Who sits at the bottom (this phone's player, or whoever holds the phone). */
@@ -581,6 +582,8 @@ export function roundTable(s: Session, v: PlayerView, o0: TableOpts): HTMLElemen
   const layout = seatLayout(n, box);
   const red = o.ledSuit === 'hearts' || o.ledSuit === 'diamonds';
   const plays = o.plays ?? [];
+  // 9bw.E (5.1.0): the trick's card keys: the round and the number of the trick in it (see flights.ts cardKey).
+  const fxBase = `${s.round}:${trickNumberOf(s.log)}`;
   // The pile's look is fixed by the round and the trick's first card, so it never reshuffles mid-trick.
   const spots = pileSpots(plays.map((p) => p.card), `${s.round}:${plays[0]?.card ?? ''}`);
   const felt = `width:${box.w.toFixed(1)}px;height:${box.h.toFixed(1)}px;--u:${box.u.toFixed(2)}px;--bw:${bw}px;--bh:${bh}px;--rail:${railWidth(box)}px;--tr:${tableRadius(box).toFixed(1)}px`;
@@ -602,11 +605,13 @@ export function roundTable(s: Session, v: PlayerView, o0: TableOpts): HTMLElemen
     plays.length ? h('div', { class: 'trick-pile' },
       plays.map((p, i) => {
         const at = spots[i]!;
-        const cls = ['table-play', 'trick-play', i >= (o.newFrom ?? plays.length) ? 'new' : '', i === plays.length - 1 ? 'newest' : ''].filter(Boolean).join(' ');
+        // 9bw.E (5.1.0): the cards in play are keyed round:trick:index (flights.ts, moments); the drop-in is no longer used.
+        const cls = ['table-play', 'trick-play', i === plays.length - 1 ? 'newest' : ''].filter(Boolean).join(' ');
         return h('div', {
           class: cls,
           style: `translate:calc(-50% + ${at.x.toFixed(1)}px) calc(-50% + ${at.y.toFixed(1)}px);rotate:${at.rot.toFixed(1)}deg;z-index:${2 + i};--i:${i}`,
           'aria-label': `${s.players.find((x) => x.id === p.player)?.sessionName ?? ''} played`,
+          'data-fx-key': `${fxBase}:${i}`,
         }, cardFaceFromId(p.card, 'small-card'));
       })) : null,
     seats.map((id, k) => {

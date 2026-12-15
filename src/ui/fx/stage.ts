@@ -17,6 +17,11 @@ export interface Scene {
   draw(g: CanvasRenderingContext2D, t: number): void;
   /** Runs once when the scene ends, however it ends (the last frame has been drawn). */
   end?(): void;
+  /**
+   * 9bw.F (5.1.0): a full slap holds at `at` (its last moment before the burst) until `until()` is true
+   * (its pop-up has closed). The clock stops there; `onHold` runs once when it stops.
+   */
+  readonly hold?: { readonly at: number; until(): boolean; onHold?(): void };
 }
 
 interface Run {
@@ -24,6 +29,10 @@ interface Run {
   t: number;
   last: number;
   raf: number;
+  /** Time runs this fast (1 = normal; quick play runs the scenes faster). */
+  readonly rate: number;
+  held: boolean;
+  released: boolean;
   readonly resolve: () => void;
 }
 
@@ -70,17 +79,29 @@ function drawAt(r: Run, t: number): void {
  * Plays a scene from time `from`. Resolves when it has ended (naturally, skipped or finished).
  * A scene that is already running is finished first.
  */
-export function play(scene: Scene, from = 0): Promise<void> {
+export function play(scene: Scene, from = 0, rate = 1): Promise<void> {
   finish();
   resize();
   stageCanvas().classList.add('on');
   return new Promise((resolve) => {
-    const r: Run = { scene, t: from, last: 0, raf: 0, resolve };
+    const r: Run = { scene, t: from, last: 0, raf: 0, rate, held: false, released: false, resolve };
     run = r;
     const frame = (ts: number): void => {
       if (run !== r) return;
-      if (r.last) r.t += Math.min((ts - r.last) / 1000, 0.05);
+      if (r.last) r.t += Math.min((ts - r.last) / 1000, 0.05) * r.rate;
       r.last = ts;
+      const h = scene.hold;
+      // 9bw.F: a held scene stays at its hold point until the pop-up it waits for has closed.
+      if (h && !r.released && r.t >= h.at) {
+        if (!h.until()) {
+          if (!r.held) { r.held = true; h.onHold?.(); }
+          r.t = h.at;
+          drawAt(r, h.at);
+          r.raf = requestAnimationFrame(frame);
+          return;
+        }
+        r.released = true;
+      }
       if (r.t >= scene.length) {
         drawAt(r, scene.length);
         finish();
