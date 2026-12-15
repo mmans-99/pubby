@@ -89,7 +89,7 @@ def main():
         ctx, page, errors = fresh(browser)
         page.wait_for_selector('main.home', timeout=8000)
         page.wait_for_timeout(400)
-        page.get_by_role('button', name='Play against the computer').click()
+        page.get_by_role('button', name='Single player').click()
         page.get_by_role('heading', name='Computer players').wait_for()
         if page.get_by_label('New profile name').count():
             page.get_by_label('New profile name').fill('Sam')
@@ -106,6 +106,26 @@ def main():
             check('the card cover is gone once the game is on', page.locator('.fxg:not(.low)').count() == 0, page.locator('.fxg:not(.low)').count())
         else:
             check('the solo setup offers Start game', False, 'no Start game button')
+        ctx.close()
+
+        # 4b. 5.0.1 (user 2026-12-15): the logo stays drawn when the style is changed back and forth.
+        from PIL import Image, ImageStat
+        ctx, page, errors = fresh(browser, 390, 790)
+        page.wait_for_selector('canvas.logo-art', timeout=8000)
+        page.wait_for_timeout(800)
+        blank = []
+        for label in ['Modern pub', 'Classic', 'Neon 80s', 'Modern pub', 'Classic', 'Warehouse', 'Neon 80s', 'Classic']:
+            page.locator('#app .sound-btn').click()
+            page.wait_for_timeout(400)
+            page.locator(f'#app .theme-row .style-choice:has-text("{label}")').first.click()
+            page.wait_for_timeout(300)
+            page.locator('#app .sound-sheet').get_by_role('button', name='Close').click()
+            page.wait_for_timeout(1500)
+            shot = pwbrowser.SHOTS + '/fx_logo_switch.png'
+            page.screenshot(path=shot, clip=page.locator('#app canvas.logo-art').bounding_box())
+            if ImageStat.Stat(Image.open(shot).convert('L')).stddev[0] < 8:
+                blank.append(label)
+        check('the logo is drawn after every style change', not blank, ', '.join(blank))
         ctx.close()
 
         # 5. No page errors at the four sizes.

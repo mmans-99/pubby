@@ -21,8 +21,8 @@ def main():
         ctx, page = new_page(browser)
         check(page.get_by_role('button', name='New game · one phone').count() == 0,
               'the home menu has no "New game · one phone" button')
-        check(page.get_by_role('button', name='Play against the computer').count() == 1,
-              'the home menu still has "Play against the computer"')
+        check(page.get_by_role('button', name='Single player').count() == 1,
+              'the home menu still has "Single player"')
         start_solo(page)
 
         # 9ar.1 I (3.0.6): the sheet shows the "Everyone" list only; "Computer players only" is not in it.

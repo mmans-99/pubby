@@ -22,7 +22,7 @@ import re  # noqa: E402
 
 def start_solo(page):
     """As solo_check.start_solo, but the profile is matched by its first word (the button can carry more text)."""
-    page.get_by_role('button', name='Play against the computer').click()
+    page.get_by_role('button', name='Single player').click()
     page.get_by_role('heading', name='Computer players').wait_for()
     if page.get_by_label('New profile name').count() and page.get_by_role('button', name=re.compile(r'^Sam\b')).count() == 0:
         page.get_by_label('New profile name').fill('Sam')

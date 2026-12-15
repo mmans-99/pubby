@@ -73,7 +73,7 @@ def new_page(browser):
 
 
 def start_game(page):
-    page.get_by_role('button', name='Play against the computer').click()
+    page.get_by_role('button', name='Single player').click()
     page.get_by_role('heading', name='Computer players').wait_for()
     if page.get_by_role('button', name='Sam', exact=True).count() == 0:
         page.get_by_label('New profile name').fill('Sam')

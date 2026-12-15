@@ -10,8 +10,10 @@ export const TAU = Math.PI * 2;
 /** Card width in the scenes' units (the concept's CW). */
 export const CW = 104;
 /** The menu logo block is drawn in these units (320 wide, 196 tall); see logo.ts. */
-export const BLOCK_W = 320;
-export const BLOCK_H = 196;
+// 5.0.1 (user 2026-12-15: the logo was cut off): the box holds everything drawn, glow and the y's tail included.
+// Measured in all six styles: x -170 to 169, y -98 to 134 (before BLOCK_DY). Was 320 x 196.
+export const BLOCK_W = 344;
+export const BLOCK_H = 236;
 
 export const cl = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const seg = (t: number, a: number, b: number): number => cl((t - a) / (b - a));

@@ -377,6 +377,9 @@ def main():
             host.get_by_placeholder('New player name').fill(n)
             host.get_by_role('button', name='Add', exact=True).click()
         host.get_by_role('button', name='Start game').click()
+        # 9bw.M (5.0.0): the game starts behind the card cover, so wait until it is on screen (and saved).
+        host.wait_for_function("!document.querySelector('main.home') && !document.querySelector('main.setup') && localStorage.length > 0", timeout=5000)
+        host.wait_for_timeout(500)
         host.goto(url)
         host.wait_for_selector('h1')
         check('saved game offers Carry on', host.get_by_role('button', name='Carry on game').is_enabled())

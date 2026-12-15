@@ -49,7 +49,7 @@ def log(page):
 
 
 def open_sheet(page, where):
-    page.locator('.sound-btn').click()
+    page.locator('#app .sound-btn').click()
     ok = page.get_by_role('dialog', name='Settings').is_visible()
     check(ok, f'sound sheet opens: {where}')
     has = page.get_by_label('Music volume').count() == 1 and page.get_by_label('Sound effects volume').count() == 1
@@ -73,7 +73,7 @@ with sync_playwright() as p:
 
     check(settings(page) == {'musicOn': False, 'musicVol': 40, 'sfxOn': True, 'sfxVol': 60}, 'defaults: music off, effects on, music 40, effects 60')
     check(track(page) is None, 'no music before the first tap')
-    page.locator('.sound-btn').click()
+    page.locator('#app .sound-btn').click()
     page.wait_for_timeout(200)
     check(track(page) is None, 'music stays off after the first tap (off by default)')
     check('tap' in log(page), 'tap sound on a button')
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     page.get_by_role('dialog', name='Settings').locator('label.toggle').first.click()
     page.wait_for_timeout(100)
     check(settings(page)['musicOn'] is False and track(page) is None, 'music switch off stops the music')
-    check(page.locator('.sound-btn').get_attribute('aria-label') == 'Settings', 'button still opens Settings')
+    check(page.locator('#app .sound-btn').get_attribute('aria-label') == 'Settings', 'button still opens Settings')
     page.get_by_role('dialog', name='Settings').locator('label.toggle').first.click()
     page.wait_for_timeout(100)
     check(settings(page)['musicOn'] is True and track(page) == 'menu', 'music switch on starts it again')
@@ -110,11 +110,11 @@ with sync_playwright() as p:
     check(settings(page) == {'musicOn': True, 'musicVol': 35, 'sfxOn': True, 'sfxVol': 45}, 'settings kept after a reload')
 
     # Both off: 9bl.G.3 (4.0.0): the button is always the Settings gear (no mute icon); the switches show it.
-    page.locator('.sound-btn').click()
+    page.locator('#app .sound-btn').click()
     toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle')
     toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle'); toggles.nth(1).click()
     page.wait_for_timeout(100)
-    check(page.locator('.sound-btn').get_attribute('aria-label') == 'Settings', 'button stays the Settings gear with both off')
+    check(page.locator('#app .sound-btn').get_attribute('aria-label') == 'Settings', 'button stays the Settings gear with both off')
     toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle')
     toggles.nth(0).click(); toggles = page.get_by_role('dialog', name='Settings').locator('label.toggle'); toggles.nth(1).click()
     close_sheet(page)

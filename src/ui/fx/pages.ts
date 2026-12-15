@@ -155,7 +155,7 @@ export function afterPaint(root: HTMLElement, fx: PageFx): void {
 /** The parts of a menu page that deal in: the logo, then the stack and the buttons (home), or the page's children. */
 function homeParts(m: HTMLElement): HTMLElement[] {
   const logo = m.querySelector<HTMLElement>('.logo');
-  const rest = [...m.querySelectorAll<HTMLElement>(':scope>.stack>*, :scope>button, :scope>p')];
+  const rest = [...m.querySelectorAll<HTMLElement>(':scope>.stack>*, :scope>button, :scope>.home-tools, :scope>p')];
   return [...(logo ? [logo] : []), ...rest];
 }
 

@@ -89,7 +89,7 @@ function homeItems(): HTMLElement[] {
   if (!home) return [];
   // The Settings and Quick rules buttons (top corner) rise with the menu too (user, 2026-12-15: they showed throughout).
   const corner = [...document.querySelectorAll<HTMLElement>('#app > .sound-btn, #app > .rules-btn')];
-  return [...home.querySelectorAll<HTMLElement>(':scope>.stack>*, :scope>button, :scope>p'), ...corner];
+  return [...home.querySelectorAll<HTMLElement>(':scope>.stack>*, :scope>button, :scope>.home-tools, :scope>p'), ...corner];
 }
 
 /** Where the logo lands: the real .logo-art rectangle (or the middle of the screen for a join link). */
@@ -148,7 +148,8 @@ function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement)
     g.save();
     g.translate(mix(W / 2, d.x, k), mix(H / 2, d.y, k));
     g.scale(mix(s0, d.s, k), mix(s0, d.s, k));
-    g.translate(0, BLOCK_DY);
+    // The box's centring applies only as the logo docks, so the landing in the middle stays as in the concept.
+    g.translate(0, BLOCK_DY * k);
     const land = (key: 'A' | 'J' | 'K', x: number, y: number, r: number, dl: number, fx: number, fy: number, spin: number): void => {
       const q = seg(t, dl, dl + 0.42);
       if (!q) return;

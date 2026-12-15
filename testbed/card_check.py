@@ -86,7 +86,7 @@ def check_files():
 def start_game(page):
     # The first tap on the home screen can land while the screen is still settling: tap again if setup does not show.
     for _ in range(3):
-        page.get_by_role('button', name='Play against the computer').click()
+        page.get_by_role('button', name='Single player').click()
         try:
             page.get_by_role('heading', name='Computer players').wait_for(timeout=8000)
             break

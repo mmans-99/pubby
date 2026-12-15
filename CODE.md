@@ -7035,6 +7035,7 @@ New folder `src/ui/fx/`:
 - Add Bangers to `build.mjs`'s font list as `Bangers` (copy `bangers-subset.woff2` to `src/ui/fonts/`); in `T` replace the font name `Slap` with `Bangers`.
 
 #### 9bw.B Raised logo on the menu (build 1)
+*5.0.1 (user 2026-12-15): the box is 344 × 236 units, not 320 × 196: the smaller box cut off the glow and the y's tail. `BLOCK_DY` -18.*
 - `homeScreen()` (`app.ts`): replace the `.logo` contents with `<h1 class="sr-only">Pubby</h1>` and one `<canvas class="logo-art" aria-hidden="true">` showing the finished logo block (A♠, K♥ and joker pictures of the theme above the raised word: the `logo()` function at rest). Remove the tagline and the `mini-card` markup and styles, and `--t-logo-dot` / `--t-logo-case` in all six themes.
 - Keep **one** logo canvas element per theme and width and put the same element back on each redraw, so the menu never flickers. Size: block 320 × 196 units, width `min(86vw, 340px)`; in landscape under 500 px tall, height at most 34vh. Redraw on theme change and resize.
 - Until its pictures are ready the word is drawn alone; redraw once when they arrive.

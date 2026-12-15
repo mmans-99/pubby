@@ -94,7 +94,7 @@ def new_page(browser):
 
 
 def start_solo(page):
-    page.get_by_role('button', name='Play against the computer').click()
+    page.get_by_role('button', name='Single player').click()
     page.get_by_role('heading', name='Computer players').wait_for()  # the setup screen is drawn before we look at it
     if page.get_by_label('New profile name').count() and page.get_by_role('button', name='Sam').count() == 0:
         page.get_by_label('New profile name').fill('Sam')
@@ -142,7 +142,7 @@ def play_until_over(page, limit_s=600, watch='.think-dots', label='game', rounds
 
 def open_setup_c(page):
     """Setup screen: profile Sam and Fast speed. Each computer starts on Random style (9bp.B, 4.2.0)."""
-    page.get_by_role('button', name='Play against the computer').click()
+    page.get_by_role('button', name='Single player').click()
     page.get_by_role('heading', name='Computer players').wait_for()
     if page.get_by_role('button', name='Sam', exact=True).count() == 0:
         page.get_by_label('New profile name').fill('Sam')
@@ -246,7 +246,7 @@ def two_player_checks(browser):
     """2.20 (Part B): a 2-player game against one computer player. The computer has seen its
     new hand at once, and nobody plays while the person has not pressed Done on theirs."""
     ctx, page = new_page(browser)
-    page.get_by_role('button', name='Play against the computer').click()
+    page.get_by_role('button', name='Single player').click()
     page.get_by_role('heading', name='Computer players').wait_for()
     if page.get_by_label('New profile name').count() and page.get_by_role('button', name='Sam').count() == 0:
         page.get_by_label('New profile name').fill('Sam')

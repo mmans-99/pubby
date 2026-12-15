@@ -15,7 +15,8 @@ import { BLOCK_H, BLOCK_W, drawCard, type LogoSprite } from './draw.ts';
 import { loadSprites, onSprites, spritesFor, type StyleSprites } from './sprites.ts';
 
 /** The block's origin sits this many units below the box centre, so the top card edge stays inside the box. */
-export const BLOCK_DY = 3;
+/** Centres the drawn block in the box (its middle is 18 units below the origin). Was 3 for the 320 x 196 box. */
+export const BLOCK_DY = -18;
 
 const arts = new Map<Theme, HTMLCanvasElement>();
 let resizer: ResizeObserver | null = null;
@@ -33,8 +34,18 @@ export function logoArtElement(t: Theme = currentTheme()): HTMLCanvasElement {
     arts.set(t, c);
     watch(c);
     void loadSprites(t).then(() => paintLogo(c!));
+  } else if (!ready(t)) {
+    // 5.0.1 fix (user 2026-12-15: the logo vanished after changing style a few times): only one style's pictures are
+    // kept, so a style shown again must load them again. The canvas is repainted when they arrive (onSprites).
+    void loadSprites(t);
   }
   return c;
+}
+
+/** True when this style's word and cards are loaded. */
+function ready(t: Theme): boolean {
+  const s = spritesFor(t);
+  return !!s && !!s.logo && !!s.cards;
 }
 
 /** The logo canvas already made for a style, or null (the style wipe copies its picture). */
@@ -66,6 +77,14 @@ export function paintLogo(c: HTMLCanvasElement): void {
   const cw = rect.width;
   const ch = rect.height;
   if (!cw || !ch) return;
+  const t = (c.dataset['theme'] ?? '') as Theme;
+  const sprites = spritesFor(t);
+  // Another style's pictures are loaded: keep the picture already on this canvas rather than wiping it,
+  // and load this style's again if it is the one showing.
+  if (!sprites || (!sprites.logo && !sprites.cards)) {
+    if (t === currentTheme()) void loadSprites(t);
+    return;
+  }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   c.width = Math.round(cw * dpr);
   c.height = Math.round(ch * dpr);
@@ -78,7 +97,7 @@ export function paintLogo(c: HTMLCanvasElement): void {
   g.translate(cw / 2, ch / 2);
   g.scale(k, k);
   g.translate(0, BLOCK_DY);
-  drawBlockAtRest(g, spritesFor((c.dataset['theme'] ?? '') as Theme));
+  drawBlockAtRest(g, sprites);
 }
 
 /**

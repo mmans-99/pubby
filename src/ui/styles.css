@@ -377,10 +377,33 @@ input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px s
 
 /* ----- Home ----- */
 
-.home { min-height: 100vh; justify-content: center; gap: 28px; }
+.home { min-height: 100vh; min-height: 100dvh; justify-content: center; gap: 18px; }
+/* 5.0.1 (user 2026-12-15): the whole menu fits on one screen. The logo gives way to the rest (about 440 px of buttons,
+   gaps and padding; more with a saved game to carry on). Settings and Help sit in the bottom row with Exit. */
+@media (orientation: portrait) {
+  .home .logo-art { width: min(86vw, 340px, max(190px, calc((100dvh - var(--home-rest, 440px)) * 344 / 236))); }
+  .home:has(.carry-on) { --home-rest: 510px; }
+  .home:has(.carry-on + .note) { --home-rest: 560px; }
+}
+.home .stack { gap: 10px; }
+/* 5.0.1 (user 2026-12-15): menu buttons with an icon tile on the left, the label, and a count on the right. */
+.home .menu-btn { display: flex; align-items: center; gap: 12px; padding: 0 12px; text-align: left; min-height: 58px; }
+.home .menu-btn .mb-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: min(10px, var(--t-btn-radius)); background: color-mix(in srgb, currentColor 13%, transparent); }
+.home .menu-btn .mb-ic .ic { font-size: 1.25rem; vertical-align: 0; }
+.home .menu-btn .mb-label { flex: 1; min-width: 0; }
+.home .menu-btn .mb-count { flex: none; min-width: 30px; padding: 3px 10px; border-radius: 999px; text-align: center; font-size: 0.9rem; font-variant-numeric: tabular-nums; background: color-mix(in srgb, currentColor 14%, transparent); }
+/* The bottom row: Settings, Rules, Exit, three equal buttons in the same style as the menu (icon over a short word). */
+.home-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.home-tools .tool-btn { position: static; width: auto; height: auto; min-height: 62px; margin: 0; padding: 6px 4px; border-radius: var(--t-btn-radius);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  background: var(--t-tile); color: var(--t-tile-ink); box-shadow: inset 0 0 0 1px var(--t-tile-line);
+  font-family: var(--t-btn-font); text-transform: var(--t-btn-case); letter-spacing: var(--t-btn-ls); font-size: 0.85rem; font-weight: 700; z-index: auto; }
+.home-tools .tool-btn .ic { font-size: 1.35rem; }
+.home .menu-btn .mb-label { line-height: 1.15; } /* on a very narrow screen a long label wraps rather than being cut */
 .logo { text-align: center; display: flex; flex-direction: column; align-items: center; }
-/* 9bw.B (5.0.0): the logo is one picture: 320 x 196 units, width min(86vw, 340px); landscape at most 34vh tall. */
-.logo-art { display: block; width: min(86vw, 340px); height: auto; aspect-ratio: 320 / 196; }
+/* 9bw.B (5.0.0): the logo is one picture, width min(86vw, 340px); landscape at most 34vh tall.
+   5.0.1: 344 x 236 units (was 320 x 196, which cut off the glow and the y's tail). */
+.logo-art { display: block; width: min(86vw, 340px); height: auto; aspect-ratio: 344 / 236; }
 @media (orientation: landscape) and (max-height: 600px) { .logo-art { width: auto; height: 34vh; } }
 
 /* ----- Game ----- */
@@ -1986,7 +2009,7 @@ html[data-splash] main.home > *, html[data-splash] main.home .stack > * { positi
 /* The opening covers the page from the first frame, before its pictures are ready (user 2026-12-15: the menu flashed). */
 html[data-splash] .fx-stage { display: block; }
 /* The menu's buttons, text and the corner buttons wait under the opening; the opening fades them in (inline opacity wins). */
-html[data-splash] main.home > button, html[data-splash] main.home > p, html[data-splash] main.home .stack > *,
+html[data-splash] main.home > button, html[data-splash] main.home > .home-tools, html[data-splash] main.home > p, html[data-splash] main.home .stack > *,
 html[data-splash] #app > .sound-btn, html[data-splash] #app > .rules-btn { opacity: 0; }
 html[data-splash] #app > .sound-btn, html[data-splash] #app > .rules-btn { z-index: 26; }
 .fxg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }

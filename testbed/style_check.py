@@ -59,7 +59,7 @@ def styles_checks(browser, errors):
     page.reload()
     page.wait_for_selector('h1:has-text("Pubby")')
 
-    page.locator('button:has-text("Play against the computer")').click()
+    page.locator('button:has-text("Single player")').click()
     page.wait_for_selector('.bot-row')
     page.locator('input[placeholder="New profile name"]').fill('Tester')
     page.locator('button:text-is("Add")').first.click()
@@ -95,7 +95,7 @@ def styles_checks(browser, errors):
     page.evaluate("localStorage.setItem('pubby.ai.style.v1', 'classic')")
     page.reload()
     page.wait_for_selector('h1:has-text("Pubby")')
-    page.locator('button:has-text("Play against the computer")').click()
+    page.locator('button:has-text("Single player")').click()
     page.wait_for_selector('.bot-row')
     check('with Classic again, the level chips are back and no style chips', page.locator('button:text-is("All Normal")').count() == 1 and page.locator('.bot-row > button:text-is("Random style")').count() == 0)
     ctx.close()

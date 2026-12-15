@@ -72,7 +72,7 @@ def main():
         # Turn the music on (Settings › Music switch, the first toggle). The first tap unlocks the sound.
         # The music files are held back here, so the check sees the page before any file has arrived.
         hold['on'] = True
-        page.locator('.sound-btn').click()
+        page.locator('#app .sound-btn').click()
         page.get_by_role('dialog', name='Settings').locator('label.toggle').first.click()
         page.wait_for_timeout(1500)
         check(any('/music/fireside/menu.mp3' in u for u in asked), 'Classic, music on: asks for music/fireside/menu.mp3')

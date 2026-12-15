@@ -40,7 +40,7 @@ with sync_playwright() as p:
         return len(h['entries']), h['currentIndex']
 
     check('no history entries added before the first tap', entries() == (2, 1), str(entries()))
-    pg.locator('h1').click()
+    pg.locator('.logo').click()  # 5.0.0: the logo is a picture; its h1 is for screen readers only
     check('first tap adds two guards', entries() == (4, 3), str(entries()))
 
     def back():
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     check('two quick backs from profiles: menu, then "Exit Pubby?"',
           on_home() and pg.locator('.exit-sheet').count() == 1)
     tap('Stay')
-    pg.locator('h1').click()
+    pg.locator('.logo').click()  # 5.0.0: the logo is a picture; its h1 is for screen readers only
     back()
     check('main menu -> back -> "Exit Pubby?"', pg.locator('.exit-sheet').count() == 1)
     check('exit question drops the guards (next back leaves)', entries()[1] == 1, str(entries()))

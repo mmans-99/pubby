@@ -41,7 +41,7 @@ import { backUpStats, restoreFromBackup } from './backup.ts';
 import { getState, initState, say, update, type SetupSeat, type SetupState, type State } from './store.ts';
 import { soloScreen, soloSetupFresh } from './solosetup.ts';
 import { setupSound, soundButton, soundOverlay, syncSound } from './sound.ts';
-import { icon } from './icons.ts';
+import { icon , type IconName } from './icons.ts';
 import { seatingNoteLine, seatingSwitches } from './seating.ts';
 import { effectiveSeating } from '../session/seating.ts';
 
@@ -226,10 +226,12 @@ function paint(): void {
   if (st.screen !== 'game' || !st.game) { delete document.documentElement.dataset['rail']; delete document.documentElement.dataset['side']; }
   // The lobby's links carry a network game, so they stay open while it's on screen.
   if (st.screen !== 'netlobby' && !(st.screen === 'game' && st.game?.net)) stopNetLobby();
+  // 5.0.1 (user 2026-12-15): on the main menu, Settings and Help sit in the bottom row with Exit (homeScreen), not in the corner.
+  const onHome = screen.classList.contains('home');
   const parts: (HTMLElement | null)[] = [
     screen,
-    h('button', { class: 'rules-btn', 'aria-label': 'Quick rules', onclick: () => update({ rulesOpen: true, rulesTopic: rulesTopicFor(st) }) }, icon('help')),
-    st.screen === 'bye' ? null : soundButton(),
+    onHome ? null : rulesButton(st),
+    st.screen === 'bye' || onHome ? null : soundButton(),
     st.screen === 'game' ? layer('popup', popupLayer()) : null,
     previewLayer(),
     st.screen === 'game' ? layer('pause-layer', pauseLayer()) : null,
@@ -364,8 +366,33 @@ function savedOnlineCard(): HTMLElement | null {
   return null;
 }
 
+function rulesButton(st: State): HTMLElement {
+  return h('button', { class: 'rules-btn', 'aria-label': 'Quick rules', onclick: () => update({ rulesOpen: true, rulesTopic: rulesTopicFor(st) }) }, icon('help'));
+}
+
+/**
+ * 5.0.1 (user 2026-12-15): one main-menu button: an icon in a small tile, the label, and a count on the right.
+ * The aria-label keeps the old wording ("Profiles (2)"), so readers and the checks find it as before.
+ */
+function menuButton(ic: IconName, label: string, opts: { count?: number; primary?: boolean; disabled?: boolean; onclick: () => void }): HTMLElement {
+  const name = opts.count === undefined ? label : `${label} (${opts.count})`;
+  return h('button', { class: `big menu-btn${opts.primary ? '' : ' secondary'}`, 'aria-label': name, disabled: opts.disabled ?? false, onclick: opts.onclick },
+    h('span', { class: 'mb-ic' }, icon(ic)),
+    h('span', { class: 'mb-label' }, label),
+    opts.count === undefined ? null : h('span', { class: 'mb-count' }, String(opts.count)),
+  );
+}
+
+/** 5.0.1: a small button in the bottom row: an icon over a short word. */
+function toolButton(btn: HTMLElement, word: string): HTMLElement {
+  btn.classList.add('tool-btn', 'secondary');
+  btn.append(h('span', { class: 'tool-word' }, word));
+  return btn;
+}
+
 function homeScreen(): HTMLElement {
   const g = getState().game;
+  const st = getState();
   return h('main', { class: 'screen home' },
     // 9bw.B (5.0.0): the logo is one picture (the canvas), with the word kept for screen readers.
     h('div', { class: 'logo' },
@@ -374,20 +401,21 @@ function homeScreen(): HTMLElement {
     ),
     h('div', { class: 'stack' },
       savedOnlineCard(),
-      g ? h('button', { class: 'big', disabled: missingProfiles().length > 0, onclick: carryOn },
-        `Carry on game (round ${g.session.round})`) : null,
+      g ? menuButton('play', `Carry on game (round ${g.session.round})`, { primary: true, disabled: missingProfiles().length > 0, onclick: carryOn }) : null,
       g && missingProfiles().length ? h('p', { class: 'note warn' }, missingText(missingProfiles())) : null,
       // Pass-and-play on one phone is kept in the code but hidden from the menu (user, 2.10).
-      showOnePhoneButton() ? h('button', { class: g ? 'big secondary' : 'big', onclick: () => startSetup('setup') }, 'New game · one phone') : null,
-      h('button', { class: 'big secondary', onclick: () => startSetup('solo') }, icon('bot'), ' Play against the computer'),
-      h('button', { class: 'big secondary', onclick: () => update({ screen: 'netlobby' }) }, icon('phone'), ' Multiplayer'),
-      h('button', { class: 'big secondary', onclick: () => update({ screen: 'profiles', armed: null, openProfile: null }) },
-        `Profiles (${Object.keys(getState().profiles).length})`),
-      h('button', { class: 'big secondary', onclick: () => update({ screen: 'history', armed: null, openRecord: null }) },
-        `Past games (${loadRecords().length})`),
+      showOnePhoneButton() ? menuButton('card', 'New game · one phone', { primary: !g, onclick: () => startSetup('setup') }) : null,
+      menuButton('bot', 'Single player', { primary: !g && !showOnePhoneButton(), onclick: () => startSetup('solo') }),
+      menuButton('phone', 'Multiplayer', { onclick: () => update({ screen: 'netlobby' }) }),
+      menuButton('users', 'Profiles', { count: Object.keys(st.profiles).length, onclick: () => update({ screen: 'profiles', armed: null, openProfile: null }) }),
+      menuButton('history', 'Past games', { count: loadRecords().length, onclick: () => update({ screen: 'history', armed: null, openRecord: null }) }),
     ),
-    h('button', { class: 'big secondary', onclick: () => update({ exitAsk: true }) }, 'Exit Pubby'),
-    h('p', { class: 'muted small center' }, 'Test build: on several phones you can deal and play; votes, pause, take-cards and rejoining come next.'),
+    // 5.0.1: Settings, Help and Exit in one row, so the whole menu fits on one screen.
+    h('div', { class: 'home-tools' },
+      toolButton(soundButton(), 'Settings'),
+      toolButton(rulesButton(st), 'Rules'),
+      toolButton(h('button', { 'aria-label': 'Exit Pubby', onclick: () => update({ exitAsk: true }) }, icon('out')), 'Exit'),
+    ),
     h('p', { class: 'muted small center version' }, `Version ${VERSION_FULL}`),
   );
 }

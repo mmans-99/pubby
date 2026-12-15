@@ -304,7 +304,7 @@ def contrast_run(p, key, label, rounds_limit=6000):
     must_reach('Past games', visit_past, con, page)
 
     def open_setup():
-        page.get_by_role('button', name='Play against the computer').click()
+        page.get_by_role('button', name='Single player').click()
         page.get_by_role('heading', name='Computer players').wait_for()
         page.wait_for_timeout(150)
         con.scan(page, 'setup')
@@ -363,11 +363,11 @@ def contrast_run(p, key, label, rounds_limit=6000):
             con.scan(page)  # every step: pop-ups and votes can be on screen for only a few steps
         except Exception as e:  # noqa: BLE001
             read_errors.append(str(e).splitlines()[0][:160])
-        if action == 'GAME OVER' and page.get_by_role('button', name=re.compile(r'Play against the computer')).count():
+        if action == 'GAME OVER' and page.get_by_role('button', name=re.compile(r'Single player')).count():
             if all(any(k.startswith(r) for k in con.screens) for r in rare) or games >= 6:
                 break
             games += 1
-            page.get_by_role('button', name='Play against the computer').click()
+            page.get_by_role('button', name='Single player').click()
             page.get_by_role('heading', name='Computer players').wait_for()
             start_from_setup(page)
             page.evaluate(BOT)
