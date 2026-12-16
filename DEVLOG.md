@@ -2,6 +2,10 @@
 
 Newest entries at the top. One entry per session, added before each commit. Older entries: `docs/archive/devlog/` (one file per month).
 
+## 2026-12-16 (Opus) — size limits for the MD files (docs only, still 5.3.1)
+- User (23:18): yes to size limits, checked before every push. Added to `CLAUDE.md` (Archive, Session checklist). `PROJECT.md`, `CODE.md` and `TODO.md` checked, no change needed.
+- The archive itself (entry below) was pushed to main as bf2b0e3.
+
 ## 2026-12-16 (Opus) — MD files slimmed, finished work archived (docs only, still 5.3.1)
 - User (23:01): the MD files are too long; archive what isn't needed, delete nothing.
 - Finished build plans (`docs/archive/code/`), finished specs (`docs/archive/project/`), the full old to-do list and log entries before 2026-12-16 moved word for word. `CODE.md` and `PROJECT.md` have an index; `TODO.md` is rewritten with open work only. The old status lines are in `docs/archive/old-headers.md`.

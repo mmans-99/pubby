@@ -78,6 +78,7 @@ Name the exact next task (for example "build slice 4 from `CODE.md` 9m") so Haik
 - **Moving (after the push that finishes a plan):** move its section word for word to `docs/archive/code/<number>.md` (specs: `docs/archive/project/`), and add one line to the index. If a spec changed a game rule, the rule must also be in `PROJECT.md` sections 1 to 13 or marked **Rule** in the index.
 - **TODO:** open items only. Finished lines go to `docs/archive/todo/done.md`.
 - **DEVLOG:** keep the latest day with entries. Older entries go to the top of `docs/archive/devlog/<year-month>.md`.
+- **Size limits (user 2026-12-16):** run `wc -c *.md` before every push. Limits: `CLAUDE.md` 12 KB, `TODO.md` 10 KB, `DEVLOG.md` 30 KB, `CODE.md` 120 KB, `PROJECT.md` 120 KB (1 KB = 1,000 bytes). Over a limit: archive the finished parts before that push. If everything left is still live, tell the user instead of cutting anything.
 - Never delete text to save space: move it. Never reuse a section number.
 
 ## Pop-ups (3.3.2, CODE.md 9ay.A)
@@ -96,6 +97,6 @@ Every new pop-up goes through `layer()` in `src/ui/layers.ts`, is drawn from `po
 - [ ] Read `CLAUDE.md`, `TODO.md`, and the latest `DEVLOG.md` entry. Then only the parts of `PROJECT.md` and `CODE.md` (or the archive file) that the task touches.
 - [ ] Confirm which tasks are approved before starting them.
 - [ ] Before any commit or push: give the user a playable test build with a test checklist, and wait for them to test it.
-- [ ] Before any commit or push: update all five MD files, then ask for approval if not already given.
+- [ ] Before any commit or push: update all five MD files, check their sizes (`wc -c *.md`, limits under Archive), then ask for approval if not already given.
 - [ ] Add a `DEVLOG.md` entry for the session.
 - [ ] After a push that finishes a plan: move it to `docs/archive/` (see Archive).
