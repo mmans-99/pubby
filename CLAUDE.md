@@ -70,6 +70,15 @@ Name the exact next task (for example "build slice 4 from `CODE.md` 9m") so Haik
 | `CODE.md` | Technical plan: architecture, stack, conventions, testing | Any technical decision changes |
 | `TODO.md` | Task list by phase, with status | Any task starts, finishes, or is added |
 | `DEVLOG.md` | Dated log of what happened in each session | Every session, before each commit |
+| `docs/archive/` | Finished plans, specs, to-dos and old log entries, word for word | When something is finished (below) |
+
+### Archive (user 2026-12-16: keep the MD files short, delete nothing)
+
+- **Reading:** don't read the archive by default. `CODE.md` and `PROJECT.md` each have an index; open only the one file you need. "`CODE.md` 9bw.Y" in a comment or note means part Y of `docs/archive/code/9bw.md`; "`PROJECT.md` 12y" means `docs/archive/project/12y.md`.
+- **Moving (after the push that finishes a plan):** move its section word for word to `docs/archive/code/<number>.md` (specs: `docs/archive/project/`), and add one line to the index. If a spec changed a game rule, the rule must also be in `PROJECT.md` sections 1 to 13 or marked **Rule** in the index.
+- **TODO:** open items only. Finished lines go to `docs/archive/todo/done.md`.
+- **DEVLOG:** keep the latest day with entries. Older entries go to the top of `docs/archive/devlog/<year-month>.md`.
+- Never delete text to save space: move it. Never reuse a section number.
 
 ## Pop-ups (3.3.2, CODE.md 9ay.A)
 
@@ -84,8 +93,9 @@ Every new pop-up goes through `layer()` in `src/ui/layers.ts`, is drawn from `po
 
 ## Session checklist
 
-- [ ] Read `CLAUDE.md`, `PROJECT.md`, `TODO.md`, and the latest `DEVLOG.md` entry.
+- [ ] Read `CLAUDE.md`, `TODO.md`, and the latest `DEVLOG.md` entry. Then only the parts of `PROJECT.md` and `CODE.md` (or the archive file) that the task touches.
 - [ ] Confirm which tasks are approved before starting them.
 - [ ] Before any commit or push: give the user a playable test build with a test checklist, and wait for them to test it.
 - [ ] Before any commit or push: update all five MD files, then ask for approval if not already given.
 - [ ] Add a `DEVLOG.md` entry for the session.
+- [ ] After a push that finishes a plan: move it to `docs/archive/` (see Archive).
