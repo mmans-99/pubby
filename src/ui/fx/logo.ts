@@ -20,6 +20,19 @@ export const BLOCK_DY = -18;
 
 const arts = new Map<Theme, HTMLCanvasElement>();
 let resizer: ResizeObserver | null = null;
+/** The logo canvases that have been drawn with pictures (recover.ts: a blank one that was drawn is gone). */
+const painted = new WeakSet<HTMLCanvasElement>();
+
+/** True when this logo canvas has been drawn with pictures before. */
+export function hasPainted(c: HTMLCanvasElement): boolean {
+  return painted.has(c);
+}
+
+/** 5.2.0 (9bw.U.3): forget every logo canvas; the next logoArtElement() makes new ones (recover.ts). */
+export function dropLogoArts(): void {
+  arts.clear();
+  resizer?.disconnect();
+}
 
 /** The logo canvas for a style: made once, then the same element each time. */
 export function logoArtElement(t: Theme = currentTheme()): HTMLCanvasElement {
@@ -98,6 +111,7 @@ export function paintLogo(c: HTMLCanvasElement): void {
   g.scale(k, k);
   g.translate(0, BLOCK_DY);
   drawBlockAtRest(g, sprites);
+  painted.add(c);
 }
 
 /**

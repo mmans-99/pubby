@@ -92,13 +92,18 @@ function loadPicture(theme: Theme, name: string): Promise<HTMLImageElement | nul
   });
 }
 
-/** For tests: forget the cache. */
-export function resetSprites(): void {
+/** Forgets every picture kept on a canvas (the style's sprites and the faces). Safe in the app: listeners stay. */
+export function dropSprites(): void {
   state = null;
   loading = null;
   faces.clear();
   facePending.clear();
   facesTheme = null;
+}
+
+/** For tests: forget the cache. */
+export function resetSprites(): void {
+  dropSprites();
 }
 
 // 9bw.F/G (5.1.0): the trick's own cards can be any card, so the scenes ask for faces by card id. One style at a

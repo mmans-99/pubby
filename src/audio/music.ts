@@ -10,7 +10,7 @@
  * when the wanted track or set changes (short fade out, then the new one).
  */
 
-import { ctx, musicOut, onAudioReady, gain } from './engine.ts';
+import { ctx, musicOut, onAudioReady, onAudioRunning, gain } from './engine.ts';
 import { onSoundChange, soundSettings } from './settings.ts';
 import { MUSIC_LOOPS, type LoopInfo } from './musicfiles.ts';
 import type { MusicSet } from './musicset.ts';
@@ -128,6 +128,8 @@ function sync(): void {
   if (playing?.key === wantKey) return;
   const buf = buffers.get(wantKey);
   if (buf) {
+    // 5.2.0 (9bw.U.1): nothing starts while the context is suspended; onAudioRunning calls sync() again.
+    if (ctx.state !== 'running') { stopCurrent(); return; }
     // 9br.I.2: after silence the file fades in over 1.5 s; straight from another file it keeps the quick start.
     const afterSilence = playing === null;
     stopCurrent();
@@ -137,6 +139,16 @@ function sync(): void {
   // 9br.I.1: the file is not ready yet: play nothing, and fetch it (once).
   stopCurrent();
   if (failedKey !== wantKey && loadingKey !== wantKey) void loadFile(wantKey, wantedSet, want);
+}
+
+/**
+ * 5.2.0 (9bw.U.1): fetches and decodes a track without starting it (used under the opening, so the menu's music is
+ * ready when the opening ends). A file is never loaded twice.
+ */
+export function preloadTrack(set: MusicSet, track: Track): void {
+  const key = keyOf(set, track);
+  if (!ctx || buffers.has(key) || loadingKey === key || failedKey === key) return;
+  void loadFile(key, set, track);
 }
 
 /** The track for the screen now on show (null = no music). */
@@ -163,4 +175,5 @@ export function currentMusicSet(): MusicSet | null {
 }
 
 onAudioReady(sync);
+onAudioRunning(sync);
 onSoundChange(sync);

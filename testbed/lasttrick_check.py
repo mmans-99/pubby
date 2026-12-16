@@ -90,12 +90,13 @@ def last_trick_game(browser, bots, attempt=1):
             cards = page.locator('.round-table .trick-play').count()
             hint = page.get_by_text('Tap to see the results').count()
             page.screenshot(path=str(OUT / f'{tag}-last-trick.png'))
-            check(cards > 0 and hint == 1, f'{tag}: the last trick ({cards} cards) is on the felt with "Tap to see the results"')
+            # 9bw.V item 3 (5.2.1): after a slap the trick's cards have gone to the slapped seat, so the felt is empty then.
+            check((cards > 0 or round_pop_before) and hint == 1, f'{tag}: the last trick ({cards} cards) is on the felt with "Tap to see the results"')
             page.clock.run_for(10000)
             still = page.locator('.final-trick').count() == 1 and page.locator('.round-table .trick-play').count() == cards
             check(still, f'{tag}: 10 s later it is still there')
-            check(not page.locator('.results, .popup-overlay').count() or not page.get_by_text('Round over').count(),
-                  f'{tag}: no round-over pop-up before the tap')
+            # 9bw.V item 3 (5.2.1): the round-over pop-up (last place) comes over the table BEFORE the tap, not after it.
+            check(round_pop_before, f'{tag}: the round-over pop-up came over the table before the tap (9bw.V item 3)')
             page.locator('.final-trick').click()
             saw_pop = False
             # 2.39 (PROJECT.md 1, 9aq item 2): one phone has no pop-up timer and a tap anywhere closes a pop-up.
@@ -111,7 +112,7 @@ def last_trick_game(browser, bots, attempt=1):
             # 2 players: the round ends on the last-two pop-up, which already showed in the final-two choice
             # (lastTwo, game.ts), so no round-over pop-up follows; the results screen does (2.39 rules, CODE.md 9ar.6).
             if not saw_pop and round_pop_before:
-                check(page.locator('.results-frame').count() == 1, f'{tag}: the round-over line came in the SLAP! pop-up before the tap; after the tap the cards move, then the results screen')
+                check(page.locator('.results-frame').count() == 1, f'{tag}: after the tap the cards move (none left after a slap), then the results screen')
             elif not saw_pop and tag.startswith('2p'):
                 check(page.locator('.results-frame').count() == 1, f'{tag}: after the tap the cards move; no round-over pop-up in a 2-player game (the last-two pop-up came earlier), then the results screen')
             else:
@@ -172,6 +173,8 @@ def four_aces_game(browser, mine=True):
     page.reload()
     page.wait_for_selector('h1:has-text("Pubby")')
     page.get_by_role('button', name=re.compile('Carry on')).click()
+    # The card cover after "Carry on" runs on real-time animations (not the fake clock): let it finish first.
+    time.sleep(2.5)
     shows = 0
     for _ in range(12):
         page.clock.run_for(100)

@@ -1,8 +1,6 @@
 /**
- * 9bw.D (5.1.0): how much of a slap or a joker is shown. The first slap of a round is full (a pop-up and the
- * whole burst); later ones in the same round are short (no pop-up, the burst alone). The first joker of a
- * round is full, later ones short. Quick play (Fast forward or Skip) is always short, and a slap that ends the
- * round (its pop-up has `over` set) is always full.
+ * 9bw.D (5.1.0): how much of a slap or a joker is shown. 9bw.V (5.2.1): every slap is short (the burst alone, no
+ * pop-up). The first joker of a round is full, later ones short. Quick play (Fast forward or Skip) is always short.
  *
  * Pure: it reads the session's log, which every phone has, so every phone picks the same version.
  */
@@ -20,14 +18,12 @@ function thisRound(log: readonly LogEntry[]): readonly LogEntry[] {
 }
 
 /**
- * A slap's pace. `over`: the slap's pop-up says the round or the game is over (it is always full).
- * `quick`: Fast forward or Skip is on (always short, unless `over`). Otherwise the first slap of the round is full.
+ * A slap's pace. 9bw.V item 1 (5.2.1): every slap is short, a round-ending one too (its pop-up is the last-place one,
+ * which is not a slap pop-up). `over` and `quick` are kept in the signature so callers do not change.
  */
 export function slapPace(log: readonly LogEntry[], quick: boolean, over = false): Pace {
-  if (over) return 'full';
-  if (quick) return 'short';
-  const slaps = thisRound(log).filter((e) => e.event.type === 'slapped').length;
-  return slaps <= 1 ? 'full' : 'short';
+  void log; void quick; void over;
+  return 'short';
 }
 
 /** A joker's pace: the first joker of the round is full; quick play is always short. Jokers do not count as slaps. */

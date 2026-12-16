@@ -56,7 +56,58 @@ def music_asked(asked):
     return sorted({u.split('/music/')[1] for u in asked if '/music/' in u})
 
 
+SOUND_ON = "try { localStorage.setItem('pubby.sound.v2', JSON.stringify({ musicOn: true, musicVol: 40, sfxOn: true, sfxVol: 60 })); } catch (e) {}"
+
+
+def opening_checks(p, policy, tap):
+    """9bw.U item 1 (5.2.0 fix): the menu's music starts just after the opening, without a tap when the browser allows
+    it (no-user-gesture-required), and on the first tap anywhere when it does not. Never during the opening."""
+    browser = launch(p, args=[f'--autoplay-policy={policy}'])
+    ctx = browser.new_context(viewport={'width': 390, 'height': 800}, has_touch=True)
+    ctx.route(f'{ORIGIN}/**', serve)
+    ctx.add_init_script(SOUND_ON)
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    hold['on'] = False
+    page.goto(f'{ORIGIN}/index.html?splash=1')
+    page.wait_for_selector('main.home', timeout=8000)
+    page.wait_for_timeout(300)
+    during = page.evaluate("document.documentElement.hasAttribute('data-splash') && window.pubbySound.track() === null")
+    check(during, f'{policy}: the opening is on and no track plays during it')
+    page.wait_for_function("!document.documentElement.hasAttribute('data-splash')", timeout=10000)
+    if not tap:
+        try:
+            page.wait_for_function("window.pubbySound.track() === 'menu'", timeout=2000)
+            ok = True
+        except Exception:  # noqa: BLE001
+            ok = False
+        check(ok, f'{policy}: the menu track plays within 2 s of the opening, with no tap')
+    else:
+        page.wait_for_timeout(800)
+        # Playwright's Chromium reports a user activation before any tap (navigator.userActivation), so it does not
+        # block the sound here: the "no track before the tap" half can only be seen where the browser blocks it.
+        if page.evaluate('navigator.userActivation.hasBeenActive'):
+            print(f'  not reached in this run: {policy}: the browser already has a user activation at load, so no block to see')
+        else:
+            check(page.evaluate('window.pubbySound.track()') is None, f'{policy}: no track before the first tap')
+        pt = page.evaluate("() => { for (let y = 120; y < 780; y += 20) for (const x of [12, 378]) { const e = document.elementFromPoint(x, y); if (e && !e.closest('button,a,input,label,canvas')) return [x, y]; } return null; }")
+        if pt:
+            page.mouse.click(pt[0], pt[1])
+        try:
+            page.wait_for_function("window.pubbySound.track() === 'menu'", timeout=1000)
+            ok = True
+        except Exception:  # noqa: BLE001
+            ok = False
+        check(ok, f'{policy}: the first tap anywhere starts the menu track within 1 s')
+    check(not errors, f'{policy}: no page errors: ' + '; '.join(errors[:3]))
+    browser.close()
+
+
 def main():
+    with sync_playwright() as p:
+        opening_checks(p, 'no-user-gesture-required', tap=False)
+        opening_checks(p, 'user-gesture-required', tap=True)
     with sync_playwright() as p:
         browser = launch(p, args=['--autoplay-policy=user-gesture-required'])
         ctx = browser.new_context(viewport={'width': 390, 'height': 800}, has_touch=True)

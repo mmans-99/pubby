@@ -68,7 +68,8 @@ export async function startSplash(opts: { short: boolean }): Promise<void> {
   // The stage is on screen before the scene starts, so the first frame is never the menu.
   const scene = openingScene(sprites, opts.short, stage);
   const from = opts.short ? LOGO : 0;
-  void play(scene, from);
+  // 5.2.0 (9bw.U.1): resolves when the opening has ended, so the menu's music starts then (main.ts).
+  await play(scene, from);
 }
 
 /** Clears the splash: the menu's own pieces are back, in the same frame the stage is cleared. */

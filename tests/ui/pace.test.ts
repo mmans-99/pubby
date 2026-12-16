@@ -10,19 +10,15 @@ const slap = entry({ type: 'slapped', slapper: 'p1', slapped: 'p2', cardsPickedU
 const joker = entry({ type: 'jokerPlayed', player: 'p1', asLeader: false } as SessionEvent);
 const resolved = entry({ type: 'trickResolved' } as SessionEvent);
 
-test('the first slap of a round is full, the next ones short', () => {
-  assert.equal(slapPace([started, slap], false), 'full');
+test('every slap is short, the first of a round too (9bw.V, 5.2.1)', () => {
+  assert.equal(slapPace([started, slap], false), 'short');
   assert.equal(slapPace([started, slap, resolved, slap], false), 'short');
   assert.equal(slapPace([started, slap, slap, slap], false), 'short');
 });
 
-test('a new round starts the count again', () => {
-  assert.equal(slapPace([started, slap, slap, started, slap], false), 'full');
-});
-
-test('a slap that ends the round or the game is always full', () => {
-  assert.equal(slapPace([started, slap, slap], false, true), 'full');
-  assert.equal(slapPace([started, slap, slap], true, true), 'full');
+test('a slap that ends the round is short too (its last-place pop-up is the round-end one)', () => {
+  assert.equal(slapPace([started, slap, slap], false, true), 'short');
+  assert.equal(slapPace([started, slap, slap], true, true), 'short');
 });
 
 test('quick play (Fast forward or Skip) makes a slap short', () => {
@@ -37,7 +33,7 @@ test('the first joker of a round is full, the next ones short', () => {
 
 test('jokers are counted apart from slaps', () => {
   assert.equal(jokerPace([started, slap, slap, joker], false), 'full');
-  assert.equal(slapPace([started, joker, joker, slap], false), 'full');
+  assert.equal(slapPace([started, joker, joker, slap], false), 'short');
 });
 
 test('the trick number counts resolved tricks of this round only', () => {

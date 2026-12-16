@@ -36,7 +36,7 @@ import {
 } from '../ai/fastforward.ts';
 import { defaultRng } from '../rules/rng.ts';
 import type { PlayerId, Session, SessionAction, SessionEvent } from '../session/types.ts';
-import { actorOf, CATCH_PHRASES, runActions, runsSession, shuffling, showReaction, trickAnimating } from './game.ts';
+import { actorOf, CATCH_PHRASES, introOn, runActions, runsSession, shuffling, showReaction, trickAnimating } from './game.ts';
 import { fxHolding } from './fx/moments.ts';
 import { setThinking } from './thinking.ts';
 import { trustFrom } from '../ai/trust.ts';
@@ -116,7 +116,7 @@ function hardStop(g: SavedGame): boolean {
  * nothing is waiting: a pop-up on this phone, the trick animation, the shuffle, or a busy phone.
  */
 function waitingToMove(): boolean {
-  return getState().popups.length > 0 || trickAnimating() || fxHolding() || shuffling() || anyoneBusy();
+  return getState().popups.length > 0 || trickAnimating() || fxHolding() || shuffling() || introOn() || anyoneBusy();
 }
 
 /** 9ba.A.3: the settle gap after a wait ends, so a move never lands on the frame the pop-up closes. */
@@ -546,14 +546,14 @@ function skipChunk(token: number): void {
     return;
   }
   // A trick or the shuffle is still animating: wait for it (its redraw does not restart a skip).
-  if (trickAnimating() || fxHolding() || shuffling()) {
+  if (trickAnimating() || fxHolding() || shuffling() || introOn()) {
     window.setTimeout(() => skipChunk(token), SKIP_WAIT_MS);
     return;
   }
   let moved = 0;
   while (moved < SKIP_CHUNK) {
     const cur = getState().game;
-    if (!cur?.bots || !botsOnlyFor(cur) || trickAnimating() || fxHolding() || shuffling()) break;
+    if (!cur?.bots || !botsOnlyFor(cur) || trickAnimating() || fxHolding() || shuffling() || introOn()) break;
     const found = learnAndPick(cur, driverFor(cur), false);
     if (!found) {
       endSkip();

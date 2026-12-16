@@ -393,14 +393,14 @@ export function placeOf(r: { readonly x: number; readonly y: number; readonly w:
 // ---------------------------------------------------------------------------
 
 /** The concept's shake: the stage moves a little after each hit. */
-function shake(g: CanvasRenderingContext2D, t: number, hits: ReadonlyArray<readonly [number, number]>): void {
+export function shake(g: CanvasRenderingContext2D, t: number, hits: ReadonlyArray<readonly [number, number]>): void {
   let k = 0;
   for (const [h, a] of hits) if (t >= h) k += a * Math.exp(-(t - h) * 10);
   g.translate(Math.sin(t * 95) * 9 * k, Math.cos(t * 83) * 11 * k);
 }
 
 /** A card's face, or the drawn back while its picture has not loaded (9bw.F: a scene never waits for a picture). */
-function cardAt(g: CanvasRenderingContext2D, theme: Theme, id: string, x: number, y: number, r: number, s: number, a = 1, flip = 1): void {
+export function cardAt(g: CanvasRenderingContext2D, theme: Theme, id: string, x: number, y: number, r: number, s: number, a = 1, flip = 1): void {
   if (a <= 0) return;
   const img = faceFor(theme, id);
   if (img) drawCard(g, img, x, y, r, s, a, flip);
@@ -408,7 +408,7 @@ function cardAt(g: CanvasRenderingContext2D, theme: Theme, id: string, x: number
 }
 
 /** The drawn back: a rounded card in the style's colours. */
-function drawBack(g: CanvasRenderingContext2D, theme: Theme, x: number, y: number, r: number, s: number, a: number, flip: number): void {
+export function drawBack(g: CanvasRenderingContext2D, theme: Theme, x: number, y: number, r: number, s: number, a: number, flip: number): void {
   const S = FX_STYLES[theme];
   g.save();
   g.globalAlpha *= a;
@@ -426,7 +426,7 @@ function drawBack(g: CanvasRenderingContext2D, theme: Theme, x: number, y: numbe
 }
 
 /** The concept's ring: it grows from the centre and fades. k is the progress (drawn only between 0 and 1). */
-function ring(g: CanvasRenderingContext2D, x: number, y: number, k: number, R: number, c: readonly [number, number, number] | string = [251, 246, 233]): void {
+export function ring(g: CanvasRenderingContext2D, x: number, y: number, k: number, R: number, c: readonly [number, number, number] | string = [251, 246, 233]): void {
   if (k <= 0 || k >= 1) return;
   const rgb = typeof c === 'string' ? c : c.join(',');
   g.strokeStyle = `rgba(${rgb},${0.7 * (1 - k)})`;
@@ -437,7 +437,7 @@ function ring(g: CanvasRenderingContext2D, x: number, y: number, k: number, R: n
 }
 
 /** The concept's rays, fanned out from the centre. */
-function rays(g: CanvasRenderingContext2D, R: number, rot: number, a: number, comet: readonly [number, number, number], n = 12): void {
+export function rays(g: CanvasRenderingContext2D, R: number, rot: number, a: number, comet: readonly [number, number, number], n = 12): void {
   if (a <= 0) return;
   const q = g.createRadialGradient(0, 0, 0, 0, 0, R);
   q.addColorStop(0, `rgba(${comet.join(',')},${a})`);
@@ -454,7 +454,7 @@ function rays(g: CanvasRenderingContext2D, R: number, rot: number, a: number, co
 }
 
 /** The concept's dim: the whole table goes dark by a. */
-function dimAll(g: CanvasRenderingContext2D, a: number): void {
+export function dimAll(g: CanvasRenderingContext2D, a: number): void {
   if (a <= 0) return;
   g.fillStyle = `rgba(0,0,0,${a})`;
   g.fillRect(-1e4, -1e4, 2e4, 2e4);
@@ -490,7 +490,7 @@ function slapWord(g: CanvasRenderingContext2D, C: SlapStyle, x: number, y: numbe
 }
 
 /** A "HA!" in the style's slap face, the concept's joker word (stroked dark, filled with the logo's face colour). */
-function haWord(g: CanvasRenderingContext2D, S: FxStyle, x: number, y: number, r: number, s: number, a: number, size: number): void {
+export function haWord(g: CanvasRenderingContext2D, S: FxStyle, x: number, y: number, r: number, s: number, a: number, size: number): void {
   if (a <= 0) return;
   g.save();
   g.globalAlpha *= a;
@@ -510,7 +510,7 @@ function haWord(g: CanvasRenderingContext2D, S: FxStyle, x: number, y: number, r
 }
 
 /** A pill with words on it: the short slap's "X slapped Y" (the concept's plate). */
-function plate(g: CanvasRenderingContext2D, font: string, txt: string, x: number, y: number, a: number, s: number, size: number): void {
+export function plate(g: CanvasRenderingContext2D, font: string, txt: string, x: number, y: number, a: number, s: number, size: number, maxW = Infinity): void {
   if (a <= 0) return;
   g.save();
   g.globalAlpha *= a;
@@ -520,6 +520,10 @@ function plate(g: CanvasRenderingContext2D, font: string, txt: string, x: number
   g.letterSpacing = '0px';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  // 9bh/9bw.H (5.2.0): a long line shrinks to fit maxW (units); the pill keeps its height ratio.
+  const natural = g.measureText(txt).width + size * 1.7;
+  const fit = natural > maxW ? maxW / natural : 1;
+  if (fit < 1) { size *= fit; g.font = `700 ${size}px ${font}`; }
   const w = g.measureText(txt).width + size * 1.7;
   const h = size * 2;
   g.fillStyle = 'rgba(0,0,0,.35)';

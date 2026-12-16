@@ -25,6 +25,8 @@ let sfxBus: GainNode;
 let noiseBuf: AudioBuffer;
 let reverbIR: AudioBuffer | null = null;
 const readyFns: (() => void)[] = [];
+/** 5.2.0 (9bw.U.1): called each time the context becomes running (a music file waits for it). */
+const runningFns: (() => void)[] = [];
 
 /** 9bj.B (3.11.0): the recorded sounds. `main.ts` hands the bytes over (registerSamples). */
 export type SampleName = 'card-down' | 'card-pickup' | 'card-pull-down' | 'card-pull-up' | 'shuffle' | 'slap' | 'sf-hadouken' | 'sf-shoryuken' | 'sf-yoga-fire' | 'sf-tiger' | 'sf-sonic-boom' | 'sf-perfect' | 'sf-you-lose';
@@ -87,6 +89,11 @@ export function onAudioReady(fn: () => void): void {
   readyFns.push(fn);
 }
 
+/** 5.2.0 (9bw.U.1): called whenever the context is running (after the first tap, or on return). */
+export function onAudioRunning(fn: () => void): void {
+  runningFns.push(fn);
+}
+
 function make(): void {
   const AC = window.AudioContext ?? (window as WebkitWindow).webkitAudioContext;
   if (!AC) return;
@@ -105,6 +112,9 @@ function make(): void {
   musicBus = ctx.createGain(); musicBus.connect(voiceDuck);
   sfxBus = ctx.createGain(); sfxBus.connect(master);
   applyVolumes(soundSettings(), true);
+  ctx.addEventListener('statechange', () => {
+    if (ctx?.state === 'running') for (const fn of runningFns) fn();
+  });
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -114,6 +124,16 @@ function make(): void {
 
 /** Start (or wake) the sound. Only works inside a tap. */
 export function unlockAudio(): void {
+  if (!ctx) make();
+  if (ctx && ctx.state !== 'running' && !document.hidden) void ctx.resume().catch(() => {});
+}
+
+/**
+ * 5.2.0 (9bw.U.1): makes the context at start (music only), so the menu's file can be decoded before the first tap.
+ * It may stay suspended: decoding works, and a source started while suspended waits for the resume. The first tap
+ * (unlockAudio) resumes it.
+ */
+export function prepareAudio(): void {
   if (!ctx) make();
   if (ctx && ctx.state !== 'running' && !document.hidden) void ctx.resume().catch(() => {});
 }

@@ -104,7 +104,8 @@ export function statsSheet(s: Session, v: PlayerView): HTMLElement | null {
           'aria-selected': statsTab === t ? 'true' : 'false',
           onclick: () => { statsTab = t; update({}); },
         }, label))),
-      h('div', { class: 'stats-body' }, body),
+      // 5.2.0 (9bw.S item 11): a name per tab, so a redraw during play keeps the place (app.ts render).
+      h('div', { class: 'stats-body', 'data-scroll': `stats-${statsTab}` }, body),
       h('p', { class: 'small center stats-round' }, thisRoundLine(s)),
       outSoFarLine(s) ? h('p', { class: 'small center stats-round' }, outSoFarLine(s)) : null,
       h('div', { class: 'row round-buttons' }, h('button', { class: 'secondary', onclick: close }, 'Cancel'))));

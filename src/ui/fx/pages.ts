@@ -53,8 +53,8 @@ export interface PageFx {
   readonly next: HTMLElement | null;
   /** -1 or 1 for a page change, 0 for none. */
   readonly dir: number;
-  /** The old look's markup, when the table style changed (9bw.L). */
-  readonly html: string | null;
+  /** Deep copies of the old look's nodes, when the table style changed (9bw.L). Kept nodes keep checked and value (9bw.U.2). */
+  readonly html: readonly Node[] | null;
   readonly oldTheme: Theme | null;
   readonly sc: number;
   readonly was: readonly (Pill | null)[];
@@ -97,11 +97,11 @@ export function beforePaint(root: HTMLElement, parts: readonly (Element | null)[
   if (!go || !old) return { ...base, go: false, dir: 0, html: null, oldTheme: null, was: [] };
   const was = snapPills(root);
   let dir = 0;
-  let html: string | null = null;
+  let html: readonly Node[] | null = null;
   let oldTheme: Theme | null = null;
   if (lastTheme !== null && theme !== lastTheme) {
     // The table style changed: the old look is kept for the style wipe (9bw.L).
-    html = root.innerHTML;
+    html = Array.from(root.childNodes, (n) => n.cloneNode(true));
     oldTheme = lastTheme;
   }
   if (ok !== nk && nk) {

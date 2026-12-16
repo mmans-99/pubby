@@ -49,6 +49,16 @@ export function cardSprite(im: CanvasImageSource, r: number): HTMLCanvasElement 
   return c;
 }
 
+/** 9bw.H (5.2.0): optional sizes for a logo word (the menu logo passes none). */
+export interface LogoOpts {
+  /** The widest the word may be, in units (default 292). */
+  readonly max?: number;
+  /** The canvas width in units (default 420). */
+  readonly cw?: number;
+  /** The supersampling factor (default 4). */
+  readonly q?: number;
+}
+
 export interface LogoSprite {
   /** The whole logo, with its rim, sides and face. */
   readonly c: HTMLCanvasElement;
@@ -59,10 +69,12 @@ export interface LogoSprite {
 }
 
 /** Raised logo: rim, stacked side layers, then a face with a lit top edge and shaded bottom edge (the concept's logoSprite). */
-export function logoSprite(L: LogoRecipe): LogoSprite {
-  const q = 4;
-  const w = 420;
+export function logoSprite(L: LogoRecipe, o: LogoOpts = {}): LogoSprite {
+  // 9bw.H (5.2.0): the big words pass their own width limit, canvas width and quality (build_moments.py's patches).
+  const q = o.q ?? 4;
+  const w = o.cw ?? 420;
   const h = 170;
+  const max = o.max ?? 292;
   const c = document.createElement('canvas');
   c.width = w * q;
   c.height = h * q;
@@ -74,7 +86,7 @@ export function logoSprite(L: LogoRecipe): LogoSprite {
     cx.lineJoin = 'round';
   };
   set(x, L.s);
-  const fs = L.s * Math.min(1, 292 / x.measureText(L.t).width);
+  const fs = L.s * Math.min(1, max / x.measureText(L.t).width);
   x.scale(q, q);
   set(x, fs);
   const fw = x.measureText(L.t).width;

@@ -15,9 +15,10 @@ const MS = 600;
 const EASE: KeyframeAnimationOptions = { easing: 'cubic-bezier(.42,0,.75,.72)', fill: 'both' };
 
 /**
- * Sweeps the old look (its markup, the old style, its logo picture and the sheet's scroll place) off the screen.
+ * Sweeps the old look (its nodes, the old style, its logo picture and the sheet's scroll place) off the screen.
+ * The nodes are deep copies made before the redraw (pages.ts), so a switch, a slider and a field keep their values (9bw.U.2).
  */
-export function restyle(html: string, oldTheme: Theme, oldLogo: HTMLCanvasElement | null, sc: number): void {
+export function restyle(nodes: readonly Node[], oldTheme: Theme, oldLogo: HTMLCanvasElement | null, sc: number): void {
   const W = window.innerWidth;
   const H = window.innerHeight;
   const w = Math.max(110, Math.min(W, H) * 0.3);
@@ -30,7 +31,7 @@ export function restyle(html: string, oldTheme: Theme, oldLogo: HTMLCanvasElemen
   g.setAttribute('data-theme-preview', oldTheme);
   const d = document.createElement('div');
   d.style.cssText = 'position:absolute;inset:0;background:var(--t-bg-art),var(--t-bg);color:var(--t-text)';
-  d.innerHTML = html;
+  d.replaceChildren(...nodes);
   quiet(d);
   d.querySelectorAll('.overlay,.sheet').forEach((e) => e.classList.add('seen'));
   // A canvas copy comes back blank: the old logo's picture is drawn into it again.

@@ -125,11 +125,13 @@ SNAP_JS = """() => {
 }"""
 
 POPUP_WATCH_JS = """() => {
-  window.__pops = window.__pops || { slap: 0, other: 0, haha: 0 };
+  window.__pops = window.__pops || { slap: 0, other: 0, haha: 0, last: 0 };
   window.__slapFirst = 0;
   new MutationObserver(() => {
     for (const el of document.querySelectorAll('.popup:not([data-counted])')) {
       el.setAttribute('data-counted', '1');
+      // 9bw.V (5.2.1): a round-ending slap's pop-up is last place (it has the round-end box), not a SLAP! pop-up.
+      if (el.querySelector('.round-end-box')) { window.__pops.last++; continue; }
       // 9ap.G (2.38.2): a pop-up's first draw has no 'seen' class (game.ts shownPopups), so this counts each SLAP! once.
       if (el.classList.contains('slap') && !el.classList.contains('haha') && !el.classList.contains('seen')) window.__slapFirst++;
       if (el.classList.contains('haha')) window.__pops.haha++;
@@ -338,7 +340,7 @@ def play(cfg, browser, base):
     snaps = [p.evaluate(SNAP_JS) for p in pages]
     check(f'{n} players: same final standings on every phone', all(s['ended'] == snaps[0]['ended'] for s in snaps) and snaps[0]['ended'], str([s['ended'] for s in snaps]))
     pops = [p.evaluate('window.__pops') for p in pages]
-    check(f'{n} players: pop-ups shown on every phone', all(x['other'] > 0 for x in pops), json.dumps(pops))
+    check(f'{n} players: pop-ups shown on every phone', all(x['other'] + x.get('last', 0) > 0 for x in pops), json.dumps(pops))
     # Taps the check made itself, plus the ones the bot closed on each phone (bot.js counts them).
     slaps = [pages[i].evaluate('window.__slapFirst || 0') for i in range(n)]
     check(f'{n} players: SLAP! pop-ups shown on every phone alike', len(set(slaps)) == 1, str(slaps))

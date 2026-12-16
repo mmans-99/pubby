@@ -19,8 +19,11 @@
 import { dealAfterPaint, shuffleSoon, SHUFFLE_FX_MS } from './fx/deal.ts';
 import { jokerPace, slapPace, trickNumberOf, type Pace } from './fx/pace.ts';
 import { attachFlights, cardKey, cardRectOf, noteFlight, rectOf, startOf, type Rect } from './fx/flights.ts';
-import { cardGeo, jokerRunning, landJoker, placeOf, playJoker, playSlap, SLAP_SCALE, type Piece, type Place } from './fx/moments.ts';
+import { cardGeo, jokerRunning, landJoker, placeOf, playJoker, playSlap, type Piece, type Place } from './fx/moments.ts';
 import { motionOn } from './fx/ghost.ts';
+import { bigActive, bigAllowed, currentGeo, finishBig, playHaha, playLast, playUlt, playWin, preloadBig, sceneAllowed } from './fx/bigplay.ts';
+import { nextFinalEnd, type FinalEnd } from './fx/finalstage.ts';
+import { lastAllowed } from './fx/bigmoments.ts';
 import { theme as currentTheme } from './theme.ts';
 import { layer } from './layers.ts';
 import { removeSheet } from './removesheet.ts';
@@ -120,8 +123,11 @@ function needsAnswer(p: Popup): boolean {
 function popupMs(p: Popup): number | null {
   const quick = quickMode();
   if (needsAnswer(p)) return quick ? POPUP_SHOW_MS / 2 : POPUP_SHOW_MS;
-  // 9bw.P.2 (5.1.1, user picked B): a full slap's pop-up closes by itself on one phone too (a tap still closes it sooner).
-  if (!getState().game?.net && trickAnim?.pace === 'full' && trickAnim.slapPopup === p) return quick ? POPUP_QUICK_ONE_PHONE_MS / 2 : POPUP_QUICK_ONE_PHONE_MS;
+  // 9bw.V item 1 (5.2.1): a slap's pop-up (reduced motion: the boxed one) closes by itself on one phone after 2.5 s.
+  if (!getState().game?.net && p.kind === 'slap') return quick ? POPUP_QUICK_ONE_PHONE_MS / 2 : POPUP_QUICK_ONE_PHONE_MS;
+  // 9bw.V item 4 (5.2.1): last place closes by itself after 3.5 s on every phone (1.75 s in Fast forward, 3.5 s in Skip).
+  // 9bw.Y item 3 (5.2.3): the HAHAHA! pop-up closes by itself after 3.5 s on every phone, the same rule.
+  if (p.kind === 'haha' || (p.kind === 'roundEnd' && !p.end.shared)) return fastForwardOn() && !skipping() && !instantSkipping() ? POPUP_NET_MS / 2 : POPUP_NET_MS;
   if (!getState().game?.net) return quick ? POPUP_QUICK_ONE_PHONE_MS : null;
   return quick ? POPUP_QUICK_NET_MS : POPUP_NET_MS;
 }
@@ -129,6 +135,12 @@ function popupMs(p: Popup): number | null {
 const popupAt = new WeakMap<Popup, number>();
 /** 9aq.2 (2.39, item 6): the local time each pop-up first showed on this phone, and who has finished looking at it. */
 const popupShownAt = new WeakMap<Popup, number>();
+/** 9bw.X item 3 (5.2.2): last place's lines come in at 1.25 s after the pop-up first showed, and are whole by 1.45 s. */
+const LAST_WORDS_IN_MS = 1250;
+const LAST_WORDS_END_MS = 1450;
+/** 9bw.Y item 3 (5.2.3): the HAHAHA! line comes in at 1.0 s after the pop-up first showed, and is whole by 1.2 s. */
+const HAHA_LINE_IN_MS = 1000;
+const HAHA_LINE_END_MS = 1200;
 const popupDone = new WeakMap<Popup, Set<PlayerId>>();
 /** A person counts as done this long after the pop-up first shows, so a late busy report doesn't flash them gold. */
 const DONE_AFTER_MS = 600;
@@ -178,6 +190,16 @@ interface TrickAnim {
   at: number;
   /** 9bw.E: the card keys of this trick on the felt are `base:index`. */
   base: string;
+  /** 9bw.V item 3 (5.2.1): the final stage of a round's last trick (finalstage.ts). Only a final trick leaves 'none'. */
+  end: FinalEnd;
+  /** 9bw.W item 1 (5.2.1): quick play (Fast forward, Skip, a host's skip) when the round ended: fixed then. */
+  quick: boolean;
+  /** 9bw.V: the hold of a final trick without a slap scene is over. */
+  holdDone: boolean;
+  /** 9bw.V: a final trick's slap scene has ended (its cards are at the slapped seat; the felt is empty). */
+  slapDone: boolean;
+  /** 9bw.V: the round-end pop-up of this batch (last place), or null. The pop-ups before it in the queue show first. */
+  lastPop: Popup | null;
 }
 let trickAnim: TrickAnim | null = null;
 
@@ -223,8 +245,24 @@ export function startShuffle(hold = 0): void {
   window.setTimeout(() => { if (getState().screen === 'game') update({}); else afterRender(); }, hold + SHUFFLE_MS + 30);
 }
 
+/**
+ * 9bw.S item 4 (5.2.0): the Ultimate Round's intro. Set when the round starts with `ultimate` (and the intro may play);
+ * `startedAt` is null until the scene plays. `net`: a network game, where the shuffle waits for the scene's full length.
+ */
+let ult: { net: boolean; startedAt: number | null } | null = null;
+/** The intro's scene is on the stage. */
+let ultOnStage = false;
+/** 9bw.S item 4: a network game's shuffle follows the intro after this long (the phones stay in step). */
+const ULT_NET_MS = 3100;
+
+/** Shuffle and deal wait: the shuffle is on (its own time only). */
 export function shuffling(): boolean {
   return Date.now() < shuffleUntil;
+}
+
+/** 9bw.V item 8 (5.2.1): the Ultimate Round's intro is on or pending: the computers and the auto deal wait for it. */
+export function introOn(): boolean {
+  return ult !== null;
 }
 
 // ---------------------------------------------------------------------------
@@ -529,6 +567,8 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
     }
   }
   const roundOver = events.some((e) => e.type === 'roundEnded');
+  // 9bw.V item 3 (5.2.1): a round that ends with no cards on the felt (a forfeit between tricks) still has its final stage.
+  if (roundOver && !finished) finished = { plays: [], slapped: null, slapper: null };
   // 9bk (3.12.0): the names and round the Street Fighter egg needs, fixed when these moves happened.
   const eggContext: EggContext = { nameOf: (id) => nameOf(session, id as PlayerId), round: session.round };
 
@@ -590,6 +630,11 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
     const saved = saveFinishedGame(session, seat ?? undefined);
     if (saved.ok) recordId = saved.recordId;
   }
+  // 9bw.S item 5 (5.2.0): a live game end plays the winner once the last pop-up has closed (a reopened game has no event).
+  const ended = events.find((e): e is Extract<SessionEvent, { type: 'sessionEnded' }> => e.type === 'sessionEnded');
+  if (ended && sceneAllowed()) {
+    winPending = { ids: [...ended.winners], youWin: seat !== null && ended.winners.length === 1 && ended.winners[0] === seat };
+  }
 
   // 9v.4 / 2.32.1: while Fast forward or Skip runs, only the round-over pop-up (and the game-over one) is shown.
   // The round-over one names the round's winner (1st in the finishing order).
@@ -612,8 +657,15 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
   const trickPace: Pace | null = finishedSlap?.slapped && motionOn() && !instantSkipping() ? slapPace(session.log, quickMode(), slapOver) : null;
   const shortSlap = trickPace === 'short' && !!slapPop && slapPop.kind === 'slap' && slapPop.over === undefined;
   const fresh = fresh0.filter((p) => !(shortSlap && p === slapPop));
-  const popups = stampPopups(getState().popups, fresh, opts.hostAt ?? hostClock());
+  // 9bw.V item 8 (5.2.1): an Ultimate Round that starts in this batch has its intro first (state-based, not roundStarted).
+  // The round can't start in the same batch (a dealer is picked first), so an intro here means no roundStarted.
+  const rsNow = events.some((e) => e.type === 'roundStarted');
+  const ultNow = !rsNow && session.ultimateRound && session.round === g.session.round + 1 && session.phase !== 'results' && bigAllowed();
+  // 9bw.V item 8: a network game's pop-ups of this batch start when the intro ends (ULT_NET_MS later) on every phone.
+  let popups = stampPopups(getState().popups, fresh, (opts.hostAt ?? hostClock()) + (ultNow && g.net ? ULT_NET_MS : 0));
 
+  // 9bw.S item 4: a card dealt to this phone ends an Ultimate Round intro still waiting (a late phone): no shuffle.
+  if (dealt.any) dropUlt();
   // Sound effects and animations for what just happened (PROJECT.md 12b). 2.32.1: none for an instant Skip.
   if (!instantSkipping()) {
     if (dealt.any) sfx('deal');
@@ -621,36 +673,46 @@ function absorb(g: SavedGame, session: Session, events: readonly SessionEvent[],
     // Network game: the host moved on (next round, end of the game) before this phone tapped the last trick.
     if (!finished && trickAnim?.final && events.some((e) => e.type === 'roundStarted' || e.type === 'sessionEnded')) {
       if (trickAnim.timer) window.clearTimeout(trickAnim.timer);
+      // 9bw.W item 2 (5.2.1): the round's last pop-ups (up to last place) go with it, so none shows over the next screen.
+      if (trickAnim.lastPop) { const i = popups.indexOf(trickAnim.lastPop); if (i >= 0) popups = popups.slice(i + 1); }
       trickAnim = null;
       shownTrickCount = 0;
+      finishBig();
     }
-    if (finished) {
-      if (trickAnim?.timer) window.clearTimeout(trickAnim.timer);
-      const lastPlay = finished.plays[finished.plays.length - 1];
-      trickAnim = {
-        plays: finished.plays, slapped: finished.slapped, step: 'hold', timer: null, flying: false, after: events,
-        // 9aq.1 (2.39): a round-ending slap is the round-end pop-up (its head is SLAP! unless a forfeit came first).
-        slapPopup: finished.slapped ? fresh.find((p) => p.kind === 'slap' || (p.kind === 'roundEnd' && p.slap !== undefined)) ?? null : null,
-        final: roundOver, tapped: false,
-        // 9bj.E (3.11.0): the seed is the round and the trick's cards in play order (the same on every phone).
-        slapClip: finished.slapped && finished.slapper
-          ? eggClip(nameOf(session, finished.slapper), `${session.round}:${finished.plays.map((p) => p.card).join(',')}`)
-          : null,
-        // 9bk.D (3.12.0): the round-end egg (Perfect, You Lose) at the end of the trick animation.
-        egg: eggContext,
-        // 9bw.F (5.1.0): the slapping card is the trick's last card; it starts from its hand, or the seat it came from.
-        pace: trickPace,
-        slapper: finished.slapper,
-        slapFrom: trickPace && finished.slapped && lastPlay ? startOf(lastPlay.player as PlayerId, lastPlay.card === 'joker' ? null : lastPlay.card) : null,
-        started: false,
-        at: opts.hostAt ?? hostClock(),
-        base: `${session.round}:${trickNumberOf(session.log)}`,
-      };
-    } else {
-      eventSounds(events, true, seat ?? undefined, eggContext);
-    }
-    if (events.some((e) => e.type === 'reshuffled' || e.type === 'roundStarted')) startShuffle();
   }
+  // 9bw.V item 3 (5.2.1): a round's last trick is made under an instant Skip too (its final stage has no card sounds there).
+  if (finished) {
+    if (trickAnim?.timer) window.clearTimeout(trickAnim.timer);
+    const lastPlay = finished.plays[finished.plays.length - 1];
+    trickAnim = {
+      plays: finished.plays, slapped: finished.slapped, step: 'hold', timer: null, flying: false, after: events,
+      // 9aq.1 (2.39): a round-ending slap is the round-end pop-up (its head is SLAP! unless a forfeit came first).
+      slapPopup: finished.slapped ? fresh.find((p) => p.kind === 'slap' || (p.kind === 'roundEnd' && p.slap !== undefined)) ?? null : null,
+      final: roundOver, tapped: false,
+      // 9bj.E (3.11.0): the seed is the round and the trick's cards in play order (the same on every phone).
+      slapClip: finished.slapped && finished.slapper
+        ? eggClip(nameOf(session, finished.slapper), `${session.round}:${finished.plays.map((p) => p.card).join(',')}`)
+        : null,
+      // 9bk.D (3.12.0): the round-end egg (Perfect, You Lose) at the end of the trick animation.
+      egg: eggContext,
+      // 9bw.F (5.1.0): the slapping card is the trick's last card; it starts from its hand, or the seat it came from.
+      pace: trickPace,
+      slapper: finished.slapper,
+      slapFrom: trickPace && finished.slapped && lastPlay ? startOf(lastPlay.player as PlayerId, lastPlay.card === 'joker' ? null : lastPlay.card) : null,
+      started: false,
+      at: opts.hostAt ?? hostClock(),
+      base: `${session.round}:${trickNumberOf(session.log)}`,
+      end: 'none', quick: finalQuick(), holdDone: false, slapDone: false,
+      lastPop: roundOver ? fresh.find((p) => p.kind === 'roundEnd') ?? null : null,
+    };
+  }
+  if (!instantSkipping()) {
+    if (!finished) eventSounds(events, true, seat ?? undefined, eggContext);
+    if (events.some((e) => e.type === 'reshuffled') || rsNow) startShuffle();
+  }
+  // 9bw.V item 8 (5.2.1): the intro ends on a round moving on, and a dealt card ends it (above). No shuffle comes from it.
+  if (rsNow && ult) dropUlt();
+  if (ultNow) ult = { net: !!g.net, startedAt: null };
 
   // Network game: a move by another phone keeps this phone's raised card (drawn
   // only if still playable) and any "tap again" it is in the middle of.
@@ -1242,8 +1304,10 @@ function trickArea(s: Session, g: SavedGame, v: PlayerView, bottom: PlayerId, hi
 function trickFinishStage(g: SavedGame, a: TrickAnim): Child {
   const s = g.session;
   const v = publicView(s);
-  const waste = Math.max(0, v.wastePileCount - (a.slapped ? 0 : a.plays.length));
-  const last = a.plays.length - 1;
+  // 9bw.V item 3 (5.2.1): a slap's scene sent the cards to the slapped seat, so the felt is empty after it.
+  const plays = a.slapDone ? [] : a.plays;
+  const waste = Math.max(0, v.wastePileCount - (a.slapped ? 0 : plays.length));
+  const last = plays.length - 1;
   const firstDraw = shownTrickCount !== -1;
   shownTrickCount = -1;
   const lay = stageLayout(true, 52);
@@ -1252,15 +1316,15 @@ function trickFinishStage(g: SavedGame, a: TrickAnim): Child {
   const table = roundTable(s, v, {
     bottom: bottomSeat(g, g.holder),
     highlight: a.slapped,
-    plays: a.plays,
-    newFrom: firstDraw ? last : a.plays.length,
+    plays,
+    newFrom: firstDraw ? last : plays.length,
     waste: wastePile(waste),
     you: ownSeat(g) !== null,
     box: lay.box,
   });
   // 2.34.6 (CODE.md 9ah.1): the round's last trick stays until tapped; the whole table is the button.
-  // 9bw.Q.1 (5.1.2): a slap's trick shows the tap once its scene has reached the burst and its pop-up is closed.
-  const tapToGo = a.pace && a.slapped ? waitsForTap(a) && a.started && !slapPopupOpen(a) : a.step === 'hold' && waitsForTap(a) && a.timer === null;
+  // 9bw.V item 3 (5.2.1): "Tap to see the results" shows only in the final stage 'tap'.
+  const tapToGo = a.final && a.end === 'tap' && !a.tapped;
   // 9as.1 (3.2.2): out of the round, Watch, Stats, Fast forward / Skip and their sheets stay up during the animation.
   const out = outOfRoundParts(g, s, pv, lay);
   const action: Child = out.eye || out.stats ? h('div', { class: 'action-row' }, out.eye, out.stats) : null;
@@ -1308,37 +1372,31 @@ function flyTrick(a: TrickAnim, done: () => void): void {
   window.setTimeout(done, trickMs(TRICK_FLY_MS) + cards.length * 45 + 60);
 }
 
-/** Moves the end-of-trick animation on; called after every draw. */
-/** 2.34.6 (CODE.md 9ah.1): the round's last trick waits for a tap, except while Fast forward or Skip runs. */
-function waitsForTap(a: TrickAnim): boolean {
-  return a.final && !a.tapped && !(fastForwardOn() || skipping() || instantSkipping());
-}
-
-/** 9bw.Q.1 (5.1.2): the slapped player's pop-up is in the state (on screen, or waiting its turn) for this trick. */
-function slapPopupOpen(a: TrickAnim): boolean {
-  return !!a.slapPopup && getState().popups.includes(a.slapPopup);
-}
-
 /**
- * The player taps the round's last trick away: its cards move, then the round-over pop-up and the results.
- * 9bw.Q.1 (5.1.2): a slap's trick has its scene running, which holds for this tap (waitWhile), so the tap only
- * lets the scene on; the scene then sends the cards to the slapped seat.
+ * 9bw.V item 3 (5.2.1): the player taps "Tap to see the results": the final stage moves on (driveFinal).
+ * (5.2.0 held the trick for this tap before its pop-ups; that is gone.)
  */
 function tapFinalTrick(a: TrickAnim): void {
   if (trickAnim !== a || a.tapped) return;
   a.tapped = true;
-  if (a.step === 'hold' && a.timer === null && !(a.pace && a.slapped)) a.step = 'fly';
   update({});
 }
 
-/** 9bw.F (5.1.0): the slapped player's pop-up keeps the slap's scene on hold until it closes (the scene's own wait). */
-function slapHeld(a: TrickAnim): boolean {
-  const open = slapPopupOpen(a);
-  if (!open && a.step === 'wait' && trickAnim === a) {
-    a.step = 'slam';
-    window.setTimeout(() => { if (trickAnim === a) update({}); }, 0);
-  }
-  return open;
+/** 9bw.V item 3 (5.2.1): the pop-up may show now. In a round's last trick, only the batch's pop-ups up to last place, in 'last'. */
+function trickShowsPopup(p: Popup): boolean {
+  const a = trickAnim;
+  if (!a) return true;
+  if (!a.final) return a.step === 'wait';
+  const q = getState().popups;
+  const i = q.indexOf(p);
+  const j = a.lastPop ? q.indexOf(a.lastPop) : -1;
+  return a.end === 'last' && i >= 0 && j >= i;
+}
+
+/** The pop-up the page shows at the top of the queue now (null: none, or the trick's stage keeps it back). */
+function topPopup(): Popup | undefined {
+  const p = getState().popups[0];
+  return p && trickShowsPopup(p) ? p : undefined;
 }
 
 /**
@@ -1361,8 +1419,6 @@ function startSlapScene(a: TrickAnim): void {
   }
   const feltRect = felt.getBoundingClientRect();
   const geo = cardGeo(feltRect, lastRect.w);
-  // 9bw.Q.2 (5.1.2): the full slap's words sit just under its burst, not over the hand (.popup.fx-slap in styles.css).
-  document.documentElement.style.setProperty('--fx-plate-y', `${Math.round(geo.cy + 108 * SLAP_SCALE.full.z * geo.k)}px`);
   const turn = (el: HTMLElement | null): number => (parseFloat(el ? getComputedStyle(el).getPropertyValue('rotate') : '') || 0) * (Math.PI / 180);
   const pieces: Piece[] = a.plays.map((p, i) => {
     const el = els[i] ?? null;
@@ -1388,14 +1444,7 @@ function startSlapScene(a: TrickAnim): void {
     target: placeOf(target, geo, 0),
     plate: `${names(a.slapper)} slapped ${names(slapped)}`,
     font: getComputedStyle(document.documentElement).getPropertyValue('--t-font-body') || 'sans-serif',
-    // 9bw.Q.1 (5.1.2): the scene holds while the slap's pop-up is open, and on the round's last trick until the tap.
-    waitWhile: () => slapHeld(a) || waitsForTap(a),
-    onHold: () => {
-      // Only a trick whose pop-up is on screen waits for it (popupLayer shows pop-ups only in the 'wait' step).
-      if (trickAnim !== a || !slapPopupOpen(a)) return;
-      a.step = 'wait';
-      window.setTimeout(() => { if (trickAnim === a) update({}); }, 0);
-    },
+    // 9bw.V item 3 (5.2.1): the scene plays to its end; nothing holds it (the final stage comes after it).
     onHit: () => { if (trickAnim === a) sfx('slap', 0, slapOpts); },
     onFly: () => {
       if (trickAnim !== a) return;
@@ -1408,6 +1457,8 @@ function startSlapScene(a: TrickAnim): void {
       window.setTimeout(() => {
         keys.forEach((k) => fxShow(k));
         if (trickAnim !== a) return;
+        // 9bw.V item 3: a round's last trick stays on the stage; its cards are at the slapped seat (the felt is empty).
+        if (a.final) { a.slapDone = true; update({}); return; }
         trickAnim = null;
         shownTrickCount = 0;
         const g0 = getState().game;
@@ -1418,21 +1469,74 @@ function startSlapScene(a: TrickAnim): void {
   }, rate, elapsed * rate);
 }
 
+/** 9bw.V item 3 (5.2.1): the quick play of the final stage (no tap): Fast forward, Skip, or a host's skip. */
+function finalQuick(): boolean {
+  return fastForwardOn() || skipping() || instantSkipping() || hostIsSkipping();
+}
+
+/**
+ * 9bw.V item 3 (5.2.1): the end of a round's last trick, in the order of finalstage.ts: the trick (its hold, or its slap
+ * scene, which runs before this), then 'last' (the batch's pop-ups up to last place, over the table, and last place's
+ * scene), then 'win' (the winner over the table), then 'tap' (the trick's cards fly on the tap, then the results).
+ */
+function driveFinal(a: TrickAnim): void {
+  if (a.end === 'tap' && a.tapped) a.end = 'done';
+  if (a.end === 'done') {
+    if (!a.flying) {
+      a.flying = true;
+      if (!a.slapDone) sfx(a.slapped ? 'pickUp' : 'trickDone');
+      flyTrick(a, () => {
+        if (trickAnim !== a) return;
+        trickAnim = null;
+        shownTrickCount = 0;
+        update({});
+      });
+    }
+    return;
+  }
+  if (a.end === 'tap') return;
+  if (a.end === 'win' && bigActive()) return;
+  // The slap scene (if any) is playing: its end sets slapDone and redraws.
+  if (a.pace && a.slapped && !a.slapDone) return;
+  // Hold the trick on the felt first (no hold for a slap scene, none under an instant Skip).
+  if (!a.holdDone && !(a.pace && a.slapped)) {
+    if (instantSkipping()) a.holdDone = true;
+    else {
+      if (a.timer === null) {
+        a.timer = window.setTimeout(() => { a.timer = null; a.holdDone = true; update({}); }, trickMs(TRICK_HOLD_MS));
+      }
+      return;
+    }
+  }
+  const next = nextFinalEnd(a.end, {
+    popupsLeft: !!a.lastPop && getState().popups.includes(a.lastPop),
+    winnerPending: winPending !== null,
+    quick: a.quick || finalQuick(),
+  });
+  if (next === a.end) return;
+  if (a.end === 'none' && !instantSkipping()) {
+    // The round-end sounds play once, when the final stage starts (not after the tap).
+    const g0 = getState().game;
+    eventSounds(a.after, false, (g0 && ownSeat(g0)) || undefined, a.egg);
+  }
+  if (next === 'last') {
+    // 9bw.V item 6: a sheet open at the round's end (Stats, Watch, Target...) closes, so last place is seen over the table.
+    // 9bw.W item 3 (5.2.1): the Last trick sheet closes with the others.
+    if (getState().armed !== null || getState().lastOpen) update({ armed: null, lastOpen: false });
+  }
+  a.end = next;
+  window.setTimeout(() => { if (trickAnim === a) update({}); }, 0);
+}
+
 function driveTrickAnim(): void {
   const a = trickAnim;
   if (!a) return;
   // 9bw.G (5.1.0): a joker's scene plays first, and the trick's end waits for it.
   if (jokerRunning()) return;
-  // 9bw.F (5.1.0): a slap with a pace plays as one scene. A final trick waits for its tap first.
-  if (a.pace && a.slapped) {
-    if (a.started) return;
-    startSlapScene(a);
-    if (a.started) return;
-    // No place to draw from: the old animation below takes over.
-  }
-  // A final trick waits on the felt; a round-ending slap still shows its SLAP! pop-up first (hold, then wait).
-  const slapStillDue = !!(a.slapped && a.slapPopup && getState().popups.includes(a.slapPopup));
-  if (a.step === 'hold' && a.timer === null && waitsForTap(a) && !slapStillDue) return;
+  // 9bw.F (5.1.0), 9bw.V (5.2.1): a slap with a pace plays as one scene. It runs to its end (no pop-up waits for it).
+  if (a.pace && a.slapped && !a.started) startSlapScene(a);
+  if (a.pace && a.slapped && a.started && !a.slapDone) return;
+  if (a.final) { driveFinal(a); return; }
   if (a.step === 'hold' && a.timer === null) {
     a.timer = window.setTimeout(() => {
       a.timer = null;
@@ -1443,13 +1547,6 @@ function driveTrickAnim(): void {
       update({});
     }, trickMs(TRICK_HOLD_MS));
   } else if (a.step === 'wait' && !(a.slapPopup && getState().popups.includes(a.slapPopup))) {
-    if (waitsForTap(a)) {
-      // SLAP! has been shown: back to holding the trick until the tap.
-      a.step = 'hold';
-      a.slapPopup = null;
-      window.setTimeout(() => { if (trickAnim === a) update({}); }, 0);
-      return;
-    }
     a.step = 'fly';
     window.setTimeout(() => { if (trickAnim === a) update({}); }, 0);
   } else if (a.step === 'fly' && !a.flying) {
@@ -1539,7 +1636,8 @@ export function gameFrame(lay: GameLayout, parts: { table: Child; hand?: Child; 
   return h('div', { class: 'game-frame', style: `--hand-h:${lay.handH.toFixed(1)}px;--bar-h:${lay.barH.toFixed(1)}px;--side-w:${lay.sideW.toFixed(1)}px` },
     h('div', { class: 'game-table-slot' }, parts.table,
       // 3.3.2 (9ay.A): the pop-up stack goes after the stage's own panels, so it is on top and never left out.
-      parts.extra || framePopups.length ? h('div', { class: parts.extraAt === 'top' ? 'game-extra at-top' : 'game-extra', 'data-scroll': 'extra' }, parts.extra, ...framePopups) : null),
+      // 9bw.X item 1 (5.2.2): with a sheet open (Stats, Watch...), the panel layer rises above the scene canvas (25).
+      parts.extra || framePopups.length ? h('div', { class: `${parts.extraAt === 'top' ? 'game-extra at-top' : 'game-extra'}${sheetOpenNow() ? ' has-sheet' : ''}`, 'data-scroll': 'extra' }, parts.extra, ...framePopups) : null),
     h('div', { class: 'game-hand-slot' }, parts.hand ?? null),
     // 9al.5 (2.37.1): 😂 is the first item of the action row (portrait, tablet); the rail keeps its own floating one.
     // 2.32.2: while Fast forward is on, the one Stop button sits here on every screen (pop-ups and tricks don't hide it).
@@ -1918,7 +2016,8 @@ export function playHandStage(g: SavedGame): Child {
   // Panels that come and go float over the table (2.29), so the rows never move.
   const extra: Child[] = [
     notesPanel(g, v.me),
-    layer('pick-up', choosing
+    // 9bw.Y item 2 (5.2.3): the loser's panel shows after the HAHAHA! pop-up has closed, not under it.
+    layer('pick-up', choosing && !hahaQueued()
       ? h('section', { class: 'panel choice' },
         h('h2', null, 'Pick up or forfeit'),
         h('button', { class: 'big', onclick: () => send([{ type: 'pickUpWastePile', by: v.me }]) },
@@ -2082,7 +2181,7 @@ export function popupParts(s: Session, p: Popup, me: PlayerId | null, firstShow:
     cls += ' slap haha';
     body = [
       h('div', { class: 'slap-word', 'aria-label': 'Ha ha ha!' }, 'HAHAHA!'),
-      h('div', { class: 'slap-who' }, `${nameOf(s, p.laugher)} played a lower card than ${nameOf(s, p.loser)}!`),
+      h('div', { class: 'slap-who' }, hahaLine(s, p)),
     ];
   } else if (p.kind === 'slap') {
     cls += ' slap';
@@ -2139,13 +2238,37 @@ function sheetOpenNow(): boolean {
   return framePopups.flat(4).some((c) => c instanceof HTMLElement && c.classList.contains('overlay') && !c.classList.contains('popup-overlay'));
 }
 
+/** 9bw.Y item 2 (5.2.3): a HAHAHA! pop-up is on this phone's queue (the loser's pick-up panel waits for it). */
+function hahaQueued(): boolean {
+  return getState().popups.some((p) => p.kind === 'haha');
+}
+
+/** 9bw.Y item 2 (5.2.3): "Maimai played a lower card than Ken!" (the HAHAHA! pop-up's line). */
+function hahaLine(s: Session, p: Extract<Popup, { kind: 'haha' }>): string {
+  return `${nameOf(s, p.laugher)} played a lower card than ${nameOf(s, p.loser)}!`;
+}
+
+/**
+ * 9bw.Y item 2 (5.2.3): the body of a pop-up that plays its scene (last place, or HAHAHA!): last place has its lines
+ * (9bw.X), HAHAHA! has only its line on the cream pill. Null for a pop-up with no scene.
+ */
+function sceneBodyOf(s: Session, p: Popup, me: PlayerId | null): Child[] | null {
+  if (p.kind === 'roundEnd') return roundEndBody(s, p, me, true).body;
+  if (p.kind === 'haha') return [h('div', { class: 'slap-who' }, hahaLine(s, p))];
+  return null;
+}
+
 export function popupLayer(): HTMLElement | null {
   const st = getState();
   const p = st.popups[0];
   const g = st.game;
   if (!p || !g) return null;
-  // During the end-of-trick animation only the SLAP! pop-up shows, at its turn.
-  if (trickAnim && trickAnim.step !== 'wait') return null;
+  // 9bw.V item 8 (5.2.1): no pop-up while the Ultimate Round's intro is on (the batch's pop-ups come after it).
+  if (ult) return null;
+  // During the end-of-trick animation only the SLAP! pop-up shows, at its turn (9bw.V: last place, in the final stage).
+  if (!trickShowsPopup(p)) return null;
+  // 9bw.V item 2 (5.2.1): a slap's pop-up (reduced motion only) is not shown over an open sheet (Stats, Watch...).
+  if (p.kind === 'slap' && sheetOpenNow()) return null;
   const s = g.session;
   const next = (): void => closePopup(p);
   let cls = shownPopups.has(p) ? 'popup seen' : 'popup';
@@ -2156,12 +2279,27 @@ export function popupLayer(): HTMLElement | null {
     if (g.net && !needsAnswer(p)) window.setTimeout(() => { if (getState().popups[0] === p) update({}); }, DONE_AFTER_MS + 20);
   }
   const tapToClose = !needsAnswer(p);
-  const parts = popupParts(s, p, ownSeat(g), firstShow, next);
+  // 9bw.S item 7 (5.2.0): last place is see-through with only its text lines; the scene draws the word and the drain.
+  // 9bw.Y item 2 (5.2.3): HAHAHA! is see-through the same way (one line), and its scene draws the words.
+  const sceneBody = sceneEligible(p) ? sceneBodyOf(s, p, ownSeat(g)) : null;
+  const parts = sceneBody ? { cls: ' fx-last-pop', body: sceneBody } : popupParts(s, p, ownSeat(g), firstShow, next);
   cls += parts.cls;
-  // 9bw.F.3 (5.1.0): a full slap's pop-up is see-through over the scene: no box, no word (the burst is the word).
-  // 9bw.Q.5b (5.1.2): with a sheet open (Stats, Watch...) the slap is the boxed pop-up over it, not loose words.
-  const fxSlap = !!trickAnim && trickAnim.pace === 'full' && trickAnim.slapPopup === p && !sheetOpenNow();
-  if (fxSlap) cls += ' fx-slap';
+  const fxLast = sceneBody !== null;
+  const haha = p.kind === 'haha';
+  // 9bw.T item 2 (5.2.0 fix): the words come in at 1.1 s, after the stamp (1.05 s). The delay counts from when the
+  // pop-up first showed, so a redraw gets a negative delay and does not restart it; after 1.3 s there is no animation.
+  let lastStyle: string | undefined;
+  if (fxLast) {
+    cls += ' fx-last';
+    const geo = currentGeo();
+    // 9bw.X item 3 (5.2.2): the lines under the words start at cy + 78. 9bw.Z item 2 (5.2.3): HAHAHA!'s one line at cy + 88.
+    const lineY = haha ? geo.cy + 88 : geo.cy + 78;
+    document.documentElement.style.setProperty('--fx-last-y', `${Math.round(lineY * geo.u)}px`);
+    const elapsed = Date.now() - (popupShownAt.get(p) ?? Date.now());
+    const inMs = haha ? HAHA_LINE_IN_MS : LAST_WORDS_IN_MS;
+    const endMs = haha ? HAHA_LINE_END_MS : LAST_WORDS_END_MS;
+    if (elapsed < endMs) lastStyle = `animation: fx-last-in 200ms ease-out both; animation-delay: ${inMs - elapsed}ms`;
+  }
   const body = parts.body;
   shownPopups.add(p);
   // 9aq.2 (2.39): a no-choice pop-up closes on a tap anywhere (and by its timer on a network game); the vote alert keeps
@@ -2170,10 +2308,12 @@ export function popupLayer(): HTMLElement | null {
   // so the Stop button is drawn here, above the overlay, and its tap does not also close the pop-up.
   // 9aq.2 (2.39): a no-choice pop-up closes on a tap anywhere on this phone, in every game. One phone says so
   // ("Tap anywhere"); a network game shows the countdown bar and who is done instead (no words, less text).
-  const hint = tapToClose && !g.net ? h('div', { class: 'tap-hint small' }, 'Tap anywhere') : null;
+  // 9bw.V item 4 (5.2.1): last place has no "Tap anywhere": "Tap to see the results" follows it.
+  // 9bw.Y item 3 (5.2.3): HAHAHA! has its timer on every phone and no "Tap anywhere".
+  const hint = tapToClose && !g.net && !(p.kind === 'roundEnd' && !p.end.shared) && !haha ? h('div', { class: 'tap-hint small' }, 'Tap anywhere') : null;
   const done = tapToClose && g.net ? doneRow(s, p, ownSeat(g)) : null;
-  return h('div', { class: fxSlap ? 'overlay popup-overlay fx-slap' : 'overlay popup-overlay', 'data-skip': 'true', ...(tapToClose ? { onclick: () => closePopup(p) } : {}) },
-    h('div', { class: cls, role: 'alert' }, body, hint, popupTimer(p), done),
+  return h('div', { class: fxLast ? 'overlay popup-overlay fx-last' : 'overlay popup-overlay', 'data-skip': 'true', ...(tapToClose ? { onclick: () => closePopup(p) } : {}) },
+    h('div', { class: cls, role: 'alert', style: lastStyle }, body, hint, popupTimer(p), done),
     fastForwardOn()
       ? h('button', { class: 'secondary big ff-stop', onclick: (e: Event) => { e.stopPropagation(); stopFastForward(); } }, 'Stop fast forward')
       : null);
@@ -2239,7 +2379,7 @@ function lastTwoBody(s: Session, p: Extract<Popup, { kind: 'lastTwo' }>, me: Pla
  * "Game over". Under it, one small cream box with at most two lines: "Round over · Amy came last" (never names
  * places; the results screen does), and "Ben: HAHAHA!" when a HAHAHA! came with a forfeit or a slap.
  */
-function roundEndBody(s: Session, p: Extract<Popup, { kind: 'roundEnd' }>, me: PlayerId | null): { cls: string; body: Child[] } {
+function roundEndBody(s: Session, p: Extract<Popup, { kind: 'roundEnd' }>, me: PlayerId | null, lastMode = false): { cls: string; body: Child[] } {
   const prefix = p.gameOver ? 'Game over' : 'Round over';
   const e = p.end;
   const n = e.order.length;
@@ -2247,28 +2387,28 @@ function roundEndBody(s: Session, p: Extract<Popup, { kind: 'roundEnd' }>, me: P
     ? `Both out on jokers: ${e.shared.map((x) => nameOf(s, x)).join(' and ')}`
     : `${nameOf(s, e.order[n - 1]!)} came last`;
   const laughLine = p.haha && (p.head === 'pathetic' || p.head === 'slap') ? `${nameOf(s, p.haha.laugher)}: HAHAHA!` : null;
+  // 9bw.S item 7: on the last-place scene the head word and the title are on the canvas or hidden (9bw.X item 3: see below).
   const box = h('div', { class: 'small round-end-box' },
-    h('div', null, p.head === 'over' ? result : `${prefix} · ${result}`),
+    // 9bw.X item 3 (5.2.2): on last place the name is above the box, so the box says only "Round over" or "Game over".
+    h('div', null, lastMode ? prefix : p.head === 'over' ? result : `${prefix} · ${result}`),
     laughLine ? h('div', null, laughLine) : null);
   if (p.head === 'pathetic') {
     const who = p.forfeiter ?? e.forfeitedBy ?? e.order[n - 1]!;
+    const word = h('div', { class: 'slap-word pathetic-word', 'aria-label': 'Pathetic!!!' }, 'PATHETIC!!!');
+    const whoLine = h('div', { class: 'slap-who' }, forfeitLine(nameOf(s, who), me === who));
     return {
       cls: ' slap pathetic',
-      body: [
-        h('div', { class: 'slap-word pathetic-word', 'aria-label': 'Pathetic!!!' }, 'PATHETIC!!!'),
-        h('div', { class: 'slap-who' }, forfeitLine(nameOf(s, who), me === who)),
-        box,
-      ],
+      body: lastMode ? [whoLine, box] : [word, whoLine, box],
     };
   }
   if (p.head === 'slap' && p.slap) {
+    // 9bw.V item 4 (5.2.1): on last place the word is PATHETIC!!! on the canvas, so the SLAP! text is left out here.
+    const whoLine = h('div', { class: 'slap-who' }, `${nameOf(s, p.slap.slapper)} slapped ${nameOf(s, p.slap.slapped)}`);
     return {
       cls: ' slap',
-      body: [
-        h('div', { class: 'slap-word', 'aria-label': 'Slap!' }, 'SLAP!'),
-        h('div', { class: 'slap-who' }, `${nameOf(s, p.slap.slapper)} slapped ${nameOf(s, p.slap.slapped)}`),
-        box,
-      ],
+      body: lastMode
+        ? [whoLine, box]
+        : [h('div', { class: 'slap-word', 'aria-label': 'Slap!' }, 'SLAP!'), whoLine, box],
     };
   }
   if (p.head === 'haha' && p.haha) {
@@ -2276,15 +2416,14 @@ function roundEndBody(s: Session, p: Extract<Popup, { kind: 'roundEnd' }>, me: P
     const who = p.end.higherAgain
       ? `${nameOf(s, p.haha.loser)} played higher again`
       : `${nameOf(s, p.haha.laugher)} played a lower card than ${nameOf(s, p.haha.loser)}!`;
+    const word = h('div', { class: 'slap-word', 'aria-label': 'Ha ha ha!' }, 'HAHAHA!');
+    const whoLine = h('div', { class: 'slap-who' }, who);
     return {
       cls: ' slap haha',
-      body: [
-        h('div', { class: 'slap-word', 'aria-label': 'Ha ha ha!' }, 'HAHAHA!'),
-        h('div', { class: 'slap-who' }, who),
-        box,
-      ],
+      body: lastMode ? [whoLine, box] : [word, whoLine, box],
     };
   }
+  if (lastMode) return { cls: '', body: [box] };
   const title = e.winner ? `${nameOf(s, e.winner)} wins the round` : prefix;
   return {
     cls: '',
@@ -2497,13 +2636,107 @@ function startPendingJoker(): void {
   }, 1, elapsed);
 }
 
+// ---------------------------------------------------------------------------
+// 9bw.H (5.2.0): the Ultimate Round intro, the winner and last place (CODE.md 9bw.S items 4 to 7)
+// ---------------------------------------------------------------------------
+
+/**
+ * The scene pop-ups: last place (a round end with a head word, not "Both out on jokers") and HAHAHA! (9bw.Y item 2),
+ * allowed now. One path for both kinds (lastStarted, plainLast, --fx-last-y, the start in bigScenesTick).
+ */
+function sceneEligible(p: Popup): boolean {
+  // 9bw.V item 5 (5.2.1): last place is not stopped by a Skip (sceneAllowed, not bigAllowed).
+  return lastAllowed(p, sceneAllowed(), sheetOpenNow()) && !plainLast.has(p);
+}
+
+/** True for a pop-up kind that has a scene (last place, HAHAHA!). */
+function isScenePop(p: Popup): boolean {
+  return p.kind === 'roundEnd' || p.kind === 'haha';
+}
+
+/** Pop-ups whose last-place scene ended while they were still open: they show as the plain boxed pop-up. */
+const plainLast = new WeakSet<Popup>();
+/** Pop-ups whose last-place scene has started (once each). */
+const lastStarted = new WeakSet<Popup>();
+/** The winners, once a live game end has happened: the scene plays once the last pop-up has closed. */
+let winPending: { ids: PlayerId[]; youWin: boolean } | null = null;
+
+/** No shuffle follows an intro that is dropped (a late phone was dealt, or the game was left). */
+function dropUlt(): void {
+  if (!ult) return;
+  ult = null;
+  if (ultOnStage) finishBig();
+}
+
+/**
+ * The intro's scene has ended (9bw.V item 8, 5.2.1): the intro is over, and the pop-ups it held show. No shuffle here:
+ * the round's shuffle comes with its roundStarted, after the dealer is picked. A network game waits 3.1 s from the start.
+ */
+function ultEnded(): void {
+  ultOnStage = false;
+  const cur = ult;
+  if (!cur || cur.startedAt === null) return;
+  const after = (): void => {
+    if (ult !== cur) return;
+    ult = null;
+    window.setTimeout(() => update({}), 0);
+  };
+  if (getState().screen !== 'game' || !getState().game) { ult = null; return; }
+  if (cur.net) window.setTimeout(after, Math.max(0, cur.startedAt + ULT_NET_MS - Date.now()));
+  else after();
+}
+
+/** Plays or ends the big scenes when their turn comes. Called after every draw. */
+function bigScenesTick(): void {
+  const st = getState();
+  const g = st.game;
+  const s = g?.session;
+  if (st.screen !== 'game' || !g || !s) {
+    dropUlt();
+    winPending = null;
+    if (bigActive()) finishBig();
+    return;
+  }
+  if (s.ultimateRound || st.popups.some((p) => p.kind === 'roundEnd')) preloadBig(currentTheme());
+  // 9bw.V item 8 (5.2.1): the intro plays once the trick's animation is over (the batch's pop-ups wait behind it).
+  if (ult && ult.startedAt === null && !trickAnim && !bigActive()) {
+    ult.startedAt = Date.now();
+    ultOnStage = true;
+    playUlt(currentTheme(), ultEnded);
+  }
+  // The winner: in the final stage 'win' (9bw.V item 3), or after the last pop-up when no round ended with the game.
+  const winHere = trickAnim ? trickAnim.end === 'win' : st.popups.length === 0;
+  if (winPending && winHere && s.phase === 'gameOver' && !bigActive()) {
+    const w = winPending;
+    winPending = null;
+    playWin(currentTheme(), w.ids.map((id) => nameOf(s, id)), w.youWin, () => { window.setTimeout(() => update({}), 0); });
+  }
+  // The scene pop-up (last place, HAHAHA!): the top pop-up, once. It ends if it stops being eligible (a sheet opened over it).
+  const top = topPopup();
+  if (top && isScenePop(top) && lastStarted.has(top) && bigActive() && !sceneEligible(top)) finishBig();
+  if (top && isScenePop(top) && !lastStarted.has(top) && !bigActive() && sceneEligible(top)) {
+    lastStarted.add(top);
+    const p = top;
+    const isOpen = (): boolean => getState().popups.includes(p);
+    const onEnd = (open: boolean): void => {
+      if (open) plainLast.add(p);
+      window.setTimeout(() => update({}), 0);
+    };
+    if (p.kind === 'haha') playHaha(currentTheme(), isOpen, onEnd, { sheetOpen: sheetOpenNow() });
+    // 9bw.V item 4 (5.2.1): a round-ending slap's last place says PATHETIC!!! too.
+    // 9bw.X item 2 (5.2.2): the loser's name is the last one in the round end's order.
+    else if (p.kind === 'roundEnd') playLast(currentTheme(), nameOf(s, p.end.order[p.end.order.length - 1]!), isOpen, onEnd);
+  }
+}
+
 export function afterRender(): void {
   pauseTick();
   applyFxHidden();
   attachFlights(document, hostClock());
   startPendingJoker();
   driveTrickAnim();
-  const top = trickAnim && trickAnim.step !== 'wait' ? undefined : getState().popups[0];
+  bigScenesTick();
+  const top = topPopup();
   // 9ap.G (2.38.2), 9aq.2 (2.39): a network pop-up closes by itself at its start + its time on the host's clock, so every phone closes it
   // at the same moment (the countdown bar runs on the same clock). Pop-ups queued behind one close one after another.
   if (top && slapTimer?.popup !== top) {
@@ -2539,7 +2772,7 @@ export function afterRender(): void {
       window.setTimeout(() => felt.classList.remove('catching-up'), 180);
     }
   }
-  const dealing = st.screen === 'game' && st.game?.net?.role !== 'join' && s?.phase === 'dealing' && s.deal?.mode === 'auto' && s.deal.nextSeat !== null && !s.vote && !s.paused && !shuffling() && !anyoneBusy();
+  const dealing = st.screen === 'game' && st.game?.net?.role !== 'join' && s?.phase === 'dealing' && s.deal?.mode === 'auto' && s.deal.nextSeat !== null && !s.vote && !s.paused && !shuffling() && !introOn() && !anyoneBusy();
   if (!dealing) {
     if (dealTimer !== null) { window.clearTimeout(dealTimer); dealTimer = null; }
   } else if (dealTimer === null) {

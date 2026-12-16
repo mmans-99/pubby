@@ -1513,6 +1513,16 @@ html[data-rail="1"] .round-buttons > button { width: 100%; min-width: 0; }
 .game-extra > .panel, .game-extra > .note { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
 /* 2.31 (CODE.md 9aa Part C item 5): on the round-start screen the panels sit at the top of the table. */
 .game-extra.at-top { top: 8px; bottom: auto; }
+/* 9bw.X item 1 (5.2.2): a sheet open over the table is above the scene canvas (25), below the menu (32) and pop-ups (35). */
+.game-extra.has-sheet { z-index: 30; }
+/* 9bw.Y item 1 (5.2.3): the panels over the table are solid, in every style (the sheet's colours); the notes too. */
+.game-extra > .panel { background: var(--t-sheet); color: var(--t-sheet-ink); }
+.game-extra > .panel .muted { color: var(--t-sheet-muted); }
+.game-extra > .note { background: var(--t-note); color: var(--t-note-ink); }
+.game-extra > .note.warn { background: color-mix(in srgb, var(--danger) 18%, var(--t-note)); }
+/* 9bw.Y item 1: the pick-up panel: a centred heading, and both buttons full width (Forfeit under the pick-up one). */
+.game-extra > .choice h2 { text-align: center; margin: 0; }
+.game-extra > .choice > button { width: 100%; }
 /* 2.31 (CODE.md 9aa Part C): the top-bar chips (jokers, hidden decks) during the deal. */
 .game-bar .bar-chip { min-height: 36px; padding: 0 9px; font-size: 0.9rem; }
 .tile span { overflow-wrap: anywhere; }
@@ -2037,10 +2047,24 @@ body.fxdeal .seat-chip.turn { animation: none; }
 @keyframes seat-rock { 0% { scale: 1; } 35% { scale: 1.06; } 100% { scale: 1; } }
 /* 9bw.Q.4 (5.1.2): the Stats sheet keeps one size on every tab (its body does not take the tab's height). */
 .stats-sheet .stats-body { height: min(44vh, 340px); overflow-y: auto; }
-/* 9bw.F.3 (5.1.0): a full slap's pop-up is see-through over the burst: no dim, no box, no word. */
-.popup-overlay.fx-slap { background: none; display: block; padding: 0; }
-/* 9bw.Q.2 (5.1.2): the words sit just under the burst (--fx-plate-y, set by game.ts startSlapScene), not over the hand. */
-.popup.fx-slap { position: fixed; left: 50%; top: var(--fx-plate-y, 58vh); translate: -50% 0; width: min(92vw, 420px); background: none; border: 0; box-shadow: none; }
-.popup.fx-slap .small, .popup.fx-slap .tap-hint { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
-.fx-slap .slap-word { display: none; }
+/* 9bw.V item 1 (5.2.1): the see-through full slap pop-up is gone (every slap is short); its styles went with it. */
+/* 9bw.H (5.2.0): the Ultimate Round intro and the winner take taps (a tap ends them and presses nothing underneath). */
+/* 9bw.T item 5: above the yellow Settings and Rules buttons (39), below the Settings sheet (45). */
+.fx-stage.taps { pointer-events: auto; z-index: 44; }
+/* 9bw.Y item 3 (5.2.3): HAHAHA! over an open sheet: above the sheets (30), under the pop-ups (35). */
+.fx-stage.over { z-index: 34; }
+/* 9bw.H item 2: last place greys the page: one layer under the stage and the pop-ups, blended with the page (saturation). */
+.fx-drain { position: fixed; inset: 0; background: #808080; mix-blend-mode: saturation; pointer-events: none; z-index: 24; opacity: 0; transition: opacity 400ms ease-out; }
+.fx-drain.on { opacity: 1; }
+.fx-drain.out { opacity: 0; transition: opacity 250ms ease-in; }
+/* 9bw.H item 7: last place is see-through with its text lines (like fx-slap); the scene draws the word above them. */
+.popup-overlay.fx-last { background: none; display: block; padding: 0; }
+.popup.fx-last { position: fixed; left: 50%; top: var(--fx-last-y, 50vh); translate: -50% 0; width: min(92vw, 420px); background: none; border: 0; box-shadow: none; }
+/* 9bw.T items 1 and 3 (5.2.0 fix): the two pills stay cream in every style, with dark text; only the tap hint stays white. */
+.popup.fx-last .tap-hint { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85); }
+.popup.fx-last .slap-who, .popup.fx-last .round-end-box { background: #fbf6e9; color: #1d1d1b; text-shadow: none; }
+@media (max-height: 500px) { .popup.fx-last .round-end-box, .popup.fx-last .tap-hint { margin-top: 4px; } }
+/* 9bw.T item 2: the words come in after the stamp (opacity only; the delay is set in game.ts). */
+@keyframes fx-last-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fx-drain { display: none; } }
 @media (prefers-reduced-motion: reduce) { .seat-hit { animation: none; } }

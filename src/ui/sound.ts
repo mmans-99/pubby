@@ -9,8 +9,8 @@ import { recordingSwitch } from './recordings.ts';
 import type { AiStyle } from '../ai/people.ts';
 import { PLAY_STYLE_IDS } from '../ai/playstyles.ts';
 import { aiStyle, setAiStyle } from '../ai/style.ts';
-import { setupVisibility, unlockAudio } from '../audio/engine.ts';
-import { currentMusicSet, currentTrack, setMusicSet, setTrack, type Track } from '../audio/music.ts';
+import { prepareAudio, setupVisibility, unlockAudio } from '../audio/engine.ts';
+import { currentMusicSet, currentTrack, preloadTrack, setMusicSet, setTrack, type Track } from '../audio/music.ts';
 import { startMusicDownload } from '../audio/musicdownload.ts';
 import { startCardDownload } from './carddownload.ts';
 import { chosenSet, musicChoice, normalizeMusicChoice, setForTheme, setMusicChoice, type MusicChoice } from '../audio/musicset.ts';
@@ -19,12 +19,16 @@ import { sfx, sfxLog, sfxSeen, tryAllSfx } from '../audio/sfx.ts';
 import { h } from './dom.ts';
 import { preloadDeck } from './cards.ts';
 import { startPreview } from './previewpops.ts';
+import { playMoment } from './fx/testhook.ts';
 import { applyTheme, setTheme, theme, THEMES, type Theme } from './theme.ts';
 import { icon } from './icons.ts';
 import { getState, update, type State } from './store.ts';
 
 export function setupSound(): void {
   setupVisibility();
+  // 5.2.0 (9bw.U.1): the context is made at start when there is music, so the menu's music can start without a tap.
+  const s = soundSettings();
+  if (s.musicOn && s.musicVol > 0) prepareAudio();
   // 9bs.B.3: the card pictures first (small, needed offline most), then the theme music (9br.C.7: once, with the app).
   preloadDeck(theme());
   startCardDownload(() => theme());
@@ -53,10 +57,20 @@ export function trackFor(st: State): Track | null {
   return 'play';
 }
 
-/** After every draw. 9br.C.2: the music set first (a change of set counts as a track change), then the track. */
+/**
+ * After every draw. 9br.C.2: the music set first (a change of set counts as a track change), then the track.
+ * 5.2.0 (9bw.U.1): under the opening (<html data-splash>) no track plays; the menu's file is fetched meanwhile.
+ */
 export function syncSound(): void {
-  setMusicSet(chosenSet(theme(), musicChoice()));
-  setTrack(trackFor(getState()));
+  const set = chosenSet(theme(), musicChoice());
+  setMusicSet(set);
+  const track = trackFor(getState());
+  if (document.documentElement.hasAttribute('data-splash')) {
+    setTrack(null);
+    if (track) preloadTrack(set, track);
+    return;
+  }
+  setTrack(track);
 }
 
 /** 9bl.G.3: the round button opens Settings (sound, table style, computer players, recordings), so it shows a gear. */
@@ -165,7 +179,14 @@ function previewRow(): HTMLElement | null {
   return h('div', { class: 'sound-row preview-row' },
     h('button', { class: 'secondary preview-btn', onclick: () => { update({ soundOpen: false }); startPreview(); } },
       'Show all pop-ups (test build)'),
-    h('p', { class: 'muted small' }, 'Sample names, nothing saved or counted. Tap to go to the next one.'));
+    h('p', { class: 'muted small' }, 'Sample names, nothing saved or counted. Tap to go to the next one.'),
+    // 9bw.S item 8 (5.2.0): the three big scenes, without a whole game.
+    h('div', { class: 'moment-test-row' },
+      h('button', { class: 'secondary moment-btn', 'data-moment': 'ult', onclick: () => { update({ soundOpen: false }); playMoment('ult'); } }, 'Ultimate Round'),
+      h('button', { class: 'secondary moment-btn', 'data-moment': 'win', onclick: () => { update({ soundOpen: false }); playMoment('win'); } }, 'Winner'),
+      h('button', { class: 'secondary moment-btn', 'data-moment': 'last', onclick: () => { update({ soundOpen: false }); playMoment('last'); } }, 'Last place'),
+      // 9bw.Y item 4 (5.2.3): the HAHAHA! scene.
+      h('button', { class: 'secondary moment-btn', 'data-moment': 'haha', onclick: () => { update({ soundOpen: false }); playMoment('haha'); } }, 'HAHAHA!')));
 }
 
 export function soundOverlay(): HTMLElement {

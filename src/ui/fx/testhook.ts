@@ -7,6 +7,7 @@
 
 import { theme as currentTheme } from '../theme.ts';
 import { cardGeo, playJoker, playSlap, SLAP_SCALE, SLAP_TIMES, type Geo, type Piece, type Place } from './moments.ts';
+import { playHaha, playLast, playUlt, playWin } from './bigplay.ts';
 import * as stage from './stage.ts';
 import { FX_STYLES } from './styles.ts';
 
@@ -109,9 +110,29 @@ function active(): boolean {
   return stage.active();
 }
 
+/**
+ * 9bw.S item 8 (5.2.0): the three test buttons in Settings (sound.ts, test builds only). Each plays its scene with
+ * sample names and does nothing to the game. Last place holds 3.2 s, then fades (9bw.X item 4: the name Amy, no plate).
+ */
+export function playMoment(kind: 'ult' | 'win' | 'last' | 'haha'): void {
+  const theme = currentTheme();
+  if (kind === 'ult') playUlt(theme, () => undefined);
+  else if (kind === 'win') playWin(theme, ['Asha'], false, () => undefined);
+  else if (kind === 'haha') playHaha(theme, () => false, () => undefined, { hold: 2.6, test: true });
+  else playLast(theme, 'Amy', () => false, () => undefined, { hold: 3.2 });
+}
+
 /** Installs window.__pubbyFx in a PUBBY_TEST build with `?fx=1`; does nothing otherwise. */
 export function installFxTestHook(): void {
   if (typeof __PUBBY_TEST__ === 'undefined' || !__PUBBY_TEST__) return;
   if (!/[?&]fx=1(&|$)/.test(location.search)) return;
-  (window as unknown as { __pubbyFx: unknown }).__pubbyFx = { slap, joker, seek, active };
+  (window as unknown as { __pubbyFx: unknown }).__pubbyFx = {
+    slap, joker, seek, active,
+    ult: () => playMoment('ult'),
+    win: (names: string[], me: boolean) => playWin(currentTheme(), names, me, () => undefined),
+    last: (name = 'Amy') => playLast(currentTheme(), name, () => false, () => undefined, { hold: 1.5 }),
+    // 9bw.Y item 4 (5.2.3): the HAHAHA! scene. The line is not drawn by the scene (the pop-up has it), so it is accepted and unused.
+    // sheet = true: dim 0.86, as with a sheet open.
+    haha: (_line?: string, sheet?: boolean) => playHaha(currentTheme(), () => false, () => undefined, { hold: 2.6, test: true, sheetOpen: !!sheet }),
+  };
 }

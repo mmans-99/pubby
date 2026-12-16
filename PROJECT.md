@@ -1324,6 +1324,11 @@ Answer these in any order. Each one unblocks part of the build.
   1. Computer speed Fast does **not** force the short versions. The user always plays on Fast, so otherwise they would never see the full ones.
   2. PATHETIC!!! now shows for everyone who comes last, not only after a forfeit. A round that ends on a slap shows SLAP!, and one that ends on a lower last card shows HAHAHA!, as now.
 
+*Build 3 status (Haiku, 2026-12-15): built as 5.2.0, pushed to main in 5.2.3, 2026-12-16. Ultimate Round intro, winner and last place are built to this section; the Stats sheet keeps its place on a redraw (CODE.md 9bw.S item 11). Phone checklist not done yet. See DEVLOG.*
+
+*Fixes (Haiku, 2026-12-16, still 5.2.0, pushed to main in 5.2.3, 2026-12-16; CODE.md 9bw.T and 9bw.U): the words on last place are dark on cream pills in every style; the words come in after the stamp; the menu music starts when the opening ends (with no tap where the browser allows it); a style change keeps the Settings switches and bars; the menu logo comes back after the browser drops its canvases. Phone checklist still to do. See DEVLOG.*
+
+
 ## Recording games for AI tuning (user 2026-11-22 09:27; build `CODE.md` 9au, 3.2.3)
 
 - An off-by-default switch in Settings, "Record games for AI tuning".
@@ -1337,3 +1342,11 @@ Answer these in any order. Each one unblocks part of the build.
 - **Delete recordings** (two taps) moves the games to a bin for 14 days, with a date shown and a **Restore** button. After 14 days in the bin they are removed for real. Keeps the newest 200 games.
 - Kept across app updates and across days (user 2026-11-22 09:29); the app asks the browser to protect its storage. Clearing the site data or uninstalling the app deletes them, so share every 10 games or so as a backup.
 
+- **Round end and slaps (user 2026-12-16 14:31; built as 5.2.1, CODE.md 9bw.V and 9bw.W; replaces the 2026-12-15 slap and round-end lines above):** every slap is short, the first of a round too: the burst alone, no pop-up, no words to tap away, no "Tap anywhere". The first joker of a round stays full. A slap on one phone with reduced motion keeps the boxed SLAP! pop-up for 2.5 s, and it is not shown over an open sheet.
+- **Last place's words (user 2026-12-16, 5.2.2):** the loser's name is the big word, in the style's logo font and the red stamp, with "IS PATHETIC!!!" in the slap font under it ("Ken is pathetic"). The name is cut after 14 letters, as the winner's is. The same for every ending that has the scene (forfeit, round-ending slap, HAHAHA!, plain end); the player's own phone shows the name too, not "You". The lines under the words (who did it, and the box with "Round over" or "Game over") come in at 1.25 s, below the words.
+- **The order at the end of every round (the Ultimate Round too):** the last trick stays on the felt → (a slap: its short scene) → last place over the table (PATHETIC!!!, or HAHAHA!, or for a slap the words "X slapped Y" with the box "Round over · Y came last") → (game over: the winner over the table) → "Tap to see the results" → the results or game-over screen, with no round-end pop-up on it. Last place closes by itself after 3.5 s (1.75 s in Fast forward), and a tap closes it sooner. Fast forward and Skip have no tap: the results follow by themselves. A forfeit with no cards on the felt has the same order.
+- **Skip to end of round** shows the new last place and the winner too; a Stats, Watch or other sheet open at the round's end closes so last place is seen.
+- **The Ultimate Round intro** plays before "New seats" and before the winner picks who deals, then the shuffle and deal. A tap ends it on that phone. It does not play on a reload.
+- *Status (Haiku, 2026-12-16, 5.2.1, pushed to main in 5.2.3, 2026-12-16): the rules above are built (9bw.V items 1 to 9, 9bw.W items 1 to 4). Phone test not done.*
+
+*HAHAHA! and the pick-up panel (Haiku, 2026-12-16, 5.2.3, pushed to main in 5.2.3, 2026-12-16; CODE.md 9bw.Y): HAHAHA! is now a scene over the table, not the boxed pop-up: three HA! words stamp in, two jokers rise from the bottom corners, and only its line sits on the cream pill, with the timer. It plays over an open sheet too (the sheet stays open under it). The loser's pick-up panel shows after it closes. The pick-up panel is solid in every style.*

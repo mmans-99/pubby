@@ -74,13 +74,15 @@ export function copyOf(m: HTMLElement, g: HTMLElement): HTMLElement {
 
 /**
  * Makes a copy look-only: no ids, labels, fields or buttons that a reader or a test could find, and inert.
- * The copy is for looking at during a motion (9bw.K, L, M).
+ * The copy is for looking at during a motion (9bw.K, L, M). Checkboxes and sliders stay real inputs with their state
+ * (9bw.U.2), so the switches and bars do not vanish during a style change; they are inert and take no focus.
  */
 export function quiet(c: HTMLElement): void {
   c.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
   c.querySelectorAll('[aria-label], [for]').forEach((e) => { e.removeAttribute('aria-label'); e.removeAttribute('for'); });
   c.querySelectorAll('label').forEach((e) => { const d = document.createElement('span'); d.className = e.className; d.append(...e.childNodes); e.replaceWith(d); });
-  c.querySelectorAll('input, textarea, select').forEach((e) => { const d = document.createElement('span'); d.className = e.className; e.replaceWith(d); });
+  c.querySelectorAll('input[type=checkbox], input[type=range]').forEach((e) => { e.setAttribute('tabindex', '-1'); });
+  c.querySelectorAll('input:not([type=checkbox]):not([type=range]), textarea, select').forEach((e) => { const d = document.createElement('span'); d.className = e.className; e.replaceWith(d); });
   c.querySelectorAll('button, a').forEach((e) => { e.setAttribute('tabindex', '-1'); e.removeAttribute('aria-label'); });
   c.setAttribute('aria-hidden', 'true');
   c.inert = true;
