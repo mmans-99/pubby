@@ -22,7 +22,8 @@ initCover();
 initRecover();
 // 9bw.C: the splash runs on the first load. #lobby= and #room= links are short (startApp clears the hash).
 const short = location.hash.startsWith('#lobby=') || location.hash.startsWith('#room=');
-void startSplash({ short }).then(() => syncSound());
+// 9bx.4 (5.3.0): the menu's music starts with the slide when the player taps "Tap to start" (onGo).
+void startSplash({ short, onGo: () => syncSound() }).then(() => syncSound());
 startApp(target);
 // 9bw.P.6 (5.1.1): the test hook (PUBBY_TEST builds with ?fx=1 only; nothing in the real app).
 installFxTestHook();

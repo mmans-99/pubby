@@ -10,18 +10,23 @@
  * - A tap after 0.3 s jumps to the slide; that tap does not press a menu button (clicks are swallowed while
  *   <html data-splash> is set).
  * - The logo lands on the real .logo-art rectangle, measured when the slide starts.
- * - The pictures and fonts are waited for at most 1500 ms. If they are not ready, there is no opening: the menu shows.
+ * - The pictures and fonts are waited for at most 4000 ms. If they are not ready, there is no opening: the menu shows.
  * - Skipped under automated checks (navigator.webdriver) unless the address has ?splash=1.
  * - Reduced motion: no opening.
+ * - 9bx (5.3.0, 5.3.1): the long opening always stops after a small rise at the slide and waits for "Tap to start",
+   whether the music is on or off (9bx.G.1). The tap starts the slide from there, and the menu's music starts then
+   (tapstart.ts holds the timing). While it waits the opening is kept: a resize lays it out again, a hidden page pauses it.
  */
 
 import { theme as currentTheme } from '../theme.ts';
 import { BLOCK_DY, drawWord } from './logo.ts';
-import { BLOCK_H, BLOCK_W, back, comet, drawCard, io, mix, out, rnd, seg, slapBurst, star, TAU } from './draw.ts';
+import { BLOCK_H, BLOCK_W, back, comet, drawCard, io, mix, out, rnd, seg, slapBurst, star, TAU, type LogoSprite } from './draw.ts';
 import { loadSprites, type StyleSprites } from './sprites.ts';
 import { FX_STYLES } from './styles.ts';
 import { finish, play, seek, stageCanvas, type Scene } from './stage.ts';
 import { motionOn } from './ghost.ts';
+import { unlockAudio } from '../../audio/engine.ts';
+import { GATE, floatPx, gateOn, logoBottom, placeAt, wordsTop, type Place } from './tapstart.ts';
 
 /** The opening's moments, in seconds (the concept's HIT, BOOM, LOGO, SLIDE, END). */
 export const HIT = 1.0;
@@ -53,20 +58,26 @@ function within<T>(p: Promise<T>, ms: number): Promise<T | null> {
  * Plays the opening over the menu that is already drawn. `short` is the join-link version.
  * Resolves when the opening has ended (or was never shown).
  */
-export async function startSplash(opts: { short: boolean }): Promise<void> {
+export interface SplashOpts {
+  readonly short: boolean;
+  /** 9bx.4: called when the player taps "Tap to start" (the menu's music starts with the slide). */
+  readonly onGo?: () => void;
+}
+
+export async function startSplash(opts: SplashOpts): Promise<void> {
   if (!motionOn() || skippedForChecks()) return;
   const html = document.documentElement;
   const stage = stageCanvas();
   html.dataset['splash'] = '';
   stage.classList.add('fx-splash-bg');
   const theme = currentTheme();
-  const sprites = await within(loadSprites(theme), 1500);
+  const sprites = await within(loadSprites(theme), 4000);
   if (!sprites || !sprites.cards || !sprites.logo) {
     endSplash(stage);
     return;
   }
   // The stage is on screen before the scene starts, so the first frame is never the menu.
-  const scene = openingScene(sprites, opts.short, stage);
+  const scene = openingScene(sprites, opts.short, stage, opts.onGo);
   const from = opts.short ? LOGO : 0;
   // 5.2.0 (9bw.U.1): resolves when the opening has ended, so the menu's music starts then (main.ts).
   await play(scene, from);
@@ -101,21 +112,63 @@ function dockFor(W: number, H: number, s0: number): Dock {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, s: Math.min(r.width / BLOCK_W, r.height / BLOCK_H) };
 }
 
-function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement): Scene {
+/**
+ * 9bx.F.5: the lowest painted row of the logo sprite, in block units from its centre (measured once: the sprite has
+ * an empty margin at its foot, so the half height is too low). Falls back to half the height.
+ */
+function paintedBottom(L: LogoSprite): number {
+  const c = L.c;
+  const g = c.getContext('2d');
+  if (!g || !c.width || !c.height) return L.h / 2;
+  const data = g.getImageData(0, 0, c.width, c.height).data;
+  for (let y = c.height - 1; y >= 0; y--) {
+    for (let x = 0; x < c.width; x++) {
+      if (data[(y * c.width + x) * 4 + 3]! > 8) return ((y + 1) / c.height) * L.h - L.h / 2;
+    }
+  }
+  return L.h / 2;
+}
+
+function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement, onGo?: () => void): Scene {
   const style = FX_STYLES[S.theme];
   const cards = S.cards!;
   const logo = S.logo!;
-  const length = short ? LOGO + SHORT_LAND + SHORT_FADE : END;
+  const baseLength = short ? LOGO + SHORT_LAND + SHORT_FADE : END;
+  const tmp = document.createElement('canvas');
   let clock = 0;
   let dock: Dock | null = null;
-  const tmp = document.createElement('canvas');
+  /** 9bx.G.1: whether the opening waits for "Tap to start". Decided at the first frame at or after the slide. */
+  let gate: boolean | null = null;
+  let earlyTap = false;
+  let tapped = false;
+  /** 9bx.2: the float frozen at the tap (null while the logo waits). */
+  let tapFloat: number | null = null;
+  /** performance.now() when the wait began (null before it began). */
+  let holdStart: number | null = null;
+  let hold: Scene['hold'];
+  let words: HTMLButtonElement | null = null;
+  let wordsText: HTMLElement | null = null;
+  let wordsReady = false;
+  /** 9bx.F.4: the seconds the logo has waited, frozen at the tap (the sparks run on through the wait). */
+  let tapHold = 0;
+  /** 9bx.F.5: the lowest painted row of the word, in block units from the logo's centre. */
+  const wordBottom = paintedBottom(logo);
+
+  /** Seconds the logo has waited. The scene's own time stands still while it waits, so this runs on a clock of its own. */
+  const holdFor = (): number => (holdStart === null ? 0 : (performance.now() - holdStart) / 1000);
 
   const onDown = (): void => {
-    // A tap after 0.3 s jumps to the slide (the concept's rule); the scene then runs on from there.
-    if (clock > 0.3 && clock < SLIDE) seek(short ? length : SLIDE);
+    // A tap after 0.3 s jumps to the slide (the concept's rule); the scene then runs on from there. Such a tap also
+    // unlocks the sound, so no "Tap to start" follows it (9bx.G.1).
+    if (clock > 0.3 && clock < SLIDE) {
+      earlyTap = true;
+      seek(short ? baseLength : SLIDE);
+    }
   };
   // Clicks are swallowed while the opening plays, so the tap that skips it does not press a menu button.
+  // The "Tap to start" button is the one click that goes through (its own handler starts the slide).
   const swallow = (e: Event): void => {
+    if ((e.target as Element | null)?.closest?.('.splash-tap')) return;
     if (document.documentElement.hasAttribute('data-splash')) {
       e.stopPropagation();
       e.preventDefault();
@@ -127,6 +180,70 @@ function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement)
   const tidy = (): void => {
     document.removeEventListener('click', swallow, true);
     window.removeEventListener('pointerdown', onDown, true);
+    words?.remove();
+    words = null;
+    wordsText = null;
+  };
+
+  /** 9bx.4: the tap. The float is frozen, the sound is unlocked, and the menu's music starts with the slide. */
+  const tap = (): void => {
+    if (tapped || gate !== true) return;
+    tapped = true;
+    tapHold = holdFor();
+    tapFloat = floatPx(tapHold);
+    unlockAudio();
+    document.documentElement.dataset['splash'] = 'go';
+    onGo?.();
+    const b = words;
+    const text = wordsText;
+    words = null;
+    wordsText = null;
+    if (b && text) {
+      // 9bx.F.2: fade from the opacity the words have at this moment, to 0 in 160 ms.
+      const cur = getComputedStyle(text).opacity;
+      text.classList.remove('ready');
+      text.style.animation = 'none';
+      text.style.opacity = cur;
+      text.animate([{ opacity: cur }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+      b.classList.add('gone');
+      window.setTimeout(() => b.remove(), 160);
+    }
+  };
+
+  /** 9bx.3: "Tap to start" is a real button over the whole screen, so a tap anywhere counts. */
+  const mountWords = (): void => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tap-start splash-tap no-tap-sfx';
+    const text = document.createElement('span');
+    text.className = 'splash-tap-text';
+    const pulse = document.createElement('span');
+    pulse.className = 'splash-tap-pulse';
+    pulse.textContent = 'Tap to start';
+    text.append(pulse);
+    b.append(text);
+    b.addEventListener('click', tap);
+    document.body.append(b);
+    words = b;
+    wordsText = text;
+    // Focus without a ring: the ring shows only once a key is used (the .keyed class, styles.css).
+    b.addEventListener('keydown', () => b.classList.add('keyed'));
+    b.focus({ preventScroll: true });
+  };
+
+  /** 9bx.G.1: decided once, at the first frame at or after the slide. */
+  const decide = (): void => {
+    gate = gateOn({ short, motion: true, tappedEarly: earlyTap });
+    if (!gate) return;
+    hold = { at: SLIDE + GATE, until: () => tapped, onHold: () => { holdStart = performance.now(); } };
+    mountWords();
+  };
+
+  /** 9bx.3: "Tap to start" under the drawn logo, laid out again every frame while it waits (a resize moves both). */
+  const layoutWords = (H: number, lift: number, s0: number): void => {
+    const text = wordsText;
+    if (!text) return;
+    text.style.top = `${wordsTop(logoBottom(H, lift, s0, wordBottom), text.offsetHeight, H)}px`;
   };
 
   /** The glow behind the cards (the concept's bg glow); the page's own colours come from the stage's CSS background. */
@@ -141,13 +258,13 @@ function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement)
   };
 
   /** The logo at its landing: the cards sail in over it, and the word drops in and shines (the concept's logo(t)). */
-  const logoAt = (g: CanvasRenderingContext2D, t: number, W: number, H: number, u: number, far: number, d: Dock): void => {
+  const logoAt = (g: CanvasRenderingContext2D, t: number, real: number, W: number, H: number, u: number, far: number, d: Dock, place: Place): void => {
     const p = seg(t, LOGO, LOGO + 0.4);
     if (!p) return;
-    const k = io(seg(t, SLIDE, SLIDE + 0.6));
+    const k = place.k;
     const s0 = u * 1.04;
     g.save();
-    g.translate(mix(W / 2, d.x, k), mix(H / 2, d.y, k));
+    g.translate(mix(W / 2, d.x, k), mix(H / 2 + place.lift, d.y, k));
     g.scale(mix(s0, d.s, k), mix(s0, d.s, k));
     // The box's centring applies only as the logo docks, so the landing in the middle stays as in the concept.
     g.translate(0, BLOCK_DY * k);
@@ -166,7 +283,8 @@ function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement)
     const word = mix(0.1, 1, back(p, 2));
     drawWord(g, logo, word, seg(t, LOGO, LOGO + 0.1));
     // The shine that sweeps across the word.
-    const w = seg(t, 2.36, 2.82);
+    // The shine runs on the real clock: it ends during the rise, so it never freezes half-way while the logo waits.
+    const w = seg(real, 2.36, 2.82);
     if (w > 0 && w < 1) {
       tmp.width = logo.w * 2;
       tmp.height = logo.h * 2;
@@ -195,7 +313,7 @@ function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement)
   };
 
   /** The whole opening at time t (the concept's draw(t)). */
-  const frame = (g: CanvasRenderingContext2D, t: number): void => {
+  const frame = (g: CanvasRenderingContext2D, t: number, real: number, place: Place, spark: number): void => {
     const W = window.innerWidth;
     const H = window.innerHeight;
     const u = Math.min(W / 360, H / 400, 2.2);
@@ -277,12 +395,11 @@ function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement)
       g.stroke();
     }
     slapBurst(g, t, style.slap, HIT, BOOM);
-    comet(g, t, style.comet);
+    comet(g, spark, style.comet);
     g.restore();
-    // The landing spot is read once, when the slide starts (the concept's dock); a join link has no menu logo,
-    // so its word stays in the middle.
-    if (dock === null && t >= SLIDE) dock = dockFor(W, H, u * 1.04);
-    logoAt(g, t, W, H, u, far, dock ?? { x: W / 2, y: H / 2, s: u * 1.04 });
+    // The landing spot is read every frame from the slide on (the concept's dock, 9bx.G.3); a join link has no menu
+    // logo, so its word stays in the middle until then.
+    logoAt(g, t, real, W, H, u, far, dock ?? { x: W / 2, y: H / 2, s: u * 1.04 }, place);
     const fl = t >= HIT ? 0.35 * (1 - seg(t, HIT, HIT + 0.09)) : 0;
     if (fl > 0) {
       g.fillStyle = `rgba(255,250,220,${fl})`;
@@ -293,14 +410,36 @@ function openingScene(S: StyleSprites, short: boolean, stage: HTMLCanvasElement)
       g.fillStyle = `rgba(0,0,0,${dk})`;
       g.fillRect(0, 0, W, H);
     }
-    if (short) stage.style.opacity = String(1 - seg(t, LOGO + SHORT_LAND, length));
+    if (short) stage.style.opacity = String(1 - seg(t, LOGO + SHORT_LAND, baseLength));
   };
 
   return {
-    length,
+    get length() {
+      return gate === true ? baseLength + GATE : baseLength;
+    },
+    get hold() {
+      return hold;
+    },
+    // 9bx.G.3: the long opening is kept from its first frame to its end (a resize or a hidden page does not end it).
+    keep: () => !short,
     draw(g, t) {
       clock = t;
-      frame(g, t);
+      if (gate === null && t >= SLIDE) decide();
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      const u = Math.min(W / 360, H / 400, 2.2);
+      const place = placeAt(t, { slide: SLIDE, gate: gate === true, u, hold: holdFor(), tapFloat });
+      const waiting = gate === true && !tapped;
+      if (waiting && !wordsReady && t >= SLIDE + GATE) {
+        wordsText?.classList.add('ready');
+        wordsReady = true;
+      }
+      // 9bx.G.3: the landing spot is read every frame from the slide on, so a resize lands the logo on the real place.
+      if (place.tau >= SLIDE) dock = dockFor(W, H, u * 1.04);
+      if (waiting) layoutWords(H, place.lift, u * 1.04);
+      // 9bx.F.4: the sparks run on through the wait (the logo's time stands still, the sparks' does not).
+      const waited = gate === true ? (tapped ? tapHold : holdFor()) : 0;
+      frame(g, place.tau, t, place, t + waited);
     },
     end() {
       tidy();

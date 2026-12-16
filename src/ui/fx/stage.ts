@@ -7,7 +7,8 @@
  *
  * One scene at a time: a new scene finishes the old one. A scene is a function of time t (seconds from its
  * start), so it can be tested without a game. finish() jumps to the end, runs the scene's end() and clears the
- * canvas. It also finishes when the window is resized or hidden, so nothing is left half-drawn.
+ * canvas. It also finishes when the window is resized or hidden, so nothing is left half-drawn, unless the scene
+ * asks to be kept (9bx.5, 9bx.G.3): then a resize lays it out again and a hidden page pauses it.
  */
 
 export interface Scene {
@@ -22,6 +23,11 @@ export interface Scene {
    * (its pop-up has closed). The clock stops there; `onHold` runs once when it stops.
    */
   readonly hold?: { readonly at: number; until(): boolean; onHold?(): void };
+  /**
+   * 9bx.5 (5.3.0), 9bx.G.3 (5.3.1): while this returns true (the long opening) a resize or a hidden page does not
+   * end the scene; a resize sizes the canvas again and draws the scene again, and a hidden page pauses it.
+   */
+  keep?(): boolean;
 }
 
 interface Run {
@@ -56,6 +62,11 @@ export function stageCanvas(): HTMLCanvasElement {
 /** True while a scene is running. */
 export function active(): boolean {
   return run !== null;
+}
+
+/** 9bx.5 (5.3.0), 9bx.G.3 (5.3.1): true while the scene on the stage asks to be kept (the long opening). */
+export function kept(): boolean {
+  return run !== null && run.scene.keep?.() === true;
 }
 
 /** Sizes the canvas to the window (device pixel ratio capped at 2). */
@@ -140,9 +151,16 @@ export function finish(): void {
 /** Called once at start: a resize or a hidden page finishes the scene (9bw.A). */
 export function initStage(): void {
   window.addEventListener('resize', () => {
-    if (run) finish();
+    if (!run) return;
+    if (run.scene.keep?.()) {
+      // 9bx.G.3: a kept scene is sized again and drawn again in the same task, so no empty frame shows.
+      resize();
+      drawAt(run, run.t);
+      return;
+    }
+    finish();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) finish();
+    if (document.hidden && run && !run.scene.keep?.()) finish();
   });
 }

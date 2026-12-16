@@ -644,6 +644,9 @@ def main():
         # 1. The opening plays and ends on the menu.
         ctx, page, errors = fresh(browser, query='?splash=1')
         page.wait_for_selector('main.home', timeout=8000)
+        # 9bx.G (5.3.1): the opening waits for "Tap to start" once the words are in; the tap ends it.
+        page.wait_for_selector('.splash-tap-text.ready', state='attached', timeout=8000)
+        page.mouse.click(195, 400)
         check('the opening ends on the menu', splash_done(page))
         check('the menu is on show after the opening', page.locator('main.home').count() == 1)
         check('the logo is a picture on the menu', page.locator('canvas.logo-art').count() == 1)

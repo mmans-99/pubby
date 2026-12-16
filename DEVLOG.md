@@ -2,6 +2,41 @@
 
 Newest entries at the top. One entry per session, added before each commit.
 
+## 2026-12-16 (Opus) — 5.3.1 pushed to main
+- User (19:33), after trying the test link on their phone: "Yep all works. Push it to main". 5.3.0 and 5.3.1 go up together ("Tap to start" always, and an opening that a resize or a hidden page can't cut off).
+
+## 2026-12-16 (Opus) — review of 5.3.1, test link updated
+- Before (5.3.0): a 60 px height change at 0.6 s or 2.0 s, or a hidden page, ended the opening at once. After (5.3.1): the same cases all reach "Tap to start", as do a reload and the opening in a frame that grows from 0 to 800 px while it plays (music off); a tap there leads to a whole menu.
+- The user's own case was not seen on a Samsung phone; the resize is the likely cause, not a confirmed one.
+- `run_checks.py` not rerun on 5.3.1 (last run on 5.3.0).
+
+## 2026-12-16 (Haiku) — build of plan 9bx.G (5.3.1)
+- Plan 9bx.G built as 5.3.1 on top of 5.3.0 (CODE.md 9bx.G). Not committed, not pushed. dist/ is a PUBBY_TEST=1 build.
+- Cause of the missing opening (from the plan): `stage.ts` finished the scene on any resize and whenever the page was hidden, and only a waiting opening was kept. Now the long opening is always kept (`keep: () => !short`); a resize sizes the canvas and draws the frame again in the same task.
+- Gate: `tapstart.ts` `gateOn` is on in the long opening, whatever the music and sound (`short`, `motion`, `tappedEarly` only). `engine.ts` `audioBlocked` removed (back at HEAD). Nothing plays before the tap (`data-splash` stays "").
+- Landing: the logo's dock is read every frame from the slide on. Pictures wait 4000 ms instead of 1500.
+- Files: `src/ui/fx/tapstart.ts`, `src/ui/fx/splash.ts`, `src/ui/fx/stage.ts`, `src/ui/fx/bigplay.ts` (comment), `src/audio/engine.ts`, `tests/ui/tapstart.test.ts`, `testbed/tapstart_check.py` (rewritten), `testbed/music_play_check.py` (opening part), `testbed/fx_check.py` (opening case taps past the wait), `package.json` 5.3.1, `CODE.md`, `PROJECT.md`, `TODO.md`, `DEVLOG.md`.
+- Checks: `npm run check` exit 0. `npm test` 995 tests, 982 pass, 0 fail, 13 skipped. `tests/ui/tapstart.test.ts` 7 of 7. `PUBBY_TEST=1 npm run build` ok. `tapstart_check.py` 46 of 46 (after one fix to the test: the words are read 0.5 s after they come in, because the 300 ms fade-in still carries an 8 px rise; the first run failed 2 of those reads, the page was right). `music_play_check.py` 20 of 20. `sound_check.py` 44 of 44. `back_check.py` 14 of 14. `flash_check.py` pass. `fx_check.py` opening cases 7 of 7 (run from a copy of its first two blocks; the long game parts not run).
+- Deviations: the resize-in-slide check compares the final logo centre with a steady run at the same size (0.0 px apart), not with `.logo-art` to 1 px. `tapstart_shots.py` not rerun.
+- Not verified: a real Samsung Internet phone; the phone back button during the wait; the held-page check uses a second tab in headless Chromium.
+
+## 2026-12-16 (Opus) — review of 5.3.0, test link updated
+- Filmed the opening with sound blocked: six styles while waiting, and Neon from the wait through the slide to the full menu. The frame, the sparks and the sudden end of the words (9bx.F) are gone. Menu music plays 0.9 s after the tap; no button is pressed by the tap.
+- `run_checks.py --since origin/main`: solo, drawer, back, sound, flash and card pass. `theme_check.py` 237 pass, 4 fail (Classic contrast). `playthrough.py` fails waiting for "New game", as on 5.1.3.
+- `run_checks.py` rebuilds `dist/` WITHOUT `PUBBY_TEST=1`, so `fx_check.py` fails there at once (no test hook) and `dist/` must be rebuilt before publishing. On a test build it ran out of its 8 minutes in the Skip part: 76 pass, 2 fail, both faults of the check: "three test buttons" (there are four now), and the Stats-under-a-slap pictures (the "You came 1st!" pop-up opened between them; no slap is in the picture).
+- Not tested: a real Samsung Internet phone; the phone's back button during the wait; the parts of `fx_check.py` after Skip.
+
+## 2026-12-16 (Haiku) — build of plan 9bx (5.3.0)
+- Plan 9bx "Tap to start" built as 5.3.0 (CODE.md 9bx and 9bx.F). Not committed, not pushed. dist/ is a PUBBY_TEST=1 build.
+- Logic: the gate is on when music is on, the audio context exists and is not running, and the opening is the long one. Decided at the first frame at or after the slide. The logo rises 30 units x u over 0.45 s, waits with a 3 px float, and a tap slides it from there to the dock. The menu's music starts with the slide (data-splash "go").
+- Files: `src/ui/fx/tapstart.ts` (new, pure timing), `src/ui/fx/splash.ts`, `src/ui/fx/stage.ts` (Scene.keep, kept()), `src/ui/fx/bigplay.ts` (finishBig does not end a waiting opening), `src/audio/engine.ts` (audioBlocked), `src/ui/sound.ts` (syncSound treats "go" as not silent), `src/main.ts` (onGo), `src/ui/styles.css` (.splash-tap), `package.json` 5.3.0.
+- Tests: `tests/ui/tapstart.test.ts` 7 pass. `npm run check` pass. `npm test` 995 tests, 982 pass, 0 fail, 13 skipped.
+- Browser: `testbed/tapstart_check.py` 27 of 27 pass (wait with no tap, tap in the middle, music off, tap at 1 s, resize while waiting, ring and fade and stray pixels). `sound_check.py` 44 of 44, `music_play_check.py` 18 of 18, `back_check.py` 14 of 14, `flash_check.py` pass.
+- Frames (`testbed/tapstart_shots.py`): rise 32.5 px at 390x844 with a first-frame step of 0.01 px; the wait moves at most 0.12 px per frame. Shots in six styles (waiting, 0.3 s after the tap) checked by eye.
+- 9bx.F fixes 1 to 6 done: no ring on the full-screen button (ring on the words after a key), tap fades from the current opacity, no press scale, sparks run through the wait, words 1.3 rem and 40 px under the painted logo, new checks added.
+- Deviation: the .splash-tap button also carries the older .tap-start class name (the plan names .tap-start; a second class .splash-tap keeps the Reaction Tap rule from applying).
+- Not verified: a real Samsung Internet phone (the check uses Chromium with the same autoplay policy); the phone back button during the wait (left as today).
+
 ## 2026-12-16 (Opus) — 5.2.3 pushed to main
 - User (18:29): "No it's fine. Push it to live". HAHAHA! stays in the middle of a round only; a second higher last card ends the round with PATHETIC!!! alone.
 - 5.2.3 holds plans 9bw.S to Z (5.2.0 to 5.2.3). Before the push: `npm run check` pass, `npm test` 975 pass, 0 fail. `CLAUDE.md` checked, no change needed.

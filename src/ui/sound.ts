@@ -65,7 +65,9 @@ export function syncSound(): void {
   const set = chosenSet(theme(), musicChoice());
   setMusicSet(set);
   const track = trackFor(getState());
-  if (document.documentElement.hasAttribute('data-splash')) {
+  // 9bx.4 (5.3.0): "go" is set when the player taps "Tap to start": from then the opening is not silent.
+  const html = document.documentElement;
+  if (html.hasAttribute('data-splash') && html.dataset['splash'] !== 'go') {
     setTrack(null);
     if (track) preloadTrack(set, track);
     return;

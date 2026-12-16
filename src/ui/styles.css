@@ -2022,6 +2022,21 @@ html[data-splash] .fx-stage { display: block; }
 html[data-splash] main.home > button, html[data-splash] main.home > .home-tools, html[data-splash] main.home > p, html[data-splash] main.home .stack > *,
 html[data-splash] #app > .sound-btn, html[data-splash] #app > .rules-btn { opacity: 0; }
 html[data-splash] #app > .sound-btn, html[data-splash] #app > .rules-btn { z-index: 26; }
+/* 9bx (5.3.0): "Tap to start" under the logo while the opening waits for the sound (splash.ts). The button covers the
+   screen, so a tap anywhere counts; it has no look of its own, only the words. Later than .tap-start (Reaction Tap). */
+.splash-tap { position: fixed; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--t-text); cursor: pointer; z-index: 27; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* 9bx.F.1: no ring on the full-screen button; after a key press the ring goes round the words only. */
+.splash-tap, .splash-tap:focus { outline: none; }
+.splash-tap.keyed .splash-tap-pulse { outline: 2px solid var(--t-accent); outline-offset: 6px; border-radius: 6px; }
+/* 9bx.F.3: the app's press scale (button:active) does not apply here: nothing on the screen moves but the logo. */
+.splash-tap.splash-tap:active:not(:disabled) { transform: none; scale: none; }
+.splash-tap.gone { pointer-events: none; }
+.splash-tap-text { position: absolute; left: 0; right: 0; top: 0; text-align: center; opacity: 0; transform: translateY(8px); pointer-events: none; }
+.splash-tap-text.ready { animation: splash-tap-in 300ms ease-out forwards; }
+.splash-tap-pulse { display: inline-block; font-family: var(--t-font-head); font-weight: var(--t-head-weight); font-size: 1.3rem; letter-spacing: 0.06em; color: var(--t-text); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+.splash-tap-text.ready .splash-tap-pulse { animation: splash-tap-pulse 1800ms ease-in-out infinite; }
+@keyframes splash-tap-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes splash-tap-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 .fxg { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
 .fxg.low { z-index: 40; }
 .fxcard { position: absolute; top: 0; left: 0; width: var(--w); aspect-ratio: 5 / 7; border-radius: 6% / 4.3%; background: var(--t-back-img) center / 100% 100% no-repeat, var(--t-back); border: 2px solid var(--t-back-edge); box-sizing: border-box; will-change: transform; }

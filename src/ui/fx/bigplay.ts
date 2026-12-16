@@ -208,7 +208,11 @@ export function bigActive(): boolean {
   return stage.active();
 }
 
-/** Ends the big scene that is on the stage now (its end runs). */
+/**
+ * Ends the big scene that is on the stage now (its end runs). 9bx.5 (5.3.0), 9bx.G.3 (5.3.1): not the opening
+ * (a kept scene): game.ts calls this on every redraw, and a redraw is not the end of the opening.
+ */
 export function finishBig(): void {
+  if (stage.kept()) return;
   stage.finish();
 }
