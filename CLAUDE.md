@@ -20,7 +20,7 @@ These rules apply to every session on this repo. Read this file first.
 
 ## Which model does what (user 2026-11-15)
 
-The user keeps **Haiku as the default** to save usage, and switches to **Opus** by hand in the model picker. Claude can't switch models itself, so it must tell the user when to switch.
+**The user stays on Opus (user 2026-12-17).** Opus never asks the user to switch models. It hands every coding or routine job to a **Haiku helper** (below) and stays in the chat itself.
 
 **The split (user 2026-12-08): the user plans and brainstorms with Opus; Haiku does all the coding.**
 
@@ -28,9 +28,12 @@ The user keeps **Haiku as the default** to save usage, and switches to **Opus** 
 - **Opus:** planning and brainstorming with the user; new features, phases or rule changes; design or architecture decisions; any problem that keeps coming back (Opus works out the cause and the fix, then writes it up for Haiku).
 - **Opus does not write source code.** It writes the approved plan into `PROJECT.md` / `CODE.md` clearly enough for Haiku to build it without making design choices, then hands the build to a Haiku helper (below).
 
-### Haiku helpers in Claude Code (user 2026-12-08)
+### Haiku helpers (user 2026-12-08; every chat since 2026-12-17)
 
-In Claude Code the user can stay on Opus. **No model switch is needed.** Once a plan is approved, Opus starts a **Haiku helper** (a subagent with model `haiku`) to do the coding.
+This is a standing request from the user: in any chat that can start helpers (the Claude app included), Opus starts a **Haiku helper** (a subagent with model `haiku`) once a plan or a small fix is approved. No model switch, no new chat and no need to ask which model to use.
+
+- **Small fixes** (for example one line of app text) go to a helper too. The user's approval of the change is enough; no section in `CODE.md` is needed, but the helper's instructions must say exactly what to change.
+- **Opus does itself:** planning, MD edits that come out of the chat, reviewing helpers, test links, and commits and pushes after the user's approval.
 
 - **The helper is told to:** read `CLAUDE.md` and the plan section, build exactly what the plan says, run the checks from "Checks" below, update the MD files for its build (plan status lines, `TODO.md`, a `DEVLOG.md` entry marked "Haiku, build of plan …"), and report back. It must **not** commit, push or publish, and must stop and report rather than guess if the code doesn't match the plan or the plan leaves a real choice open.
 - **Opus then:** reviews the helper's changes against the plan, sends fixes back to the helper (or starts a new one) instead of coding them itself, publishes the test build and checklist (rule 5), and asks the user before committing and pushing (rules 3 and 4).
@@ -40,7 +43,7 @@ In Claude Code the user can stay on Opus. **No model switch is needed.** Once a 
   - A check that fails twice is reported, not retried: the helper stops and says what failed.
   - Opus checks a running helper every 10 minutes (its files and logs). If nothing has moved in 10 minutes, Opus steps in at once instead of waiting for the report. When the user asks how long, answer from what has visibly finished, not a guess.
 - If a helper fails on the same problem twice, Opus works out the cause and writes the fix into `CODE.md` before starting another helper.
-- The "Switch to Opus" / "Switch back to Haiku" lines below are only for chats where the user is on Haiku as the main model (for example outside Claude Code).
+- The "Switch to Opus" line below is only for chats where the user has picked Haiku as the main model.
 
 **If you are Haiku**, start your reply with this line (and stop before coding) when any of these happen:
 
@@ -55,11 +58,7 @@ In Claude Code the user can stay on Opus. **No model switch is needed.** Once a 
 
 Say in one short line what Opus should look at, then wait. Keep it to one line, no long explanation.
 
-**If you are Opus**, when the plan is approved and written into the MD files (or the fix for a stuck problem is worked out and written up), end your reply with:
-
-> ✅ **Switch back to Haiku** — next: …
-
-Name the exact next task (for example "build slice 4 from `CODE.md` 9m") so Haiku can start straight away. If a fresh chat is better (the current one is long), say so.
+**If you are Opus**, don't end with a "switch back" line. Once the work is approved, start the Haiku helper. Only if this chat can't start helpers, say so and name the exact next task for a Haiku chat.
 
 ## What each file is for
 
