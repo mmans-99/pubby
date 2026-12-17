@@ -1,6 +1,6 @@
 # TODO — Pubby
 
-Status key: `[ ]` not started, `[~]` in progress, `[!]` blocked on a decision. Live version: 5.3.1 (2026-12-16).
+Status key: `[ ]` not started, `[~]` in progress, `[!]` blocked on a decision. Live version: 5.3.2 (2026-12-17).
 
 Open work only. When a task is done, move its line to `docs/archive/todo/done.md` (newest first) and note it in `DEVLOG.md`. The full list up to 2026-12-16, finished items included, is in `docs/archive/todo/TODO-to-2026-12-16.md`.
 
@@ -48,7 +48,6 @@ Open work only. When a task is done, move its line to `docs/archive/todo/done.md
 ## Small
 
 - [ ] Quick rules: one line on random seats (`PROJECT.md` 12af).
-- [ ] Quick rules say Deal again is "once per deal"; the game and `PROJECT.md` 2a allow one vote per round (since 2.38.2). Fix the text (needs approval, app content).
 - [ ] User adds more catch-phrases to `src/content/`.
 - [ ] Watch: a card or suit symbol once drew as a solid box (2026-11-14, never reproduced). Fix only if it comes back.
 - [ ] Optional music: better-sounding version of one mock-up set (`design/music-board/`; details in the archived TODO, "Music").

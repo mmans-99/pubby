@@ -1,6 +1,6 @@
 # Pubby — Game Spec
 
-**Status:** live at 5.3.1 (2026-12-16). This file holds the current rules, the specs still open (12q, 12ap, 12aq) and an index of the finished specs. Items marked **OPEN** need a decision before they are built.
+**Status:** live at 5.3.2 (2026-12-17). This file holds the current rules, the specs still open (12q, 12ap, 12aq) and an index of the finished specs. Items marked **OPEN** need a decision before they are built.
 
 Pubby is a multiplayer shedding card game based on Bhabhi (also called Get Away). It is played as a phone-only, offline-capable web app. The goal of each round is to get rid of all your cards. The last player holding cards is the round loser (the "Bhabhi").
 

@@ -29,7 +29,7 @@ Next round: the winner of the last round picks who deals, then picks who leads (
 The dealer shuffles and deals one 52-card deck. Hidden decks (2 and 3 players) are dealt face down first.
 **Manual:** tap a name to give that player one card. Once someone has a card, their name is greyed out until everyone has one, so the deal stays even.
 **Auto:** tap who gets the first card; the cards then go clockwise from them. **Deal all** finishes the deal at once.
-After the deal: **Look at cards** passes the phone round so everyone sees their own hand. **Deal again?** calls the reshuffle vote (once per deal: if it passes, you can ask again after the new deal). The host taps **Start** to begin.
+After the deal: **Look at cards** passes the phone round so everyone sees their own hand. **Deal again?** calls the reshuffle vote (one vote per round). The host taps **Start** to begin.
 
 ## Playing a trick
 The leader plays any card. Going clockwise, everyone must play the same suit if they can. Highest card of that suit leads next. Ace is high.
@@ -62,7 +62,7 @@ With 2 or 3 players, some cards are dealt face down into hidden decks before the
 At the start of every round, each player can swap up to 4 of their cards for random unseen cards from the hidden decks, or keep their hand. Swapped-out cards leave the round.
 
 ## Votes
-The person who asks is a YES. Nothing is decided until everyone has voted. Your vote is secret. More than half wins. A tie goes to the host, and the host can count the votes early. Votes happen before a round (reshuffle, once per deal) or on the results screen (target score, Ultimate Round). On several phones, votes are open: every phone shows each ballot as it's cast.
+The person who asks is a YES. Nothing is decided until everyone has voted. Your vote is secret. More than half wins. A tie goes to the host, and the host can count the votes early. Votes happen before a round (reshuffle, once per round) or on the results screen (target score, Ultimate Round). On several phones, votes are open: every phone shows each ballot as it's cast.
 With 2 players there are no votes: one of you asks, and it only happens if the other agrees.
 
 **Target score** (optional): anyone can propose one before round 1 starts or on a results screen, with **Propose** on the target row. Once agreed it's fixed. When someone reaches it, the Ultimate Round vote starts.

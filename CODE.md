@@ -1,6 +1,6 @@
 # CODE.md — Technical plan for Pubby
 
-**Status:** live at 5.3.1 (2026-12-16). Plain TypeScript, no framework. This file holds the standing technical notes, the plans not built yet (9ae Android, 9bu on hold) and an index of the finished build plans. Items marked **DECIDE** need the user's choice.
+**Status:** live at 5.3.2 (2026-12-17). Plain TypeScript, no framework. This file holds the standing technical notes, the plans not built yet (9ae Android, 9bu on hold) and an index of the finished build plans. Items marked **DECIDE** need the user's choice.
 
 ---
 
