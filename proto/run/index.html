@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d4a33">
+  <title>Pubby Run prototype 0.1</title><meta name="claude:search" content="A test build of a single-player card battle game: a short run of three one-on-one fights using Pubby trick rules, where each side plays from its own deck. You play cards from your hand, avoid being slapped, and pick new cards and relics between fights. A deckbuilding roguelite card game prototype.">
+  <style>/* Pubby Run prototype: dark green felt, cream cards, gold accent. Phone portrait first. */
+:root {
+  --felt: #1d4a33;
+  --felt-dark: #143424;
+  --cream: #f6f0de;
+  --ink: #1b1b1b;
+  --red: #a8262b;
+  --gold: #d9b35a;
+  --text: #f3efe2;
+  --muted: #b9c7bb;
+  --card-w: min(12vw, 48px);
+  --card-h: calc(var(--card-w) * 1.45);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--felt-dark);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#app {
+  position: relative;
+  min-height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at top, var(--felt) 0%, var(--felt-dark) 75%);
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: #2b6146;
+  border: 1px solid #3f7d5c;
+  border-radius: 10px;
+  padding: 10px 14px;
+  min-height: 44px;
+  margin: 4px 0;
+  cursor: pointer;
+}
+button.primary { background: var(--gold); color: #2a2110; border-color: #e8c97e; font-weight: 700; }
+button.ghost { background: transparent; }
+button:disabled { opacity: 0.5; cursor: default; }
+
+h1 { font-size: 2rem; margin: 6px 0; color: var(--gold); letter-spacing: 0.02em; }
+h2 { font-size: 1.3rem; margin: 6px 0; }
+p { margin: 6px 0; }
+.label { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.small { font-size: 0.85rem; color: var(--muted); }
+.best, .score, .seed { color: var(--muted); }
+.score { color: var(--gold); font-size: 1.2rem; }
+.hint { color: var(--muted); font-size: 0.9rem; }
+
+.screen { padding: 12px 4px; display: flex; flex-direction: column; gap: 8px; }
+.screen button { width: 100%; }
+.screen.start { align-items: stretch; padding-top: 20vh; text-align: center; }
+.screen.end { text-align: center; padding-top: 12vh; }
+
+.dots { list-style: none; padding: 0; margin: 10px 0; }
+.dots li { display: flex; align-items: center; gap: 10px; padding: 8px 0; color: var(--muted); }
+.dots li.now { color: var(--text); font-weight: 700; }
+.dots li.done { text-decoration: line-through; opacity: 0.7; }
+.dots .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); background: transparent; }
+.dots li.now .dot { background: var(--gold); }
+.dots li.done .dot { background: #6b8f77; border-color: #6b8f77; }
+
+.rules ul { padding-left: 18px; line-height: 1.4; }
+.rules li { margin: 6px 0; }
+
+/* battle */
+.battle { display: flex; flex-direction: column; min-height: calc(100vh - 20px); gap: 6px; }
+.battle .row { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.battle .name { font-size: 1.1rem; font-weight: 700; }
+.battle .sub { font-size: 0.8rem; color: var(--muted); }
+.fan { display: flex; justify-content: center; min-height: var(--card-h); margin: 4px 0; }
+.fan .card.back { margin-left: -22px; }
+.fan .card.back:first-child { margin-left: 0; }
+.spy { display: flex; justify-content: center; gap: 6px; min-height: 8px; }
+.miss { color: #e88c8c; text-decoration: line-through; font-weight: 700; }
+
+.table {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 140px;
+  border: 1px dashed rgba(217, 179, 90, 0.35);
+  border-radius: 16px;
+  padding: 8px;
+}
+.status { font-size: 0.95rem; color: var(--gold); min-height: 1.2em; text-align: center; }
+.trick { display: flex; gap: 10px; min-height: var(--card-h); align-items: center; justify-content: center; }
+.waste { font-size: 0.8rem; color: var(--muted); }
+
+.me { display: flex; flex-direction: column; gap: 4px; }
+.me .row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.hand { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; padding: 4px 0; }
+.hand .card { margin: 2px -4px; }
+.actions { display: flex; gap: 8px; justify-content: center; }
+.actions button { flex: 1; margin: 0; }
+
+/* cards */
+.card {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+  padding: 0;
+  min-height: 0;
+  margin: 0;
+  border-radius: 7px;
+  border: 1px solid #8d7b52;
+  background: var(--cream);
+  color: var(--ink);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  font-size: calc(var(--card-w) * 0.22);
+  line-height: 1;
+  cursor: default;
+  flex-shrink: 0;
+}
+.card[data-act] { cursor: pointer; }
+.card[data-act]:active { transform: translateY(-2px); }
+.card.red { color: var(--red); }
+.card.joker { color: #3b2a7a; }
+.card.faded { opacity: 0.35; filter: grayscale(0.6); }
+.card .corner { position: absolute; font-weight: 700; text-align: left; padding: 2px 3px; }
+.card .tl { top: 0; left: 0; }
+.card .br { bottom: 0; right: 0; transform: rotate(180deg); }
+.card .pip { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--card-w) * 0.5); }
+.card .joker-pip { font-size: calc(var(--card-w) * 0.2); font-weight: 800; letter-spacing: 0.04em; }
+.card .mark { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; color: var(--gold); }
+.card .mark svg { width: 100%; height: 100%; }
+.card.small { width: calc(var(--card-w) * 0.7); height: calc(var(--card-h) * 0.7); font-size: calc(var(--card-w) * 0.16); }
+.card.mine { border-color: var(--gold); }
+.card.back {
+  background: repeating-linear-gradient(45deg, #7a1f2b 0 6px, #5c1720 6px 12px);
+  border: 1px solid #e8d9b5;
+}
+.card.back[data-act] { cursor: default; }
+.grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.offer { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.offer .card { --card-w: min(26vw, 96px); }
+
+.relics { display: flex; flex-direction: column; gap: 8px; }
+.relic { text-align: left; display: flex; flex-direction: column; gap: 4px; padding: 12px; min-height: 0; }
+.relic span { color: var(--muted); font-size: 0.9rem; }
+
+/* overlay and tip */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 10;
+}
+.sheet {
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 18px;
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.sheet p { font-size: 1rem; }
+.sheet .tap { font-size: 0.8rem; color: #6b5d3a; margin-top: 12px; }
+
+.tip {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  z-index: 11;
+}
+.tip.show { opacity: 1; }
+
+@media (min-width: 600px) {
+  :root { --card-w: 56px; }
+}
+</style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>"use strict";(()=>{var le=Object.defineProperty;var ce=(r,e,t)=>e in r?le(r,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):r[e]=t;var a=(r,e,t)=>ce(r,typeof e!="symbol"?e+"":e,t);function q(r){let e=r>>>0;return()=>{e=e+1831565813>>>0;let t=e;return t=Math.imul(t^t>>>15,t|1),t^=t+Math.imul(t^t>>>7,t|61),((t^t>>>14)>>>0)/4294967296}}function w(r,e){return Math.floor(r()*e)}function k(r,e){for(let t=r.length-1;t>0;t--){let s=w(e,t+1),i=r[t];r[t]=r[s],r[s]=i}return r}function T(r,e){if(r.length===0)throw new Error("pickOne: empty list");return r[w(e,r.length)]}var p=["S","H","D","C"],he=["shield","thorn","chameleon","echo"],I={S:"\u2660",H:"\u2665",D:"\u2666",C:"\u2663"},W={shield:"Shield",thorn:"Thorn",chameleon:"Chameleon",echo:"Echo"};function H(r){let e=0;return()=>(e+=1,`${r}${e}`)}function K(r){switch(r){case 11:return"J";case 12:return"Q";case 13:return"K";case 14:return"A";default:return String(r)}}function B(r,e,t,s){let i={id:r,suit:e,rank:t,joker:!1};return s&&(i.mark=s),i}function J(r){return{id:r,suit:null,rank:0,joker:!0}}function v(r,e,t=0){let s=e.map(([i,n])=>B(r(),i,n));for(let i=0;i<t;i++)s.push(J(r()));return s}function E(r){let e=[];for(let t of p)for(let s of r)e.push([t,s]);return e}function G(r){return v(r,E([3,5,7,9,11]),1)}function g(r,e){return r.joker||e.joker?!1:r.mark==="chameleon"||r.suit===e.suit}function x(r){return!r.joker&&r.rank<14}function Z(r){return{...r,rank:Math.min(14,r.rank+2)}}function Q(r,e){let t=()=>B(e(),T(p,r),2+w(r,9),T(he,r)),s=[];for(let i=0;i<3;i++){let n=r();n<.5?s.push(t()):n<.6?s.push(J(e())):s.push(B(e(),T(p,r),2+w(r,13)))}return s.some(i=>i.mark)||(s[0]=t()),s}function f(r){return r==="me"?"foe":"me"}var ue=8,$=class{constructor(e){a(this,"rng");a(this,"relics");a(this,"sides");a(this,"waste",[]);a(this,"trick",[]);a(this,"leader","me");a(this,"turn","me");a(this,"knownMissing",{me:new Set,foe:new Set});a(this,"slapped",{me:0,foe:0});a(this,"revealed",[]);a(this,"notices",[]);a(this,"over",null);a(this,"tricks",0);a(this,"plays",0);a(this,"thickSkinUsed",!1);a(this,"secondDealUsed",!1);this.rng=e.rng,this.relics=new Set(e.relics);let t=e.myHandSize??ue+(this.relics.has("longArms")?1:0);this.sides={me:{deck:[...e.myDeck],hand:[],setAside:[],handSize:t},foe:{deck:[...e.foeDeck],hand:[],setAside:[],handSize:e.foeHandSize}},this.deal()}loadState(e,t,s){for(let i of["me","foe"]){let n=i==="me"?e:t,o=this.sides[i];o.hand=[...n.hand??[]],o.deck=[...n.deck??[]],o.setAside=[...n.setAside??[]],o.handSize=n.handSize??o.hand.length,this.normalize(i)}this.waste=[],this.trick=[],this.over=null,this.plays=0,this.leader=s,this.turn=s}deal(){for(let e of["me","foe"]){let t=this.sides[e];k(t.deck,this.rng),t.hand=t.deck.splice(0,t.handSize),t.setAside=[],this.normalize(e)}if(this.revealed.length=0,this.relics.has("spyglass")){let e=k(this.sides.foe.hand.map(t=>t.id),this.rng);this.revealed.push(...e.slice(0,2))}this.leader=this.firstLeader(),this.turn=this.leader}firstLeader(){let e=t=>p.some(s=>!t.some(i=>i.suit===s));return e(this.sides.foe.hand)&&!e(this.sides.me.hand)?"foe":"me"}canSecondDeal(){return this.relics.has("secondDeal")&&!this.secondDealUsed&&this.plays===0&&this.over===null}secondDeal(){if(!this.canSecondDeal())throw new Error("Second Deal is not available");let e=this.sides.me;e.deck=k([...e.hand,...e.deck],this.rng),e.hand=e.deck.splice(0,e.handSize),this.normalize("me"),this.secondDealUsed=!0,this.leader=this.firstLeader(),this.turn=this.leader}legalCards(e){if(this.over||this.turn!==e)return[];let t=this.sides[e].hand,s=this.trick[0]?.card;if(!s||s.joker)return[...t];let i=t.filter(n=>n.joker||g(n,s));return i.some(n=>!n.joker)?i:[...t]}play(e,t){let s=this.legalCards(e).find(n=>n.id===t);if(!s)throw new Error(`illegal play by ${e}: ${t}`);let i=this.sides[e];return i.hand=i.hand.filter(n=>n.id!==t),this.plays+=1,this.notices=[],s.mark==="echo"&&this.drawOne(f(e)),this.trick.push({by:e,card:s}),this.normalize(e),this.trick.length===1?this.turn=f(e):this.resolveTrick(),this.notices}forfeit(e){if(this.over)throw new Error("battle is over");this.end(f(e),"forfeit")}count(e){let t=this.sides[e];return t.hand.length+t.deck.length+t.setAside.length}isOut(e){let t=this.sides[e];return t.hand.length===0&&t.deck.length===0}drawOne(e){let t=this.sides[e].deck.shift();t&&this.sides[e].hand.push(t)}topUp(e){let t=this.sides[e];for(;t.hand.length<t.handSize&&t.deck.length>0;)this.drawOne(e)}normalize(e){let t=this.sides[e];t.deck.length===0&&t.hand.length>0&&t.hand.every(s=>s.joker)&&(t.setAside.push(...t.hand),t.hand=[])}beginTrick(e){for(let t of["me","foe"])this.topUp(t),this.normalize(t);this.trick=[],this.leader=e,this.turn=e;for(let t of["me","foe"])if(this.isOut(t)){this.end(f(t),"out");return}}resolveTrick(){let e=this.trick[0],t=this.trick[1];if(!e||!t)throw new Error("resolveTrick: incomplete trick");let s=e.card,i=t.card,n=e.by,o=t.by;this.trick=[],this.tricks+=1;let d=n,l=!1;s.joker&&i.joker?this.notices.push({kind:"missed"}):s.joker?(this.waste.push(i),d=o):i.joker?this.waste.push(s):g(i,s)?(this.waste.push(s,i),d=i.rank>s.rank?o:n):(l=!0,this.resolveSlap(n,o,s,i));let c=["me","foe"].filter(y=>this.isOut(y));if(c.length>0){let y={[n]:s,[o]:i},D=!l&&!s.joker&&!i.joker;this.judgeLastCards(c,y,n,o,l,D)}this.over||this.beginTrick(d)}judgeLastCards(e,t,s,i,n,o){if(e.length===2){if(n){this.end(i,"out");return}this.end(t[s].rank<=t[i].rank?s:i,"out");return}let d=e[0],l=f(d);if(o){let c=d==="me"&&this.relics.has("steady")?1:0;if(t[d].rank-t[l].rank>c){this.end(l,"higher");return}}this.end(d,"out")}resolveSlap(e,t,s,i){let n=this.sides[e],o=this.sides[t];this.slapped[e]+=1,s.suit&&this.knownMissing[t].add(s.suit);let d=n.hand.some(c=>c.mark==="thorn"),l=null;n.hand.some(c=>c.mark==="shield")?(l="shield",this.waste.push(s,i)):e==="me"&&this.relics.has("thickSkin")&&!this.thickSkinUsed?(this.thickSkinUsed=!0,l="thickSkin",this.waste.push(s),n.hand.push(i)):(n.hand.push(s,i,...n.setAside),n.setAside=[]),d&&o.deck.length>0&&this.drawOne(t),this.notices.push({kind:"slap",by:t,blocked:l,thorn:d})}end(e,t){let s=f(e);this.over={winner:e,loser:s,damage:this.count(s),reason:t},this.trick=[]}};function ee(r,e){let t=r.sides[e],s=r.sides[f(e)];return{side:e,hand:[...t.hand],deckCount:t.deck.length,legal:r.legalCards(e),trick:r.trick.map(i=>({by:i.by,card:i.card})),leader:r.leader,otherHandCount:s.hand.length,otherDeckCount:s.deck.length,otherMissing:[...r.knownMissing[f(e)]]}}function O(r){let e=r.trick[0];if(!e)return"lead";if(e.card.joker)return"free";let t=e.card;return r.hand.some(i=>!i.joker&&g(i,t))?"follow":"slap"}function L(r){return r.legal.filter(e=>!e.joker)}function N(r){return r.legal.filter(e=>e.joker)}function u(r){let e;for(let t of r)(!e||t.rank<e.rank)&&(e=t);return e}function S(r){let e;for(let t of r)(!e||t.rank>e.rank)&&(e=t);return e}function te(r,e=p){let t,s=0;for(let i of e){let n=r.filter(o=>o.suit===i).length;n>s&&(t=i,s=n)}return t}function X(r,e){if(e.joker||r.deckCount>0||!r.hand.filter(s=>s.id!==e.id).every(s=>s.joker))return!1;let t=r.trick[0];return r.trick.length!==1||!t||t.card.joker?!1:g(e,t.card)&&e.rank>t.card.rank}function M(r,e){if(!X(r,e))return e;let t=r.legal.filter(s=>s.id!==e.id&&!X(r,s));return u(t.filter(s=>!s.joker))??t[0]??e}function z(r,e){return e??r.legal[0]}var pe=r=>{let e=L(r),t=N(r);if(r.hand.length<=3&&r.deckCount===0&&t.length>0)return M(r,t[0]);let s;switch(O(r)){case"lead":{let i=te(e);s=u(e.filter(n=>n.suit===i));break}case"follow":s=u(e);break;case"slap":s=S(e);break;default:s=u(e)}return M(r,z(r,s??t[0]))},fe=r=>{let e=L(r),t=N(r),s;switch(O(r)){case"lead":{let i=e.filter(n=>n.suit!==null&&!r.otherMissing.includes(n.suit));s=u(i.length>0?i:e);break}case"follow":{let i=r.trick[0]?.card,n=e.filter(o=>i!==void 0&&o.rank<i.rank);n.length===0&&t.length>0&&r.hand.length>=2?s=t[0]:s=n.length>0?S(n):u(e);break}case"slap":s=S(e);break;default:s=u(e)}return M(r,z(r,s??t[0]))},me=r=>{let e=L(r),t=N(r),s;switch(O(r)){case"lead":{let i=p.filter(n=>!r.otherMissing.includes(n)&&e.some(o=>o.suit===n));i.length===0?s=t[0]??u(e):s=u(e.filter(n=>n.suit===te(e,i)));break}case"follow":{if(r.hand.length<=2&&t.length>0){s=t[0];break}let i=r.trick[0]?.card,n=e.filter(o=>i!==void 0&&o.rank<i.rank);s=n.length>0?S(n):u(e);break}case"slap":s=S(e);break;default:s=u(e)}return M(r,z(r,s??t[0]))},m=[{id:"speedster",name:"Speedster",handSize:8,brain:pe,buildDeck:r=>v(r,[["S",2],["S",3],["S",4],["S",5],["S",6],["S",8],["H",2],["H",4],["D",2],["D",3],["D",4],["D",5],["D",7],["D",9],["C",2],["C",3],["C",4],["C",6],["C",8],["C",10]])},{id:"tortoise",name:"Tortoise",handSize:8,brain:fe,buildDeck:r=>v(r,[...E([4,8,10,12,13]),["S",14],["D",14]])},{id:"schemer",name:"Schemer",handSize:9,brain:me,buildDeck:r=>v(r,[...E([5,6,9,11,14]),["C",2],["H",10]],2)}];var ke=40,F=4,ge=["spyglass","thickSkin","secondDeal","bandage","longArms","steady"],C={spyglass:{name:"Spyglass",text:"At the start of each battle, 2 random cards in the enemy hand are shown to you until played."},thickSkin:{name:"Thick Skin",text:"The first time you are slapped in each battle, you pick up only the slap card; your card goes to the waste pile."},secondDeal:{name:"Second Deal",text:"Once per battle, before the first card is played, put your hand back, shuffle and draw again."},bandage:{name:"Bandage",text:"Heal 4 health after each battle you win."},longArms:{name:"Long Arms",text:"Your hand tops up to 9 instead of 8."},steady:{name:"Steady",text:"Your last card can be up to 1 rank higher than the other side card and still win."}},A=class{constructor(e=Date.now()){a(this,"seed");a(this,"rng");a(this,"ids");a(this,"health",ke);a(this,"deck");a(this,"relics",[]);a(this,"fight",0);a(this,"fightsWon",0);a(this,"unslappedWins",0);a(this,"status","path");a(this,"reward",null);a(this,"battle",null);a(this,"lastDamage",0);this.seed=e,this.rng=q(e),this.ids=H("p"),this.deck=G(this.ids)}get enemy(){let e=m[this.fight];if(!e)throw new Error("no fight left");return e}startBattle(){let e=this.enemy;return this.battle=new $({rng:this.rng,myDeck:this.deck,foeDeck:e.buildDeck(H("e")),relics:this.relics,foeHandSize:e.handSize}),this.status="battle",this.battle}settleBattle(){let e=this.battle;if(!e||!e.over)throw new Error("settleBattle: battle is not over");return e.over.winner==="foe"?(this.health-=e.over.damage,this.lastDamage=e.over.damage,this.status=this.health<=0?"over":"battle"):(this.fightsWon+=1,e.slapped.me===0&&(this.unslappedWins+=1),this.relics.includes("bandage")&&(this.health+=F),this.fight>=m.length-1?this.status="won":(this.status="reward",this.reward=this.newReward())),this.status}newReward(){let e=Q(this.rng,this.ids),t=ge.filter(i=>!this.relics.includes(i)),s=k([...t],this.rng).slice(0,3);return{step:"card",cardOffer:e,relicOffer:s}}takeCard(e){let t=this.requireReward("card"),s=t.cardOffer[e];if(!s)throw new Error("no such offered card");this.deck.push(s),t.step="deck"}skipCard(){this.requireReward("card").step="deck"}removeCard(e){let t=this.requireReward("deck"),s=this.deck.length;if(this.deck=this.deck.filter(i=>i.id!==e),this.deck.length===s)throw new Error("no such card in deck");t.step="relic",this.afterRelicStepIfEmpty()}upgradeCard(e){let t=this.requireReward("deck"),s=this.deck.findIndex(n=>n.id===e),i=this.deck[s];if(!i||!x(i))throw new Error("card cannot be upgraded");this.deck[s]=Z(i),t.step="relic",this.afterRelicStepIfEmpty()}skipDeckChange(){this.requireReward("deck").step="relic",this.afterRelicStepIfEmpty()}takeRelic(e){if(!this.requireReward("relic").relicOffer.includes(e))throw new Error("relic not offered");this.relics.push(e),this.finishReward()}afterRelicStepIfEmpty(){let e=this.reward;e&&e.step==="relic"&&e.relicOffer.length===0&&this.finishReward()}finishReward(){this.reward=null,this.fight+=1,this.status="path"}requireReward(e){let t=this.reward;if(!t||t.step!==e)throw new Error(`reward is not at step ${e}`);return t}};function _(r){return r.fightsWon*100+Math.max(0,r.health)*5+r.unslappedWins*50}var re="pubbyRun.best";function U(){try{let r=typeof localStorage<"u"?localStorage.getItem(re):null,e=r===null?0:Number(r);return Number.isFinite(e)?e:0}catch{return 0}}function se(r){let e=Math.max(U(),r);try{typeof localStorage<"u"&&localStorage.setItem(re,String(e))}catch{}return e}var be=600,ye=500,we=3e3,ve=1600,V="Pubby Run prototype 0.1",Se={shield:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 L10.5 2.5 V6 C10.5 8.6 8.5 10.4 6 11 C3.5 10.4 1.5 8.6 1.5 6 V2.5 Z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',thorn:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 10.5 L6 1.5 L10.5 10.5 Z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',chameleon:'<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.6"/></svg>',echo:'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.5 2.5 A4 4 0 0 0 4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M7.5 2.5 A4 4 0 0 1 7.5 9.5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>'};function b(r){return r.replace(/[&<>"']/g,e=>{switch(e){case"&":return"&amp;";case"<":return"&lt;";case">":return"&gt;";case'"':return"&quot;";default:return"&#39;"}})}function Ce(r){return r==="H"||r==="D"?"red":"black"}function R(r,e={}){let t=r.joker?"joker":Ce(r.suit),s=r.joker?"JK":K(r.rank),i=r.joker||!r.suit?"":I[r.suit],n=r.joker?'<span class="pip joker-pip">JOKER</span>':`<span class="pip">${i}</span>`,o=r.mark?`<span class="mark">${Se[r.mark]}</span>`:"",d=e.act?` data-act="${e.act}" data-card="${b(r.id)}"`:' aria-disabled="true"',l=r.mark?W[r.mark]:"";return`<button type="button" class="card ${t} ${e.faded?"faded":""} ${e.cls??""}"${d}${e.extra??""} data-mark-label="${l}" aria-label="${s}${i}${l?" "+l:""}">
+    <span class="corner tl">${s}<br>${i}</span>${n}<span class="corner br">${s}<br>${i}</span>${o}
+  </button>`}function Re(r){let e="";for(let t=0;t<Math.min(r,12);t++)e+='<span class="card back"></span>';return e}function ie(r){let e=[...r];return e.length===0?"none":e.map(t=>`<span class="miss">${I[t]}</span>`).join(" ")}function Te(r){let e=t=>t?p.indexOf(t):4;return[...r].sort((t,s)=>e(t.suit)-e(s.suit)||t.rank-s.rank)}function Ee(r){let e=r.winner==="me",t=e?"Battle won.":"Battle lost.",s;r.reason==="forfeit"?s=e?"The enemy forfeited.":"You forfeited.":r.reason==="higher"?s=r.loser==="me"?"Your last card was higher, so you lose.":"The enemy last card was higher.":s=e?"You went out first.":"The enemy went out first.";let i=[t,s];return e||i.push(r.damage>0?`You lose ${r.damage} health (the cards you still held).`:"You lose no health (you held no cards)."),i}function xe(r,e){let t=[];for(let s of r)if(s.kind==="missed")t.push("Missed round: both played a joker. The leader plays again.");else{let i=s.by==="me";t.push(i?"SLAP! You could not follow. The enemy picks up both cards.":`SLAP! ${e} could not follow. You pick up both cards.`),s.blocked==="shield"&&t.push("Shield: both cards went to the waste pile."),s.blocked==="thickSkin"&&t.push("Thick Skin: you picked up only the slap card."),s.thorn&&t.push(i?"Thorn: the enemy draws 1 card.":`Thorn: ${e} draws 1 card.`)}return t}var P=class{constructor(e){a(this,"root",e);a(this,"run",null);a(this,"showRules",!1);a(this,"deckMode","choose");a(this,"forfeitArmed",!1);a(this,"forfeitTimer",0);a(this,"enemyTimer",0);a(this,"overlay",null);a(this,"endScore",null);a(this,"best",0);a(this,"pressTimer",0);a(this,"suppressClick",!1);a(this,"tipEl");a(this,"tipTimer",0)}mount(){this.best=U(),this.tipEl=document.createElement("div"),this.tipEl.className="tip",document.body.appendChild(this.tipEl),this.root.addEventListener("click",t=>this.onClick(t)),this.root.addEventListener("pointerdown",t=>this.onPress(t));let e=()=>{window.clearTimeout(this.pressTimer)};this.root.addEventListener("pointerup",e),this.root.addEventListener("pointercancel",e),this.render()}battle(){return this.run?.battle??null}onClick(e){if(this.suppressClick){this.suppressClick=!1;return}let t=e.target.closest("[data-act]");t&&this.act(t.dataset.act??"",t.dataset)}onPress(e){this.suppressClick=!1;let s=e.target.closest("[data-mark-label]")?.dataset.markLabel;s&&(window.clearTimeout(this.pressTimer),this.pressTimer=window.setTimeout(()=>{this.suppressClick=!0,this.showTip(s)},ye))}showTip(e){this.tipEl.textContent=e,this.tipEl.classList.add("show"),window.clearTimeout(this.tipTimer),this.tipTimer=window.setTimeout(()=>this.tipEl.classList.remove("show"),ve)}act(e,t){let s=this.run;switch(e){case"new-run":this.run=new A,this.showRules=!1,this.endScore=null,this.overlay=null,this.clearTimers(),this.render();return;case"rules":this.showRules=!0,this.render();return;case"back":this.showRules=!1,this.render();return;case"quit":this.run=null,this.overlay=null,this.clearTimers(),this.render();return;case"fight":if(!s)return;s.startBattle(),this.forfeitArmed=!1,this.continueTurn();return;case"play":t.card&&this.playerPlay(t.card);return;case"forfeit":this.forfeit();return;case"second-deal":{let i=this.battle();if(!i||i.over||i.plays>0)return;i.secondDeal(),this.continueTurn();return}case"dismiss":{let i=this.overlay?.onClose;this.overlay=null,i&&i();return}case"take-card":s?.takeCard(Number(t.i)),this.render();return;case"skip-card":s?.skipCard(),this.render();return;case"mode-remove":case"mode-upgrade":this.deckMode=e==="mode-remove"?"remove":"upgrade",this.render();return;case"mode-back":this.deckMode="choose",this.render();return;case"remove":t.card&&s?.removeCard(t.card),this.deckMode="choose",this.render();return;case"upgrade":t.card&&s?.upgradeCard(t.card),this.deckMode="choose",this.render();return;case"skip-deck":s?.skipDeckChange(),this.deckMode="choose",this.render();return;case"take-relic":t.relic&&s&&s.takeRelic(t.relic),this.render();return;default:}}playerPlay(e){let t=this.battle();!t||this.overlay||t.over||t.turn!=="me"||(this.forfeitArmed=!1,this.afterAction(t.play("me",e)))}forfeit(){let e=this.battle();if(!(!e||e.over||this.overlay)){if(!this.forfeitArmed){this.forfeitArmed=!0,window.clearTimeout(this.forfeitTimer),this.forfeitTimer=window.setTimeout(()=>{this.forfeitArmed=!1,this.render()},we),this.render();return}window.clearTimeout(this.forfeitTimer),this.forfeitArmed=!1,e.forfeit("me"),this.afterAction([])}}afterAction(e){let t=this.battle(),s=this.run;if(!(!t||!s)){if(t.over){this.clearEnemyTimer();let i=t.over;this.overlay={lines:Ee(i),onClose:()=>this.onBattleEnd()},this.render();return}if(e.length>0){this.overlay={lines:xe(e,s.enemy.name),onClose:()=>this.continueTurn()},this.render();return}this.continueTurn()}}continueTurn(){this.render(),this.scheduleEnemy()}scheduleEnemy(){this.clearEnemyTimer();let e=this.battle();!e||e.over||e.turn!=="foe"||this.overlay||(this.enemyTimer=window.setTimeout(()=>this.enemyMove(),be))}enemyMove(){this.enemyTimer=0;let e=this.battle(),t=this.run;if(!e||!t||e.over||e.turn!=="foe"||this.overlay)return;let s=t.enemy.brain(ee(e,"foe"));this.afterAction(e.play("foe",s.id))}onBattleEnd(){let e=this.run;if(!e)return;this.forfeitArmed=!1;let t=e.settleBattle();if(t==="battle"){e.startBattle(),this.continueTurn();return}(t==="over"||t==="won")&&(this.endScore=_(e),this.best=se(this.endScore)),this.render()}clearEnemyTimer(){window.clearTimeout(this.enemyTimer),this.enemyTimer=0}clearTimers(){this.clearEnemyTimer(),window.clearTimeout(this.forfeitTimer),this.forfeitArmed=!1}render(){let e=this.overlay?`<div class="overlay" data-act="dismiss"><div class="sheet">${this.overlay.lines.map(t=>`<p>${b(t)}</p>`).join("")}<p class="tap">Tap to continue</p></div></div>`:"";this.root.innerHTML=this.screenHtml()+e}screenHtml(){if(this.showRules)return De();let e=this.run;if(!e)return $e(this.best);switch(e.status){case"battle":return e.battle?this.battleHtml(e):Y(e);case"reward":return e.reward?Me(e,this.deckMode):Y(e);case"over":case"won":return Ae(e,this.endScore??_(e),this.best);default:return Y(e)}}battleHtml(e){let t=e.battle,s=e.enemy,i=t.sides.foe,n=t.sides.me,o=new Set(t.legalCards("me").map(h=>h.id)),d=i.hand.filter(h=>t.revealed.includes(h.id)),l=t.turn==="me"&&!t.over,c;this.overlay?c="":l?c=t.trick.length===0?"Your lead: play any card":"Your answer: follow the suit if you can":c=`${s.name} is playing`;let y=t.trick.map(h=>R(h.card,{cls:h.by==="me"?"mine":"theirs"})).join(""),D=Te(n.hand).map(h=>{let de=o.has(h.id);return R(h,de?{act:"play"}:{faded:!0})}).join(""),oe=e.relics.map(h=>C[h].name).join(", ")||"none",j=[];return j.push(`<button type="button" class="ghost" data-act="forfeit">${this.forfeitArmed?"Tap again to forfeit":"Forfeit"}</button>`),t.canSecondDeal()&&j.push('<button type="button" class="ghost" data-act="second-deal">Second Deal</button>'),`
+<section class="battle">
+  <header class="foe">
+    <div class="row"><span class="name">${s.name}</span><span class="sub">Fight ${e.fight+1} of ${m.length}${e.fight===m.length-1?" (boss)":""}</span></div>
+    <div class="row small">Hand ${i.hand.length} \xB7 Deck ${i.deck.length} \xB7 Missing ${ie(t.knownMissing.foe)}</div>
+    <div class="fan">${Re(i.hand.length)}</div>
+    <div class="spy">${d.map(h=>R(h,{cls:"small"})).join("")}</div>
+  </header>
+  <main class="table">
+    <div class="status">${c}</div>
+    <div class="trick">${y||'<span class="hint">Empty table</span>'}</div>
+    <div class="waste">Waste pile ${t.waste.length}</div>
+  </main>
+  <footer class="me">
+    <div class="row small">Health ${Math.max(0,e.health)} \xB7 Deck ${n.deck.length} \xB7 Hand ${n.hand.length} \xB7 Missing ${ie(t.knownMissing.me)}</div>
+    <div class="row small">Relics: ${b(oe)}</div>
+    <div class="hand">${D}</div>
+    <div class="actions">${j.join("")}</div>
+  </footer>
+</section>`}};function $e(r){return`
+<section class="screen start">
+  <h1>Pubby Run</h1>
+  <p class="label">${V}</p>
+  <p class="best">Best score ${r}</p>
+  <button type="button" class="primary" data-act="new-run">New run</button>
+  <button type="button" data-act="rules">Rules</button>
+</section>`}function Y(r){let e=m.map((s,i)=>{let n=i<r.fight?"done":i===r.fight?"now":"todo",o=i===m.length-1?" (boss)":"";return`<li class="${n}"><span class="dot"></span><span>Fight ${i+1}: ${s.name}${o}</span></li>`}).join(""),t=r.relics.map(s=>C[s].name).join(", ")||"none";return`
+<section class="screen path">
+  <div class="label">${V}</div>
+  <h2>Your run</h2>
+  <ol class="dots">${e}</ol>
+  <p class="small">Health ${Math.max(0,r.health)} of 40 \xB7 Deck ${r.deck.length} cards \xB7 Relics: ${b(t)}</p>
+  <button type="button" class="primary" data-act="fight">Fight ${b(r.enemy.name)}</button>
+  <button type="button" class="ghost" data-act="quit">Leave run</button>
+</section>`}function Me(r,e){let t=r.reward;if(!t)return"";if(t.step==="card")return`
+<section class="screen reward">
+  <div class="label">Step 1 of 3</div>
+  <h2>Pick a card</h2>
+  <p class="small">One card joins your deck, or skip.</p>
+  <div class="offer">${t.cardOffer.map((s,i)=>R(s,{act:"take-card",extra:` data-i="${i}"`})).join("")}</div>
+  <button type="button" class="ghost" data-act="skip-card">Skip</button>
+</section>`;if(t.step==="deck"){let s=r.deck.filter(x);if(e==="remove"||e==="upgrade"){let i=e==="remove",n=i?r.deck:s,o=i?"remove":"upgrade";return`
+<section class="screen reward">
+  <div class="label">Step 2 of 3</div>
+  <h2>${i?"Remove a card":"Upgrade a card (rank up 2)"}</h2>
+  <div class="grid">${n.map(d=>R(d,{act:o})).join("")}</div>
+  <button type="button" class="ghost" data-act="mode-back">Back</button>
+</section>`}return`
+<section class="screen reward">
+  <div class="label">Step 2 of 3</div>
+  <h2>Change your deck</h2>
+  <button type="button" data-act="mode-remove">Remove one card</button>
+  <button type="button" data-act="mode-upgrade" ${s.length===0?"disabled":""}>Upgrade one card</button>
+  <button type="button" class="ghost" data-act="skip-deck">Skip</button>
+</section>`}return`
+<section class="screen reward">
+  <div class="label">Step 3 of 3</div>
+  <h2>Pick a relic</h2>
+  <div class="relics">${t.relicOffer.map(s=>`<button type="button" class="relic" data-act="take-relic" data-relic="${s}"><strong>${C[s].name}</strong><span>${b(C[s].text)}</span></button>`).join("")}</div>
+</section>`}function Ae(r,e,t){let s=r.status==="won";return`
+<section class="screen end">
+  <div class="label">${V}</div>
+  <h1>${s?"Run won":"Run over"}</h1>
+  <p>Fights won ${r.fightsWon} of ${m.length}</p>
+  <p>Health left ${Math.max(0,r.health)}${s&&r.relics.includes("bandage")?` (Bandage heals ${F} after each win)`:""}</p>
+  <p class="score">Score ${e}</p>
+  <p class="best">Best ${t}</p>
+  <p class="seed">Seed ${r.seed}</p>
+  <button type="button" class="primary" data-act="new-run">New run</button>
+</section>`}function De(){return`
+<section class="screen rules">
+  <h2>Rules</h2>
+  <ul>
+    <li>Each side has its own deck. Hand of 8, topped up from its deck before every trick.</li>
+    <li>The leader plays any card; the other side must follow the suit if it can. A card of another suit is a slap: the leader picks up both cards and leads next.</li>
+    <li>Higher card of the led suit leads next; same rank: the leader leads again.</li>
+    <li>Jokers can be played any time on your turn and leave the game.</li>
+    <li>First side with no cards left wins the battle. Your last card: lower or a slap wins; higher loses.</li>
+    <li>A lost battle costs health equal to the cards you still held. Health 0 ends the run.</li>
+    <li>Win a fight to get a reward: a card, a deck change and a relic. Three fights, the last is the boss.</li>
+  </ul>
+  <button type="button" data-act="back">Back</button>
+</section>`}function ne(r){new P(r).mount()}var ae=document.getElementById("app");if(!ae)throw new Error("missing #app");ne(ae);})();
+</script>
+</body>
+</html>
