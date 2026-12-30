@@ -1,13 +1,13 @@
 ### 9bm Play styles: computer players that play like real people (on branch `play-styles` 2026-12-12, not on main; PLAN, Opus 2026-12-11; `PROJECT.md` 12ak; target **4.1.0**; written for a Haiku helper; APPROVED by the user 2026-12-12; BUILT by Haiku 2026-12-12, not pushed, see the DEVLOG entry "Haiku, build of plan 9bm"; 9bm.G watch-roll finaliser added 2026-12-12 (Opus review), `npm test` 891 pass, 0 fail, 13 skipped; STYLE_HABIT stays 0.35)
 
-**What:** Settings › Computer players gets a third choice, **Styles**. With it on, each computer player in setup gets a play style (or Random style) instead of a level. A style copies one player from the recordings, habits and skill. Four styles: **The Schemer**, **The Speedster**, **The Folder**, **The Tortoise**. The numbers below come from the recordings (`PROJECT.md` 12ak, "Data used"; one-off scripts, not in the repo). **No real names anywhere in the code, tests or UI.**
+**What:** Settings › Computer players gets a third choice, **Styles**. With it on, each computer player in setup gets a play style (or Random style) instead of a level. A style copies one player from the recordings, habits and skill. Four styles: **Person 1**, **Person 2**, **Person 3**, **Person 4**. The numbers below come from the recordings (`PROJECT.md` 12ak, "Data used"; one-off scripts, not in the repo). **No real names anywhere in the code, tests or UI.**
 
 **How it works:** a styled computer is a **Like people** computer at the style's base level, plus a thin **style layer** that may change some of its choices with fixed chances. The layer only reads what the seat may see (`seen.view`, `Memory`, its own hand), the same as every other AI rule, so the fair-play test must still pass.
 
 #### 9bm.A Style data: `src/ai/playstyles.ts` (new, pure)
 
 ```ts
-export type PlayStyleId = 'schemer' | 'speedster' | 'folder' | 'tortoise';
+export type PlayStyleId = 'schemer' | 'speedster' | 'folder' | 'Person 4';
 export type PlayStyleChoice = PlayStyleId | 'random';
 export interface PlayStyle {
   readonly id: PlayStyleId;
@@ -20,23 +20,23 @@ export interface PlayStyle {
   readonly voidSlip: number;      // chance to lead into a suit someone is known to be missing (mistake)
   readonly overTop: number;       // chance to go over the top card when someone after is known void (mistake)
   readonly slapHigh: number;      // chance to slap with my highest card (in place of the engine's slap card)
-  readonly slapShort: number;     // chance to slap from my shortest suit instead (Schemer only)
+  readonly slapShort: number;     // chance to slap from my shortest suit instead (Person 1 only)
   readonly jokerEarly: number;    // chance to play a joker on a risky lead with 9+ cards
   readonly askMaxCards: number;   // asks for cards with this many cards or fewer
   readonly watchChance: number;   // chance per round to ask to watch once out
   readonly agreeWatch: number;    // chance to let someone watch
   readonly dealYesK: number;      // Deal again vote line (B.6)
   readonly dealCallC: number;     // Deal again call line (B.6)
-  readonly forfeitMore: boolean;  // Folder (B.7)
+  readonly forfeitMore: boolean;  // Person 3 (B.7)
 }
-export const PLAY_STYLE_IDS: readonly PlayStyleId[] = ['schemer', 'speedster', 'folder', 'tortoise'];
+export const PLAY_STYLE_IDS: readonly PlayStyleId[] = ['schemer', 'speedster', 'folder', 'Person 4'];
 export const STYLE_HABIT = 0.35;  // B.3
 export const ASK_CHANCE_MULT = 2;  // B.5
 ```
 
-| field | schemer | speedster | folder | tortoise |
+| field | schemer | speedster | folder | Person 4 |
 |---|---|---|---|---|
-| name | The Schemer | The Speedster | The Folder | The Tortoise |
+| name | Person 1 | Person 2 | Person 3 | Person 4 |
 | line | Watches hands, saves high cards for late, plays jokers early. | Fast, leads low, takes risks. | Gives up a lost round, likes Deal again, plays it safe. | Slow and careful, slaps with big cards. |
 | base | hard | normal | normal | normal |
 | think.lead / follow / slap (ms) | 3100 / 1600 / 1600 | 2000 / 1100 / 1100 | 3300 / 1600 / 1400 | 7000 / 2500 / 3200 |
@@ -67,10 +67,10 @@ Where the numbers come from (for the comment at the top of the file): lead think
      3. *Lead habit:* only if the card is standard and `rng() < STYLE_HABIT`. Phase: `early` when `n >= 0.66 * m.startSize`, `late` when `n <= 4`, else `mid`. Draw `r = rng()`: `r < leadHigh[phase]` → high; `r < leadHigh[phase] + leadLow` → low; else middle. Inside the **engine's suit only**: high = my highest if its rank ≥ 11; low = my lowest if its rank ≤ 6; middle = the card ranked 7–10 nearest 8.5 (ties: the lower). No card fits → keep the engine's card.
    - **Follow** (I hold the led suit): *Over the top:* the engine's card is under the current top, some player in `yetToPlay(m, seen)` has the led suit in `m.voids`, and `rng() < overTop` → my highest card of the led suit.
    - **Slap** (I hold none of the led suit, I hold a standard card): `rng() < slapHigh` → my highest-ranked standard card (ties: the one from my shortest suit). Else `rng() < slapShort` → the highest card of my shortest suit, if that is not already the engine's card. Else keep.
-4. **Timing:** `Decision` gets `move?: 'lead' | 'follow' | 'slap'`, set in `decide.ts` on the my-turn card branch (lead = `ledSuit === null`; follow = the card's suit is the led suit; else slap). `persona.ts` exports `styleThinkMs(median, speed, rng)`: `median × exp(0.55 × z)`, where `z` is a standard normal draw from `rng` (Box–Muller), clamped to 400 ms … min(4 × median, 20000), then × `SPEED_FACTOR[speed]`. In `bots.ts` `schedule`, when the seat has `play` and the decision has `move`, use `styleThinkMs(style.think[move], …)` in place of `thinkMs`. `minMs` still applies. All other decisions keep Like people timing. `TIMING_CAP_MS` does not cap styled card moves (the Tortoise is slow on purpose).
+4. **Timing:** `Decision` gets `move?: 'lead' | 'follow' | 'slap'`, set in `decide.ts` on the my-turn card branch (lead = `ledSuit === null`; follow = the card's suit is the led suit; else slap). `persona.ts` exports `styleThinkMs(median, speed, rng)`: `median × exp(0.55 × z)`, where `z` is a standard normal draw from `rng` (Box–Muller), clamped to 400 ms … min(4 × median, 20000), then × `SPEED_FACTOR[speed]`. In `bots.ts` `schedule`, when the seat has `play` and the decision has `move`, use `styleThinkMs(style.think[move], …)` in place of `thinkMs`. `minMs` still applies. All other decisions keep Like people timing. `TIMING_CAP_MS` does not cap styled card moves (Person 4 is slow on purpose).
 5. **Asks** (`chooseTakeAsk`): with `persona.play`, `peopleAskReady` uses `style.askMaxCards` (add an optional `maxCards` argument) and the chance is `min(1, ASK_CHANCE[level] × ASK_CHANCE_MULT)`.
 6. **Deal again** (`chooseVote` reshuffle branch, `chooseCallVote`), with `persona.play`, replacing the other rules for that seat. `n` = my hand size, `avg = dangerAverage(n)`, `top = dangerTop(n)`, `d = handDanger(myHand)`. Vote yes when `d > avg − dealYesK × (top − avg)`. Call when `canCallReshuffle` and `d > avg + dealCallC × (top − avg)`. No random rolls.
-7. **Forfeits, Folder only** (`forfeitMore`): in `chooseLastTwoForfeit` the chance is 1.0 (a proven-lost last two is always given up). In `chooseFinalTwo` the bar is `+ 0.15`.
+7. **Forfeits, Person 3 only** (`forfeitMore`): in `chooseLastTwoForfeit` the chance is 1.0 (a proven-lost last two is always given up). In `chooseFinalTwo` the bar is `+ 0.15`.
 8. **Watching** (`chooseWatch`): with `persona.play`, return null unless `watchRoll(me, m.round) < style.watchChance`. `watchRoll` = FNV-1a 32-bit hash of `` `${me}:${round}` `` ÷ 2³². This is deterministic, so Carry on gives the same answer. **Being watched** (`choosePeekAnswer`): with `persona.play`, accept when `rng() < style.agreeWatch` (no rival rule).
 9. Nothing else changes for styled seats: swaps, final-two rollouts, take answers, reactions, the lock breaker and grudges are Like people's.
 
@@ -85,10 +85,10 @@ Where the numbers come from (for the comment at the top of the file): lead think
 #### 9bm.D Setup screens
 
 1. **Single player** (`solosetup.ts`), when `aiStyle() === 'styles'`:
-   - Each computer row shows its name box and a **style chip** in place of the level chip. Labels: `Random style`, `The Schemer`, `The Speedster`, `The Folder`, `The Tortoise`. A tap moves to the next label in that order, back to Random. The seat state gets `play: PlayStyleChoice` (default `'random'`), kept when switching back and forth.
+   - Each computer row shows its name box and a **style chip** in place of the level chip. Labels: `Random style`, `Person 1`, `Person 2`, `Person 3`, `Person 4`. A tap moves to the next label in that order, back to Random. The seat state gets `play: PlayStyleChoice` (default `'random'`), kept when switching back and forth.
    - The All Easy / All Normal / All Hard / Mixed row is replaced by one chip, **All random**, which sets every seat to `'random'`.
    - The help line becomes `Tap a style to change it. Random picks one when the game starts. Two players can have the same style.`
-   - Under it, one muted small line per style: `The Schemer: <line>` and so on.
+   - Under it, one muted small line per style: `Person 1: <line>` and so on.
    - Start: each seat's choice goes through `resolvePlayStyle` with the game's `rng`. `BotInfo = { level: style.base, personality: 'counter', play }`, and `bots.style = 'styles'`.
 2. **Network lobby** (host, `netlobby.ts` / `net/lobby.ts`): `LobbySeat.bot` becomes `{ level: Level; play?: PlayStyleChoice }`. In Styles mode the host's computer row shows the same style chip in place of the three level buttons, and `addBot` starts with `play: 'random'`. Add `setBotPlay(lobby, id, play)`. Other phones' `chip-info` shows the style name (`Random style` before the start) in place of the level. The summary line says `Computers: Styles`. `readToJoiner` accepts `bot.play` (one of the five values; anything else is dropped). `botsForGame` resolves Random as in single player.
 3. No new pop-ups. `flash_check.py` needs no new entry.
@@ -98,7 +98,7 @@ Where the numbers come from (for the comment at the top of the file): lead think
 1. Unit tests, `tests/ai/playstyles.test.ts`:
    - **Legal:** for each style, 500 card decisions from the shared positions (`tests/ai/sharedgames.ts` or `position.ts`): every card is legal.
    - **Fair play:** add the four styles to `tests/ai/fairplay.test.ts`.
-   - **Deal again:** 20,000 seeded random 10-card hands per style. The yes rate is within ±7 points of 53 / 57 / 68 / 69% (schemer / speedster / folder / tortoise), and the call rate within ±6 points of 26 / 23 / 18 / 18%. If a rate misses, **stop and report** (don't change K or C).
+   - **Deal again:** 20,000 seeded random 10-card hands per style. The yes rate is within ±7 points of 53 / 57 / 68 / 69% (schemer / speedster / folder / Person 4), and the call rate within ±6 points of 26 / 23 / 18 / 18%. If a rate misses, **stop and report** (don't change K or C).
    - **Timing:** the median of 2000 `styleThinkMs` draws (Normal speed) is within 10% of each `think` value.
    - **Watching:** `watchRoll` is the same for the same input. Over rounds 1–2000 for seat `p3`, the share under `watchChance` is within ±5 points.
    - **Lead habit:** a hand-made lead position per band (high, low, middle), plus no change when no card fits.
@@ -109,9 +109,9 @@ Where the numbers come from (for the comment at the top of the file): lead think
    - Single-player setup shows style chips and no level chips; a tap cycles the labels; All random resets them.
    - A started game's saved `bots.seats` all have `play`.
    - Styles off again: the level chips are back.
-4. **Arena (report, not a gate):** add `--plays schemer,speedster,folder,tortoise`, which gives the first seats those styles (other seats are Like people Normal). Run once: `npx tsx testbed/ai_arena.ts --games 600 --players 5 --plays schemer,speedster,folder,tortoise --rotate`. Report per styled seat: average place; high-lead rate by phase; low-lead rate; slap-with-highest rate; over-the-top-in-danger rate; void-lead rate; median hand size when a joker is played; asks per round; forfeits per round. Put the figures next to the targets in `PROJECT.md` 12ak.
+4. **Arena (report, not a gate):** add `--plays schemer,speedster,folder,Person 4`, which gives the first seats those styles (other seats are Like people Normal). Run once: `npx tsx testbed/ai_arena.ts --games 600 --players 5 --plays schemer,speedster,folder,Person 4 --rotate`. Report per styled seat: average place; high-lead rate by phase; low-lead rate; slap-with-highest rate; over-the-top-in-danger rate; void-lead rate; median hand size when a joker is played; asks per round; forfeits per round. Put the figures next to the targets in `PROJECT.md` 12ak.
    - **One allowed re-tune:** if any style's overall high-lead or low-lead rate is more than 8 points off its target, set `STYLE_HABIT` to 0.6 and run once more. Report both runs. No other tuning.
-   - **Skill order wanted:** Schemer best, then Speedster, with Folder and Tortoise last. Report it; it is not a gate.
+   - **Skill order wanted:** Person 1 best, then Person 2, with Person 3 and Person 4 last. Report it; it is not a gate.
 5. Then the usual `CLAUDE.md` checks: `npm run check`, `npm test`, `testbed/run_checks.py --since origin/main`.
 
 #### 9bm.F Version, docs, test build
@@ -125,9 +125,9 @@ Where the numbers come from (for the comment at the top of the file): lead think
 1. Settings › Computer players shows Classic / Like people / Styles; pick Styles.
 2. Single player with 4 computers: each has a style chip, not a level. Tap one to cycle the styles. All random resets them.
 3. Give them one style each and play a few rounds:
-   - The Tortoise takes clearly longer (about 7 s to lead) and the Speedster is quick.
-   - The Schemer sometimes leads a joker early with a big hand.
-   - The Folder gives up a lost last two.
+   - Person 4 takes clearly longer (about 7 s to lead) and Person 2 is quick.
+   - Person 1 sometimes leads a joker early with a big hand.
+   - Person 3 gives up a lost last two.
 4. Put two players on the same style: the game allows it.
 5. Switch back to Classic or Like people: level chips are back and the computers play as before.
 6. Online (if possible): the host picks Styles; the other phone sees the style names on the computer seats.
@@ -141,6 +141,6 @@ The hooks, the style layer, timing, Deal again, asks, forfeits and watching matc
    - `h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16; h >>>= 0;`
 
    Checked over seats p1 to p8 and rounds 1 to 2000: every seat is within ±3.1 points of 5% and 25%. The test in `tests/ai/playstyles.test.ts` stays as written.
-2. **`STYLE_HABIT` stays at 0.35.** The Schemer's low leads are 52.6% in the arena (target 43%), and 0.6 did not help (51.5%). The cause is the plan's rule that the habit only changes the card **inside the engine's suit**: a "high" draw often finds no J+ in that suit, so the engine's low card stays. This is accepted for 4.1.0. The arena is a report, not a gate. Revisit when more recordings come in (re-tuning needs the user's OK, 12ak-Q5).
+2. **`STYLE_HABIT` stays at 0.35.** Person 1's low leads are 52.6% in the arena (target 43%), and 0.6 did not help (51.5%). The cause is the plan's rule that the habit only changes the card **inside the engine's suit**: a "high" draw often finds no J+ in that suit, so the engine's low card stays. This is accepted for 4.1.0. The arena is a report, not a gate. Revisit when more recordings come in (re-tuning needs the user's OK, 12ak-Q5).
 
 Line endings: leave them to git. The working-copy CRLF warnings are normalised on commit.
