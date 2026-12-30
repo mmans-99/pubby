@@ -761,7 +761,7 @@ Answer these in any order. Each one unblocks part of the build.
 
 ### 12ap. Play styles re-tuned from every recording; computers give up a hopeless last two sooner (PLAN, user 2026-12-14; build guide `CODE.md` 9bu; target **4.6.0**; ON HOLD, user 2026-12-14: no coding until more rounds are recorded)
 - **User (2026-12-14):** re-tune the styles from all the recordings "only if it doesn't make them worse". Also: "there's times when they're bottom two and just keep getting slapped and have 0 way of winning but wait until the last card or so to forfeit."
-- **Who's who (user 2026-12-14):** six people so far: the Schemer (the user), the Speedster, the Wildcard, the Tortoise, the Crafty One and the Chosen One (one game, 29 Nov; too few rounds for a style). Tags matched to people stay in the claude.ai Project, not the repo.
+- **Who's who (user 2026-12-14):** six people so far: the Schemer (the user), the Speedster, the Wildcard, the Tortoise, the Crafty One and the Chosen One (one game, 29 Nov; too few rounds for a style). Tags matched to people stayed in the claude.ai Project until 2026-12-30, when the user said to push everything: see `docs/analysis/`.
 - **Found (Opus):**
   - Most style numbers still fit. The gaps: the three regulars refuse watch requests much more often than their styles do; real players vote yes to Deal again 40 to 70% of the time (the styles use the worst quarter of hands, 25%); the Wildcard almost never calls Deal again (1 call in 143 rounds); several lead and slap rates moved with more data.
   - **Speed:** the user always picks Fast. Fast halves every think time and follows have a 0.9 s minimum, so on Fast the styles look alike. Not a bug.
