@@ -21,11 +21,11 @@ The file had 9 games. 8 were analysed before (see the 24, 26 and 28 Nov docs). T
 ## Players (tags are anonymous profile ids)
 | Seat | Tag | Avg place | 1st | Last | Points before UR | Slaps made | Slapped | Takes asked | Lead time (median) |
 |---|---|---|---|---|---|---|---|---|---|
-| P1 (host) | b2d814 | 3.13 | 3 | 2 | 14 | 36 | 43 | 3 | 3.8 s |
-| P2 | 329456 | 3.07 | 2 | 2 | 12 | 43 | 31 | 4 | 2.6 s |
-| P3 | 590660 | 2.67 | 4 | 2 | 17 | 40 | 34 | 2 | 3.8 s |
-| P4 | 1253db | 3.33 | 2 | 6 | 9 | 28 | 55 | 2 | 8.2 s |
-| P5 | 2b84d3 | 2.80 | 4 | 3 | 18 | 44 | 28 | 6 | 5.8 s |
+| P1 (host) | person1 | 3.13 | 3 | 2 | 14 | 36 | 43 | 3 | 3.8 s |
+| P2 | person2 | 3.07 | 2 | 2 | 12 | 43 | 31 | 4 | 2.6 s |
+| P3 | person3 | 2.67 | 4 | 2 | 17 | 40 | 34 | 2 | 3.8 s |
+| P4 | person4 | 3.33 | 2 | 6 | 9 | 28 | 55 | 2 | 8.2 s |
+| P5 | person5 | 2.80 | 4 | 3 | 18 | 44 | 28 | 6 | 5.8 s |
 
 P5 led on points; P3 won the Ultimate Round and the game. P1 came last in the Ultimate Round.
 

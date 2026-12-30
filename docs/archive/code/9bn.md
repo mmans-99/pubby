@@ -37,7 +37,7 @@ Fair: it reads only `m` (public events) and my own hand.
 
 #### 9bn.E Checks and report
 - After each step, run only the relevant tests. At the end: `npm run check`, `npm test`, `python testbed/run_checks.py --since origin/main`.
-- **Arena (the card choice changed, so one 600-game report, not a gate):** `npx tsx testbed/ai_arena.ts --games 600 --players 5 --levels normal,hard --rotate` with `--style classic`, then again with `--style people`. Report average place by level. Then `--plays schemer,speedster,folder,tortoise --rotate` (600 games), reporting average place and void-lead rate per style. Put the numbers in the DEVLOG.
+- **Arena (the card choice changed, so one 600-game report, not a gate):** `npx tsx testbed/ai_arena.ts --games 600 --players 5 --levels normal,hard --rotate` with `--style classic`, then again with `--style people`. Report average place by level. Then `--plays schemer,speedster,folder,Person 4 --rotate` (600 games), reporting average place and void-lead rate per style. Put the numbers in the DEVLOG.
 - Rebuild the test page with `PUBBY_TEST=1 npm run build`.
 - Docs: this section's status line, `PROJECT.md` 12al status, `TODO.md`, and a `DEVLOG.md` entry "Haiku, build of plan 9bn". **No commit, push or publish, and nothing to main** (user 2026-12-12).
 - **Stop and report** if `chooseCardDetail`, `knownSlap` or the memory events don't work as described here.

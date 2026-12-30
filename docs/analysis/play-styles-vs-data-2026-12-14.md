@@ -1,15 +1,15 @@
 # Play styles in code vs all the recordings (14 Dec 2026)
 
-Compares the values in `src/ai/playstyles.ts` on main (4.5.0) with the same measures worked out from every tagged recording (29 Nov to 13 Dec; Schemer 143 rounds, Wildcard 143, Speedster 114, Tortoise 53, Crafty One 29). Measures use the code's own definitions (`PROJECT.md` 12ak, `CODE.md` 9bm.A):
+Compares the values in `src/ai/playstyles.ts` on main (4.5.0) with the same measures worked out from every tagged recording (29 Nov to 13 Dec; Person 1 143 rounds, Person 3 143, Person 2 114, Person 4 53, Person 6 29). Measures use the code's own definitions (`PROJECT.md` 12ak, `CODE.md` 9bm.A):
 - Phase by the player's hand size: early = 66% or more of the cards dealt, late = 4 or fewer, else mid. High = J or above, low = 6 or below.
 - Think: lead = recorded median − 0.6 s; follow and slap = recorded medians.
 - voidSlip = (share of all leads into a known missing suit while holding a safe suit − 0.06) / 0.94.
 - overTop = (share going over the top when someone after is known void and a lower card was held − 0.05) / 0.95.
 - slapHigh = (share slapping with the highest card − 0.81) / 0.19, floor 0.
-- Deal again targets in `CODE.md` 9bm.E.1 and 9bt; all styles but the Tortoise now use dealYesK −0.60 ("worst 25% of hands", 9bp.F).
+- Deal again targets in `CODE.md` 9bm.E.1 and 9bt; all styles but Person 4 now use dealYesK −0.60 ("worst 25% of hands", 9bp.F).
 No change made: re-tuning needs the user's OK (12ak answer 5).
 
-| Value | Schemer code / data | Speedster | Wildcard (`folder`) | Crafty One | Tortoise |
+| Value | Person 1 code / data | Person 2 | Person 3 (`folder`) | Person 6 | Person 4 |
 |---|---|---|---|---|---|
 | Think lead (s) | 3.1 / 3.1 ✓ | 2.0 / 2.0 ✓ | **3.3 / 2.9** | 4.6 / 4.6 ✓ | **7.0 / 7.6** |
 | Think follow (s) | 1.6 / 1.5 ✓ | 1.1 / 1.1 ✓ | 1.6 / 1.6 ✓ | 2.0 / 2.1 ✓ | 2.5 / 2.7 |
@@ -30,8 +30,8 @@ No change made: re-tuning needs the user's OK (12ak answer 5).
 | Real average place | 2.94 | 2.97 | 3.01 | **2.45** | 3.38 |
 
 Also seen:
-- Shown lines out of date: Wildcard "likes Deal again" (it almost never calls one, and votes yes about as often as others); Schemer "watches hands" (computers no longer ask to watch, 9bn).
+- Shown lines out of date: Person 3 "likes Deal again" (it almost never calls one, and votes yes about as often as others); Person 1 "watches hands" (computers no longer ask to watch, 9bn).
 - Online, every styled computer in the 12 and 13 Dec recordings led in about 2.5 s and followed in about 0.9 to 1.1 s whatever its style, so the think times above did not show (see `claude/pubby-recordings-analysis-2026-12-14.md`).
 - In those games the styled computers forfeited about 23% of their rounds against about 6% for people.
-- slapShort (Schemer 0.09) has no like-for-like figure: all five people slap from their shortest suit 60 to 78% of the time, the Schemer most (78%).
-- Skill: the code wants Schemer best, then Speedster, Wildcard and Tortoise last. People: Crafty One best (small sample), Schemer, Speedster and Wildcard almost level (2.94 to 3.01), Tortoise clearly last.
+- slapShort (Person 1 0.09) has no like-for-like figure: all five people slap from their shortest suit 60 to 78% of the time, Person 1 most (78%).
+- Skill: the code wants Person 1 best, then Person 2, Person 3 and Person 4 last. People: Person 6 best (small sample), Person 1, Person 2 and Person 3 almost level (2.94 to 3.01), Person 4 clearly last.

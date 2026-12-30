@@ -370,12 +370,12 @@ Install from Play; first open with no internet (game plays offline); Nearby game
 
 **Why (user 2026-12-14):** re-tune the styles from all the recordings "only if it doesn't make them worse"; and "there's times when they're bottom two and just keep getting slapped and have 0 way of winning but wait until the last card or so to forfeit."
 
-**Data:** every tagged recording (29 Nov, 1 Dec, 11 Dec, 12 Dec ×2, 13 Dec; `testbed/recordings/`, plus the 13 Dec game in the claude.ai Project; 14 Dec game added 2026-12-14 as `testbed/recordings/2026-12-14.json`, 11 rounds). Check of the 14 Dec game against the 4.5.0 values in `playstyles.ts` (2026-12-14): the Tortoise seat's lead median 6.8 s (think 7.0 s), follow 2.6 s (2.5 s), low leads 61% (0.62), high leads 15% (0.13 mean); the Speedster AI's lead 2.4 s (2.0 s plus the usual ~0.6 s), follow 0.9 s (1.1 s), low leads 58% (0.52), high leads 24% (0.19 mean). No 9bu.A change is indicated by this one game; the numbers above stay as written. Rounds: Schemer 143, Wildcard 143, Speedster 114, Tortoise 53, Crafty One 29. Figures and the code-vs-data table: claude.ai Project docs `claude/pubby-play-styles-profile-2026-12-14.md` and `claude/pubby-play-styles-vs-data-2026-12-14.md` (copied to `docs/analysis/` on 2026-12-30, user: push everything). Same formulas as 9bm.A.
+**Data:** every tagged recording (29 Nov, 1 Dec, 11 Dec, 12 Dec ×2, 13 Dec; `testbed/recordings/`, plus the 13 Dec game in the claude.ai Project; 14 Dec game added 2026-12-14 as `testbed/recordings/2026-12-14.json`, 11 rounds). Check of the 14 Dec game against the 4.5.0 values in `playstyles.ts` (2026-12-14): Person 4 seat's lead median 6.8 s (think 7.0 s), follow 2.6 s (2.5 s), low leads 61% (0.62), high leads 15% (0.13 mean); Person 2 AI's lead 2.4 s (2.0 s plus the usual ~0.6 s), follow 0.9 s (1.1 s), low leads 58% (0.52), high leads 24% (0.19 mean). No 9bu.A change is indicated by this one game; the numbers above stay as written. Rounds: Person 1 143, Person 3 143, Person 2 114, Person 4 53, Person 6 29. Figures and the code-vs-data table: claude.ai Project docs `claude/pubby-play-styles-profile-2026-12-14.md` and `claude/pubby-play-styles-vs-data-2026-12-14.md` (copied to `docs/analysis/` on 2026-12-30, user: push everything). Same formulas as 9bm.A.
 
 #### 9bu.A Style numbers (`src/ai/playstyles.ts` only)
-Change only these fields. Crafty One unchanged (built from the same games). Keep every other field.
+Change only these fields. Person 6 unchanged (built from the same games). Keep every other field.
 
-| field | schemer | speedster | folder (Wildcard) | tortoise |
+| field | schemer | speedster | folder (Person 3) | Person 4 |
 |---|---|---|---|---|
 | think (lead / follow / slap ms) | 3100 / **1500** / 1600 | unchanged | **2900** / 1600 / 1400 | **7600 / 2700** / 3200 |
 | leadHigh (early / mid / late) | 0.34 / **0.22 / 0.18** | **0.25 / 0.17 / 0.07** | **0.28 / 0.09 / 0.10** | **0.18** / 0.14 / **0.11** |
@@ -389,15 +389,15 @@ Change only these fields. Crafty One unchanged (built from the same games). Keep
 
 - Comment at the top of the file: add "Re-tuned 2026-12-14 (CODE.md 9bu) from all tagged recordings."
 - With `forfeitExtra` 0, `chooseLastTwoForfeit`'s `folder` flag is false for every style; leave the code as is.
-- **Shown lines** (approved by the user 2026-12-14): Schemer `Saves high cards for late, slaps from short suits, guards its hand.` Wildcard `Big leads early, then plays it safe. Never calls Deal again.`
+- **Shown lines** (approved by the user 2026-12-14): Person 1 `Saves high cards for late, slaps from short suits, guards its hand.` Person 3 `Big leads early, then plays it safe. Never calls Deal again.`
 
-**Arena already run by Opus (2026-12-14, 600 games, `--plays schemer,speedster,folder,crafty,tortoise --rotate --seed 7`, the table above as `--tweak`, but with schemer.overTop 0.13):** average place before → after: Schemer 2.945 → 2.982, Speedster 2.946 → 2.924, Wildcard 3.037 → 2.968, Crafty One (unchanged) 2.904 → 2.973, Tortoise 3.168 → 3.153. 0 refused, 0 crashed. The five seats share the places, so the unchanged Crafty One losing 0.069 means the changed styles got stronger together. Schemer's overTop raise was dropped as the riskiest change.
+**Arena already run by Opus (2026-12-14, 600 games, `--plays schemer,speedster,folder,crafty,Person 4 --rotate --seed 7`, the table above as `--tweak`, but with schemer.overTop 0.13):** average place before → after: Person 1 2.945 → 2.982, Person 2 2.946 → 2.924, Person 3 3.037 → 2.968, Person 6 (unchanged) 2.904 → 2.973, Person 4 3.168 → 3.153. 0 refused, 0 crashed. The five seats share the places, so the unchanged Person 6 losing 0.069 means the changed styles got stronger together. Person 1's overTop raise was dropped as the riskiest change.
 
-**Head to head (Opus 2026-12-14, user: "put them one on one"):** for each style, the old and new versions at the same 5-player table with three Like people Hard computers (Normal for the Tortoise run's styled seats as in the game), 600 games, `--rotate --seed 11`, the new version run through the `crafty` id with every field set by `--tweak`. Average place, old → new: Schemer 3.107 → **2.972**, Speedster 3.070 → **2.993**, Wildcard 3.109 → **3.016**, Tortoise 3.136 → **3.128**. Forfeits per round fell for every style (Wildcard 0.219 → 0.152). 0 refused, 0 crashed. Noise is about ±0.05, so Schemer and Wildcard are clearly better, Speedster probably better, Tortoise level. These are the 9bu.A values exactly (Schemer overTop left at 0.04).
+**Head to head (Opus 2026-12-14, user: "put them one on one"):** for each style, the old and new versions at the same 5-player table with three Like people Hard computers (Normal for Person 4 run's styled seats as in the game), 600 games, `--rotate --seed 11`, the new version run through the `crafty` id with every field set by `--tweak`. Average place, old → new: Person 1 3.107 → **2.972**, Person 2 3.070 → **2.993**, Person 3 3.109 → **3.016**, Person 4 3.136 → **3.128**. Forfeits per round fell for every style (Person 3 0.219 → 0.152). 0 refused, 0 crashed. Noise is about ±0.05, so Person 1 and Person 3 are clearly better, Person 2 probably better, Person 4 level. These are the 9bu.A values exactly (Person 1 overTop left at 0.04).
 
 #### 9bu.B Deal again rates (`src/ai/playstyles.ts` `dealYesK` / `dealCallC`, `tests/ai/playstyles.test.ts` targets)
 **User 2026-12-14: keep as it is. No change** (yes on the worst quarter of hands; votes and calls follow the cards only). The rates below are kept for reference only, not to build:
-- **Not chosen, "match people":** set `YES_TARGET` = { schemer 40, speedster 40, folder 45, crafty 70, tortoise 49 } and `CALL_TARGET` = { schemer 29, speedster 24, folder 1, crafty 21, tortoise 15 }. Then change each style's `dealYesK` and `dealCallC` until the existing 20,000-hand test passes (same tolerances: ±7 yes, ±6 call). Search each value by halving steps between −3 and 3; report the values found. The Wildcard's call line will sit near the top of the range (calls almost never).
+- **Not chosen, "match people":** set `YES_TARGET` = { schemer 40, speedster 40, folder 45, crafty 70, Person 4 49 } and `CALL_TARGET` = { schemer 29, speedster 24, folder 1, crafty 21, Person 4 15 }. Then change each style's `dealYesK` and `dealCallC` until the existing 20,000-hand test passes (same tolerances: ±7 yes, ±6 call). Search each value by halving steps between −3 and 3; report the values found. Person 3's call line will sit near the top of the range (calls almost never).
 
 #### 9bu.C Give up a hopeless last two sooner (`src/ai/lasttwo.ts`, `src/ai/moves.ts`)
 **Cause:** `provenLost` only runs when the other player's hand is known exactly from public facts (`deal.length === oppView.cardCount`). Early in the last two it almost never is, so the computer plays on, gets slapped again and again, and only forfeits with a few cards left. Recordings: computers lasted a median 8 tricks in the last two before forfeiting (people 6); 7 forfeits came after 5 slaps in the last two.
@@ -420,7 +420,7 @@ Change only these fields. Crafty One unchanged (built from the same games). Keep
    - Decision time: `hopelessLastTwo` on the shared positions, p95 under 30 ms.
 2. Deal again: no change (9bu.B); the existing test stays as it is.
 3. **Arena (Opus, after review; the gate the user asked for):**
-   - `--plays schemer,speedster,folder,crafty,tortoise --rotate --seed 7 --games 600` on origin/main and on the build. Every changed style's average place must be no more than 0.02 worse than on origin/main (same seed), or Opus drops that style's 9bu.A card changes (keeps agreeWatch, askMaxCards, think) and reruns. The Crafty One is the control: it does not change, so its shift shows how much the others moved.
+   - `--plays schemer,speedster,folder,crafty,Person 4 --rotate --seed 7 --games 600` on origin/main and on the build. Every changed style's average place must be no more than 0.02 worse than on origin/main (same seed), or Opus drops that style's 9bu.A card changes (keeps agreeWatch, askMaxCards, think) and reruns. Person 6 is the control: it does not change, so its shift shows how much the others moved.
    - `--levels hard,hard,normal,normal,hard --style people --games 600 --rotate --seed 7` before and after: average place by level no more than 0.02 worse.
    - Add to the arena output (`endgame`): `forfeitsWrong` = forfeits where `lostWith` on the other player's real hand (the arena knows it) is false. Must be at most 2% of forfeits. Also `lastTwoTricksBeforeForfeit` (median). Report both.
 4. `npm run check`, `npm test`, `testbed/run_checks.py --since origin/main`, then `PUBBY_SLOW=1` full set before the push (touches `src/ai/`).
@@ -430,7 +430,7 @@ Change only these fields. Crafty One unchanged (built from the same games). Keep
 - Test build (`PUBBY_TEST=1`), single player with Styles on. Phone checklist:
   1. Get into a last two against a computer that is out of a suit you keep leading: it gives up within a trick or two of the position being hopeless, not at its last card.
   2. A last two the computer can still win: it plays on.
-  3. Ask a Schemer computer to watch its hand several rounds running: it says no more often than yes.
+  3. Ask a Person 1 computer to watch its hand several rounds running: it says no more often than yes.
   4. Settings speed Normal: styles lead at different speeds (Fast halves every think time, and follows have a 0.9 s minimum, so on Fast they look alike).
 
 ## Finished build plans (archive index)
@@ -502,6 +502,6 @@ These are built. Each full plan is in `docs/archive/code/<number>.md`, moved wor
 | 9bq | 4.2.1 | The card sounds' steady 240 Hz hum |
 | 9br | 4.3.0 | Theme music: five music sets, a Music setting, Neon 80s and Warehouse styles, red text on sheets |
 | 9bs | 4.4.0 | Picture card decks: the user's six AI-made decks replace the drawn cards |
-| 9bt | 4.5.0 | The slap trap, smarter jokers, and The Crafty One |
+| 9bt | 4.5.0 | The slap trap, smarter jokers, and Person 6 |
 | 9bw | 5.0.0 to 5.2.3 | Splash, raised logos and game animations |
 | 9bx | 5.3.0, 5.3.1 | "Tap to start" in the opening |

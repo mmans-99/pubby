@@ -1,9 +1,9 @@
 ### 9bo 11 Dec recording: findings for the play styles, and a "Recording is off" reminder (Opus 2026-12-12; `PROJECT.md` 12am; recording `testbed/recordings/2026-12-11.json`; part B is a PLAN for a Haiku helper, APPROVED by the user 2026-12-12 ("yes"), NOT BUILT; part A is data only, no style is changed until the user OKs it, `PROJECT.md` 12ak answer 5)
 
-**The game:** 11 Dec, 4.0.0, Online, host's phone (full hands), 62 rounds (round 62 the Ultimate Round). Three people (Host = the Schemer, A = the Speedster, and a new tag that plays like B = the Folder; the Tortoise didn't play, user 2026-12-12) and two Hard Like people computers. The user forgot to switch recording on and turned it on during round 12: log entries 0 to 1984 have `at` 0 and there are no hands before log 1985. Hands from round 12 on replay with 0 mismatches over 51 round ends. Who's who: A and Host by tag; B by habits (closest friend profile; the Tortoise is ruled out, leads 3.2 s against 7.6 to 7.9 s; D less likely, 0 Deal again calls in 61 rounds against D's 4 in 14). Full write-up in the claude.ai Project doc `claude/pubby-recordings-analysis-2026-12-12.md` (tags matched to people stay out of the repo).
+**The game:** 11 Dec, 4.0.0, Online, host's phone (full hands), 62 rounds (round 62 the Ultimate Round). Three people (Host = Person 1, A = Person 2, and a new tag that plays like B = Person 3; Person 4 didn't play, user 2026-12-12) and two Hard Like people computers. The user forgot to switch recording on and turned it on during round 12: log entries 0 to 1984 have `at` 0 and there are no hands before log 1985. Hands from round 12 on replay with 0 mismatches over 51 round ends. Who's who: A and Host by tag; B by habits (closest friend profile; Person 4 is ruled out, leads 3.2 s against 7.6 to 7.9 s; D less likely, 0 Deal again calls in 61 rounds against D's 4 in 14). Full write-up in the claude.ai Project doc `claude/pubby-recordings-analysis-2026-12-12.md` (tags matched to people stay out of the repo).
 
 #### 9bo.A Findings per style (61 rounds before the Ultimate Round; for re-tuning, not applied)
-| | Schemer (Host) | Speedster (A) | Folder (B?) |
+| | Person 1 (Host) | Person 2 (A) | Person 3 (B?) |
 |---|---|---|---|
 | Lead / follow (median) | 3.0 s / 1.4 s (was 3.7 to 4.2 s) | 2.5 s / 1.1 s (same as before) | 3.2 s / 1.6 s (was 4.1 s) |
 | High leads early / later | 74% / 24% (most late again) | 65% / 15% (was 43% early) | 68% / 16% (was 92% early) |
@@ -16,7 +16,7 @@
 | Last two: in / lost | 28 / 9 (best) | 22 / 12 | 20 / 9 |
 | Average place | 3.08 | 2.95 | 2.93 |
 
-What may change in the styles if the user OKs it: Schemer and Folder think times shorter; Speedster more high leads early and asks with bigger hands; Folder fewer forfeits and fewer Deal again yes votes (the 0 calls already match). One game only; the cards dealt affect all of this.
+What may change in the styles if the user OKs it: Person 1 and Person 3 think times shorter; Person 2 more high leads early and asks with bigger hands; Person 3 fewer forfeits and fewer Deal again yes votes (the 0 calls already match). One game only; the cards dealt affect all of this.
 
 **Hard Like people computers in this game (4.0.0):** follow 1.0 s (people 1.1 to 1.6 s, so 9bg's timing works). Weak in the last two: lost 32 of 54 (people 30 of 70); 28 of the 32 losses were forfeits; never picked up the waste pile (people 4 times). 215 of 245 watch requests came from them; people said No to 127 of 162 (already fixed in 9bn: computers never ask to watch). One computer refused 13 of 21 take asks (people refused 1 of 16). Not planned; ideas for later: fewer grudge refusals, a waste-pile pick-up now and then.
 
@@ -29,11 +29,11 @@ What may change in the styles if the user OKs it: Schemer and Folder think times
 5. **Phone checklist:** host an Online room with recording off and a second person: the line shows; tap Turn on: the chip shows and the Recordings screen shows the switch on; a guest's phone never shows the line; single player never shows it.
 6. Version: the next number after 4.1.0 (Haiku picks it). Build on branch `play-styles`; nothing to main until the user says so.
 
-#### 9bo.C Rename "The Folder" to "The Wildcard" (user 2026-12-12; BUILT in 4.2.0, not pushed; same version as 9bo.B)
-**Why:** the name came from forfeiting a lot, and B forfeited much less in the 11 Dec game. The user picked "The Wildcard" (high-card slaps, big early leads, hard to read).
-1. **Shown name only:** `src/ai/playstyles.ts` line `name: 'The Folder'` becomes `name: 'The Wildcard'`. The id stays `'folder'` (`PlayStyleId`, `PLAY_STYLE_IDS`, arena `--plays folder`, saved settings) so nothing else breaks. Doc comment above (`/** Folder (CODE.md 9bm.B.7). */`) becomes `/** Wildcard, id 'folder' (CODE.md 9bm.B.7, renamed 9bo.C). */`.
-2. `testbed/style_check.py` `STYLE_LABELS`: `'The Folder'` becomes `'The Wildcard'`.
-3. Comments in `src/ai/moves.ts` (the two 9bm.B.7 lines): "the Folder" becomes "the Wildcard (id folder)". No logic change.
-4. Search `src`, `tests` and `testbed` for any other `Folder` text a player can see (quick rules, settings, tests that check the label) and change it the same way; stop and report if one is not a plain label.
+#### 9bo.C Rename "Person 3" to "Person 3" (user 2026-12-12; BUILT in 4.2.0, not pushed; same version as 9bo.B)
+**Why:** the name came from forfeiting a lot, and B forfeited much less in the 11 Dec game. The user picked "Person 3" (high-card slaps, big early leads, hard to read).
+1. **Shown name only:** `src/ai/playstyles.ts` gets a new `name` for this style. The id stays `'folder'` (`PlayStyleId`, `PLAY_STYLE_IDS`, arena `--plays folder`, saved settings) so nothing else breaks. Doc comment above (`/** Person 3 (CODE.md 9bm.B.7). */`) becomes `/** Person 3, id 'folder' (CODE.md 9bm.B.7, renamed 9bo.C). */`.
+2. `testbed/style_check.py` `STYLE_LABELS`: `'Person 3'` becomes `'Person 3'`.
+3. Comments in `src/ai/moves.ts` (the two 9bm.B.7 lines): "Person 3" becomes "Person 3 (id folder)". No logic change.
+4. Search `src`, `tests` and `testbed` for any other `Person 3` text a player can see (quick rules, settings, tests that check the label) and change it the same way; stop and report if one is not a plain label.
 5. No behaviour change: the style's settings stay as they are until the user OKs 9bo.A findings.
-6. **Phone checklist:** the style picker and anywhere a style name shows (settings, lobby, quick rules) say "The Wildcard", never "The Folder"; a game with that style plays as before.
+6. **Phone checklist:** the style picker and anywhere a style name shows (settings, lobby, quick rules) say "Person 3", never "Person 3"; a game with that style plays as before.

@@ -7,38 +7,38 @@ The file had 10 games, and one is new: **1 Dec, app 3.8.0, Online, 4 people plus
 - Note: the recorder numbers seats P1 to P5 in table order after the draw, so the drawn order always reads P1 P2 P3 P4 P5. The lobby order is in `gameStarted.players` (here P5 P1 P4 P3 P2).
 
 ## Player tags: three friends got new tags
-- Only the host's tag (b2d814) is the same as on 29 Nov. The three other people all have tags that were not seen before.
+- Only the host's tag (person1) is the same as on 29 Nov. The three other people all have tags that were not seen before.
 - The code keeps one tag per profile on a phone (`src/ui/tags.ts`; it is kept across updates and backups). So a new tag means a different phone, browser or profile name, or that the app's data was cleared. The user doesn't know how they joined (2 Dec).
 
 ## Who's who (confirmed by the user, 2 Dec)
 | Person | 29 Nov seat and tag | 1 Dec seat and tag |
 |---|---|---|
-| Host (the user) | P1 b2d814 | P5 b2d814 |
-| Friend A | P2 329456 | P1 bf67e2 |
-| Friend B | P3 590660 | P2 ace7b5 |
-| Friend C | P4 1253db | P4 b93548 |
-| Friend D | P5 2b84d3 | not playing |
+| Host (the user) | P1 person1 | P5 person1 |
+| Person 2 | P2 person2 | P1 person2 |
+| Person 3 | P3 person3 | P2 person3 |
+| Person 4 | P4 person4 | P4 person4 |
+| Person 5 | P5 person5 | not playing |
 
 The style match below guessed all four correctly before the user confirmed them.
 
 ## Results
 | Seat | Kind | Avg place | 1st | Last | Points before UR | Slapped | Forfeits | Lead time (median) |
 |---|---|---|---|---|---|---|---|---|
-| P1 (Friend A) | person bf67e2 | 3.00 | 4 | 4 | 20 | 44 | 2 | 2.6 s |
-| P2 (Friend B) | person ace7b5 | 3.55 | 2 | 7 | 8 | 66 | 6 | 4.2 s |
+| P1 (Person 2) | person person2 | 3.00 | 4 | 4 | 20 | 44 | 2 | 2.6 s |
+| P2 (Person 3) | person person3 | 3.55 | 2 | 7 | 8 | 66 | 6 | 4.2 s |
 | P3 | computer (Hard, Like people) | 2.60 | 6 | 1 | 29 | 44 | 1 | 2.6 s |
-| P4 (Friend C) | person b93548 | 3.15 | 3 | 5 | 14 | 49 | 3 | 8.0 s |
-| P5 (host) | person b2d814 | 2.70 | 5 | 3 | 24 | 55 | 2 | 4.9 s |
+| P4 (Person 4) | person person4 | 3.15 | 3 | 5 | 14 | 49 | 3 | 8.0 s |
+| P5 (host) | person person1 | 2.70 | 5 | 3 | 24 | 55 | 2 | 4.9 s |
 
 P1 called the Ultimate Round in round 19 while the computer led on points. The computer voted yes. In the Ultimate Round, P4 won and the computer came last, so P4 won the game.
 
 ## Play styles, 1 Dec
 | Seat | High leads early / later | Slap card | Deal again yes / calls | Takes asked (own cards) | Watch requests |
 |---|---|---|---|---|---|
-| P1 Friend A | 43% / 15% | 7.6 | 43% / 6 | 2 (7) | 28 |
-| P2 Friend B | 92% / 14% | 9.7 | 65% / 0 | 3 (11) | 1 |
+| P1 Person 2 | 43% / 15% | 7.6 | 43% / 6 | 2 (7) | 28 |
+| P2 Person 3 | 92% / 14% | 9.7 | 65% / 0 | 3 (11) | 1 |
 | P3 computer | 75% / 15% | 8.7 | 27% / 5 | 1 (6) | 0 |
-| P4 Friend C | 58% / 8% | 7.9 | 56% / 4 | 7 (6.6) | 1 |
+| P4 Person 4 | 58% / 8% | 7.9 | 56% / 4 | 7 (6.6) | 1 |
 | P5 host | 64% / 22% | 8.2 | 27% / 5 | 5 (10) | 26 |
 
 ## Style match against 29 Nov
@@ -46,17 +46,17 @@ Each person was scored on 12 style measures: lead and follow time, high leads ea
 
 | 1 Dec | Closest on 29 Nov | Distance | Next closest | Confirmed |
 |---|---|---|---|---|
-| P1 bf67e2 | P2 329456 | 2.43 | 4.42 | yes |
-| P2 ace7b5 | P3 590660 | 3.58 | 4.83 | yes |
-| P4 b93548 | P4 1253db | 3.23 | 4.20 | yes |
-| P5 b2d814 | P1 b2d814 | 2.33 | 3.96 | yes (same tag) |
+| P1 person2 | P2 person2 | 2.43 | 4.42 | yes |
+| P2 person3 | P3 person3 | 3.58 | 4.83 | yes |
+| P4 person4 | P4 person4 | 3.23 | 4.20 | yes |
+| P5 person1 | P1 person1 | 2.33 | 3.96 | yes (same tag) |
 
 This works with 12 measures over 15 to 20 rounds. When tags change, it is a usable way to tell players apart.
 
 ### Habits that held across both games
-- **Friend A:** the fastest player (about 2.6 s to lead), leads low early, and makes many watch requests.
-- **Friend B:** leads high early and slaps with the highest cards, and likes Deal again. Won on 29 Nov but came last 7 times on 1 Dec.
-- **Friend C:** the slowest player (about 8 s to lead), with few high leads late in a round. Came last most often in both games (6 and 5).
+- **Person 2:** the fastest player (about 2.6 s to lead), leads low early, and makes many watch requests.
+- **Person 3:** leads high early and slaps with the highest cards, and likes Deal again. Won on 29 Nov but came last 7 times on 1 Dec.
+- **Person 4:** the slowest player (about 8 s to lead), with few high leads late in a round. Came last most often in both games (6 and 5).
 - **Host:** leads high cards late in a round, asks for cards while holding a big hand, and votes against Deal again.
 
 ## Computer (Hard, Like people)
@@ -81,7 +81,7 @@ This works with 12 measures over 15 to 20 rounds. When tags change, it is a usab
 - Reaction Tap, round 5: P1 false-started and so led, which is right.
 - Watch: 56 requests.
 
-## The host across two games (tag b2d814; 29 Nov was P1, 1 Dec was P5)
+## The host across two games (tag person1; 29 Nov was P1, 1 Dec was P5)
 | | 29 Nov | 1 Dec |
 |---|---|---|
 | High leads early / later | 77% / 18% | 64% / 22% |

@@ -9,3 +9,4 @@ Newest entries at the top. One entry per session, added before each commit. Olde
 - `TODO.md`: Pubby Run added. `CLAUDE.md` checked, no change.
 - Pubby Run: the built test page of prototype 0.1 was saved from its published test link to the new branch `roguelite`. Its source and plan are not there.
 - Recording analyses and play-style profiles were first left in the claude.ai Project (they match tags to people; this repo is public). The user then said to push everything (22:35): 9 files copied to `docs/analysis/`.
+- User then asked for nicknames and player tags to be made generic (notes and recordings only, the game is unchanged): people are now Person 1 to 6 and tags `person1` to `person6`, archive included. Git history still has the old ones. New recordings carry real tags: swap them before committing (the key is in the claude.ai Project, not here).
