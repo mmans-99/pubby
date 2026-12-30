@@ -1,6 +1,6 @@
 # Pubby — Game Spec
 
-**Status:** live at 5.3.2 (2026-12-17). This file holds the current rules, the specs still open (12q, 12ap, 12aq) and an index of the finished specs. Items marked **OPEN** need a decision before they are built.
+**Status:** live at 5.3.2 (2026-12-17). This file holds the current rules, the specs still open (12q, 12ap) and an index of the finished specs. Items marked **OPEN** need a decision before they are built.
 
 Pubby is a multiplayer shedding card game based on Bhabhi (also called Get Away). It is played as a phone-only, offline-capable web app. The goal of each round is to get rid of all your cards. The last player holding cards is the round loser (the "Bhabhi").
 
@@ -567,7 +567,7 @@ Built after single player works (`CODE.md` 9m slices E and F):
 
 - **Computer players, two styles (3.7.0, section 12ac, CODE.md 9az):** Settings › Computer players shows **Classic** (the default: the computer players as in 3.6.1) and **Like people**. Like people changes Normal and Hard (and Easy's manners on Deal again and watching) toward the recorded games: they sometimes lead from the middle of a safe suit, gang up on the player who is winning, use a joker to escape a bad lead, call Deal again with a weak hand, refuse watch requests only from rivals, and take about as long as a person to play. Easy stays a beginner. The style is kept with each game (Carry on plays the same way) and sent to every phone in a network game (the host's choice).
 
-## 12d. Online play: rooms over the internet (PLAN, user 2026-11-13; build guide `CODE.md` 9r; slice O1, the server, pushed as 2.17.0 and fixed in 2.17.1, deployed; slice O2, the screens, on main as 2.18.0; Cloudflare set up and `/health` checked by the user 2026-11-15; phone test on two networks still to do)
+## 12d. Online play: rooms over the internet (PLAN, user 2026-11-13; build guide `CODE.md` 9r; slice O1, the server, pushed as 2.17.0 and fixed in 2.17.1, deployed; slice O2, the screens, on main as 2.18.0; Cloudflare set up and `/health` checked by the user 2026-11-15; phone test on two networks passed 2026-11-15)
 
 **User 2026-11-13:** wants to play with people who aren't on the same network, free to run if possible, and "something like: click multiplayer, then host makes a room with a name and code, other people click join, find the room and pass and then start together."
 
@@ -663,6 +663,7 @@ These are built. Each full text is in `docs/archive/project/<number>.md`, moved 
 | 12am | 4.2.0 | "Recording is off" reminder; The Folder renamed The Wildcard. |
 | 12an | 4.2.0 | Recording on by default; one chip per computer (Random, a style, or Hard); other levels hidden. |
 | 12ao | 4.5.0 | The slap trap and joker rules for computers; The Crafty One. |
+| 12aq | 5.0.0 to 5.3.1 | Splash screen, Tap to start, raised logos, game animations, menu and deal transitions. |
 
 ---
 
@@ -771,28 +772,6 @@ Answer these in any order. Each one unblocks part of the build.
 - **Answered (user 2026-12-14):** 1. Deal again stays as it is (computers vote yes only on the worst quarter of hands). 2. New shown lines OK: Schemer "Saves high cards for late, slaps from short suits, guards its hand." Wildcard "Big leads early, then plays it safe. Never calls Deal again."
 - **Status:** plan written 2026-12-14; **on hold** (user: "Keep it in the plan for now, no coding. I want to get more rounds in before I change anything"). 2026-12-14: one more game recorded (`testbed/recordings/2026-12-14.json`, 11 rounds). Checked against the 4.5.0 numbers in `playstyles.ts`: the Tortoise and the Speedster AI are close on timing and on the share of low leads (the AI's low-lead share 58% against 52%); no change is indicated by this game alone. When more recordings come in, Opus re-runs the per-person numbers and the head-to-head arena, updates 9bu, and asks again before any build.
 
-### 12aq. Splash screen, raised logos and game animations (PLAN, user 2026-12-15; build guide `CODE.md` 9bw; targets **5.0.0**, **5.1.0**, **5.2.0**; APPROVED by the user 2026-12-15 12:59)
-- **Main menu (user 2026-12-15, 5.0.1):** the whole menu fits on one phone screen with no scrolling. Buttons: Single player (was "Play against the computer", user 15:15), Multiplayer, Profiles and Past games, each with an icon and (for the last two) a count; then one row of Settings, Rules and Exit, in the same style. On every other screen Settings and Help stay in the top corner. The old "Test build" line is gone.
-- **Status (2026-12-15, Haiku):** build 1 (5.0.0, 9bw.A to C and K to O) built, phone-tested and pushed 2026-12-15; multiplayer not yet tested on phones. Build 2 (9bw.D to G, with fixes 9bw.P to R) phone-tested and pushed 2026-12-15 as 5.1.3. Open: Bangers licence file, Carry on shuffle, scene buttons (build later).
-- **Concepts (playable):** opening https://claude.ai/artifact/WMi1DXYEQtxaZcNH6pMRur, game moments https://claude.ai/artifact/17yArHmxcVCAyzAkHibntC. Source in `design/animations/`.
-- **Splash (replaces the 2026-12-12 idea in 12b):** fades in, cards fan out, a slap scatters the deck, the logo lands with the A♠, K♥ and joker above it, then slides to the top as the menu buttons rise. 3.8 s, silent, every start, in the style saved on the phone (Classic for a new visitor). A tap skips to the menu. Joining by link or QR code: the logo only.
-- **Tap to start (9bx, 5.3.0; 9bx.G, 5.3.1):** every opening that plays in full (not a join link, not reduced motion) stops after the logo rises a little and "Tap to start" comes in under it, whether the music is on or off. A tap slides the logo to the top and the menu comes in; the menu's music starts with the slide (nothing plays before the tap). A tap before the slide skips the wait, as before. A join link keeps its short opening with no wait.
-- **Logos:** one raised logo per table style; all read "Pubby". No tagline.
-- **Normal card:** travels from the player's hand or seat to the trick (0.3 s); other players' cards turn over on the way.
-- **Slap and joker:** full for the first of each round, short after that. A slap that ends the round is always full. Fast forward and Skip: always short.
-- **Short slap:** no tap, the game carries on by itself. The full slap waits as it does now.
-- **The slapping card stays large and readable during the slap** (user: "no one can really see what card is the player slapping with").
-- **Ultimate Round intro, winner, last place:** always full; a tap skips them.
-- **Menus and the deal (concept approved by the user 2026-12-15 13:26, https://claude.ai/artifact/U2EKkYFoE5pQsvXJkaveJb; `CODE.md` 9bw.K to O, in build 1):** pages deal in and out; sheets rise and drop; tab highlights slide; a strip of cards wipes in a new table style and goes fully off the screen; rows of cards cover the screen into and out of a game, and the shuffle starts only once they are gone; a fuller shuffle (1.25 s); solid cards dealt into each fan; your cards build up face down, then turn over; seats don't flicker. The gap above the Settings header is a bug and gets fixed.
-- **Opus's picks, confirmed by the user 2026-12-15 ("Yes they're fine now"):**
-  1. Computer speed Fast does **not** force the short versions. The user always plays on Fast, so otherwise they would never see the full ones.
-  2. PATHETIC!!! now shows for everyone who comes last, not only after a forfeit. A round that ends on a slap shows SLAP!, and one that ends on a lower last card shows HAHAHA!, as now.
-
-*Build 3 status (Haiku, 2026-12-15): built as 5.2.0, pushed to main in 5.2.3, 2026-12-16. Ultimate Round intro, winner and last place are built to this section; the Stats sheet keeps its place on a redraw (CODE.md 9bw.S item 11). Phone checklist not done yet. See DEVLOG.*
-
-*Fixes (Haiku, 2026-12-16, still 5.2.0, pushed to main in 5.2.3, 2026-12-16; CODE.md 9bw.T and 9bw.U): the words on last place are dark on cream pills in every style; the words come in after the stamp; the menu music starts when the opening ends (with no tap where the browser allows it); a style change keeps the Settings switches and bars; the menu logo comes back after the browser drops its canvases. Phone checklist still to do. See DEVLOG.*
-
-
 ## Recording games for AI tuning (user 2026-11-22 09:27; build `CODE.md` 9au, 3.2.3)
 
 - An off-by-default switch in Settings, "Record games for AI tuning".
@@ -805,12 +784,3 @@ Answer these in any order. Each one unblocks part of the build.
 - **Save to phone** downloads the same `.txt` file(s) into Downloads (split into parts when large). In a Claude chat, tap + then Files to attach it.
 - **Delete recordings** (two taps) moves the games to a bin for 14 days, with a date shown and a **Restore** button. After 14 days in the bin they are removed for real. Keeps the newest 200 games.
 - Kept across app updates and across days (user 2026-11-22 09:29); the app asks the browser to protect its storage. Clearing the site data or uninstalling the app deletes them, so share every 10 games or so as a backup.
-
-- **Round end and slaps (user 2026-12-16 14:31; built as 5.2.1, CODE.md 9bw.V and 9bw.W; replaces the 2026-12-15 slap and round-end lines above):** every slap is short, the first of a round too: the burst alone, no pop-up, no words to tap away, no "Tap anywhere". The first joker of a round stays full. A slap on one phone with reduced motion keeps the boxed SLAP! pop-up for 2.5 s, and it is not shown over an open sheet.
-- **Last place's words (user 2026-12-16, 5.2.2):** the loser's name is the big word, in the style's logo font and the red stamp, with "IS PATHETIC!!!" in the slap font under it ("Ken is pathetic"). The name is cut after 14 letters, as the winner's is. The same for every ending that has the scene (forfeit, round-ending slap, HAHAHA!, plain end); the player's own phone shows the name too, not "You". The lines under the words (who did it, and the box with "Round over" or "Game over") come in at 1.25 s, below the words.
-- **The order at the end of every round (the Ultimate Round too):** the last trick stays on the felt → (a slap: its short scene) → last place over the table (PATHETIC!!!, or HAHAHA!, or for a slap the words "X slapped Y" with the box "Round over · Y came last") → (game over: the winner over the table) → "Tap to see the results" → the results or game-over screen, with no round-end pop-up on it. Last place closes by itself after 3.5 s (1.75 s in Fast forward), and a tap closes it sooner. Fast forward and Skip have no tap: the results follow by themselves. A forfeit with no cards on the felt has the same order.
-- **Skip to end of round** shows the new last place and the winner too; a Stats, Watch or other sheet open at the round's end closes so last place is seen.
-- **The Ultimate Round intro** plays before "New seats" and before the winner picks who deals, then the shuffle and deal. A tap ends it on that phone. It does not play on a reload.
-- *Status (Haiku, 2026-12-16, 5.2.1, pushed to main in 5.2.3, 2026-12-16): the rules above are built (9bw.V items 1 to 9, 9bw.W items 1 to 4). Phone test not done.*
-
-*HAHAHA! and the pick-up panel (Haiku, 2026-12-16, 5.2.3, pushed to main in 5.2.3, 2026-12-16; CODE.md 9bw.Y): HAHAHA! is now a scene over the table, not the boxed pop-up: three HA! words stamp in, two jokers rise from the bottom corners, and only its line sits on the cream pill, with the timer. It plays over an open sheet too (the sheet stays open under it). The loser's pick-up panel shows after it closes. The pick-up panel is solid in every style.*

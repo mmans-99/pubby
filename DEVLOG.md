@@ -2,14 +2,10 @@
 
 Newest entries at the top. One entry per session, added before each commit. Older entries: `docs/archive/devlog/` (one file per month).
 
-## 2026-12-17 (Haiku, build of the quick rules fix) — 5.3.2, pushed to main
-- `src/content/quick-rules.md`: "Deal again?" now reads "(one vote per round)" instead of "(once per deal: ...)".
-- Why: the game allows one "Deal again?" vote per round since 2.38.2 (`PROJECT.md` 2a). The quick rules still said once per deal.
-- `package.json` 5.3.1 -> 5.3.2. `TODO.md` item moved to new `docs/archive/todo/done.md`.
-- Checks: `npm run check` passed (no errors). `npm test`: 995 tests, 982 pass, 0 fail, 13 skipped. `npm run build` (normal, no `PUBBY_TEST`) passed; `dist/index.html` contains "one vote per round" and not "once per deal: if it passes".
-- Also fixed (user approved, 2026-12-17 08:41): `src/content/quick-rules.md` line 65 "Votes happen before a round (reshuffle, once per deal)" now says "once per round", the same fix as line 32. Checks rerun after it, same results.
-- Opus review: first line seen on screen in the built app. `run_checks.py` not run (text only). User approved the push (08:41).
-
-## 2026-12-17 (Opus) — Haiku helpers in every chat (docs only, still 5.3.1)
-- User (08:34): stay on Opus and let it use Haiku helpers for small jobs too, instead of being told to switch. `CLAUDE.md` changed; the old lines are in `docs/archive/old-headers.md`.
-- Log entries of 2026-12-16 moved to `docs/archive/devlog/2026-12.md`. `PROJECT.md`, `CODE.md` and `TODO.md` checked, no change needed.
+## 2026-12-30 (Opus) — MD files checked against GitHub (docs only, still 5.3.2)
+- User asked for every MD file to be up to date and on GitHub, for finished work and work in progress.
+- `PROJECT.md`: spec 12aq (built, pushed) moved to `docs/archive/project/12aq.md` with its round-end notes and a closing note; 12d header now says the two-network test passed.
+- `CODE.md`: headings of 9c and 9g no longer say "in progress" or "waiting for phone test".
+- `TODO.md`: Pubby Run added. `CLAUDE.md` checked, no change.
+- Pubby Run: the built test page of prototype 0.1 was saved from its published test link to the new branch `roguelite`. Its source and plan are not there.
+- Left in the claude.ai Project on purpose: recording analyses and play-style profiles (they match tags to people; this repo is public).

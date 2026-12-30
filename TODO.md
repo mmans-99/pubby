@@ -4,7 +4,7 @@ Status key: `[ ]` not started, `[~]` in progress, `[!]` blocked on a decision. L
 
 Open work only. When a task is done, move its line to `docs/archive/todo/done.md` (newest first) and note it in `DEVLOG.md`. The full list up to 2026-12-16, finished items included, is in `docs/archive/todo/TODO-to-2026-12-16.md`.
 
-## Now: 5.x (splash, animations; `PROJECT.md` 12aq, plans `docs/archive/code/9bw.md` and `9bx.md`)
+## Now: 5.x (splash, animations; `docs/archive/project/12aq.md`, plans `docs/archive/code/9bw.md` and `9bx.md`)
 
 - [ ] Live test with friends, Nearby and Online: last place, winner, HAHAHA! and the Ultimate intro in step on every phone; shuffle and deal in step; join link (short opening); the sweep on leaving; the menu logo after a long time in the background.
 - [ ] Bangers licence file (OFL) into `src/ui/fonts/`.
@@ -14,6 +14,11 @@ Open work only. When a task is done, move its line to `docs/archive/todo/done.md
 ## On hold: play styles re-tune (4.6.0, `CODE.md` 9bu, `PROJECT.md` 12ap)
 
 - [!] Waits for more recorded games (user 2026-12-14). Then: Opus re-runs the numbers and updates 9bu, user approves, Haiku builds, arena gates (9bu.D.3), test build, phone test, push.
+
+## Separate: Pubby Run (single-player roguelite, branch `roguelite` only; the main game stays as it is)
+
+- [ ] Open questions from prototype 0.1: give high cards a job; what losing by a higher last card costs; enemy balance.
+- [!] The TypeScript source and the written plan (9bv) were never pushed; only the built test page is saved (`proto/run/` on that branch).
 
 ## Checks and test scripts to fix
 

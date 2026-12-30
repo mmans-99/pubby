@@ -234,7 +234,7 @@ Plain TypeScript in `src/session/`, no Svelte. It ties the rules together into a
 
 Every function is pure: it returns a new state and never changes the one passed in.
 
-## 9c. UI modules (Phase 2, in progress)
+## 9c. UI modules (built in Phase 2)
 
 | File | What it does |
 |---|---|
@@ -291,7 +291,7 @@ Every function is pure: it returns a new state and never changes the one passed 
 - **`src/net/scan.ts`:** back camera, checked every 150 ms. Uses the browser's `BarcodeDetector` where there is one (Chrome and Samsung Internet on Android; switches to Pubby's reader if it keeps failing), otherwise draws the frame (longest side 720 px) to a canvas and runs `readQr`. `canScan()` = the phone has a camera API, so every phone can host and join. Camera permission also stops Chrome hiding the phone's local address behind a `.local` name which should help phones find each other (not confirmed: headless Chromium kept hidden names).
 - **`src/ui/nettest.ts` (removed in 2.2, user's request):** the Connection test screen. Keeps its own element and state so the camera and link survive the app's re-renders; `stopNetTest()` (called when the app leaves the screen, including by the back gesture) stops the camera and closes the link. The host allows the camera before making its code (`warmCamera()`), hoping Chrome then puts the real local address in the code; headless Chromium kept the hidden name either way, so this is checked on phones. Pings every second both ways; a ping with no reply after 3 s counts as lost. Keeps the screen awake while connected (Wake Lock, where allowed). `window.pubbyNetTest` lets `net_check.py` feed scanned codes.
 
-## 9g. Sound (Phase 5, built in v2.0, waiting for the user's phone test)
+## 9g. Sound (Phase 5, built in v2.0; later changes in 9bj, 9bk, 9bq)
 
 - **No audio files:** every sound is synthesised with the Web Audio API, ported from the sample page (https://claude.ai/artifact/Q54YRtsC8xME6LN7uAHzvZ). Small, offline, no licences.
 - **`src/audio/engine.ts`:** one AudioContext, made on the first tap anywhere (capture listeners for pointerdown, touchend and keydown, so the first button already sounds). Music bus and effects bus, each with its own level (slider curve as on the sample page: music `(v/100)² × 0.7`, effects `(v/100)²`, 0 when switched off; changes glide over ~50 ms), into a gentle compressor. Suspends while the page is hidden and resumes when it comes back. Holds the building blocks and instruments (`feltPiano`, `upright`, `softKick`, `softBrush`, `crackle`, `brass`, `bell`, `snare`, `kick`, `reverb`, `drive`).
